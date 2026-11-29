@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Planned |
+| Status | In progress |
 | Depends on | M3 (YouTube web view), M5 (phone remote), M7b (Reflector monitor, toast window), M7c (foreground ladder, kiosk lock), M7h (Siri Remote, power menu), M7m (still screens) |
 | Master plan decisions used | D2, D5, D20, D21, D24, D29, D35, D36, D43, D51, D53; new D59, D60 |
 | Planned | 2026-11-29 |
