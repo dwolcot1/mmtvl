@@ -1,0 +1,316 @@
+#if DEBUG
+import Foundation
+
+/// M16 step 2 spike (throwaway, Debug only; deleted in step 7): the page scripts of `-callsSpike place`, and the
+/// fixed words the Swift side maps their answers to. L2: only `dump` returns page strings (aria-labels, titles), and
+/// those go to the dump file only, never to the log. Everything logged is a count or one of the constants here.
+nonisolated enum CallsSpikePlaceScripts {
+    /// Shortcuts (row 2). All on google.com, so the main-frame allow-list takes them.
+    static let meetCallingURL = URL(string: "https://meet.google.com/home?calling=1")!
+    static let chatURL = URL(string: "https://chat.google.com/")!
+    static let gmailChatURL = URL(string: "https://mail.google.com/chat/")!
+
+    /// Watch: whether a visible control's aria-label starts with one of these. Only these constants are ever
+    /// logged, never the rest of a label.
+    static let labelPrefixes = [
+        "Leave call", "Turn off microphone", "Turn on microphone", "Turn off camera", "Turn on camera",
+        "Call", "Video call", "Start video call", "Start a video call", "Start a call", "Ringing", "Calling",
+        "Decline", "Answer", "Join", "Ask to join", "Hang up", "End call", "Cancel",
+    ]
+
+    static let peerConnectionStates = ["new", "connecting", "connected", "disconnected", "failed", "closed"]
+
+    /// Shared by every script: the main document and same-origin frames, piercing open shadow roots (closed ones
+    /// read as null and are skipped); a same-origin element's offset from the top viewport; and visibility.
+    private static let helpers = #"""
+    const __roots = () => {
+      const out = []; let frames = 0, crossOrigin = 0;
+      const walk = (root, frame) => {
+        out.push({ root, frame });
+        for (const el of root.querySelectorAll('*')) {
+          if (el.shadowRoot) walk(el.shadowRoot, frame);
+          if (el.tagName === 'IFRAME' || el.tagName === 'FRAME') {
+            const id = ++frames;
+            let doc = null;
+            try { doc = el.contentDocument; } catch (e) {}
+            if (doc && doc.documentElement) walk(doc, id); else crossOrigin++;
+          }
+        }
+      };
+      walk(document, 0);
+      return { roots: out, frames, crossOrigin };
+    };
+    const __offset = (el) => {
+      let x = 0, y = 0;
+      let win = el.ownerDocument.defaultView;
+      while (win && win.frameElement) {
+        const f = win.frameElement, r = f.getBoundingClientRect();
+        x += r.left + f.clientLeft; y += r.top + f.clientTop;
+        win = win.parent;
+      }
+      return { x, y };
+    };
+    const __visible = (el) => {
+      const r = el.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1) return false;
+      const cs = el.ownerDocument.defaultView.getComputedStyle(el);
+      return cs.visibility !== 'hidden' && cs.display !== 'none' && parseFloat(cs.opacity || '1') > 0;
+    };
+
+    """#
+
+    /// Dump Controls, in the spike's own content world (the page can't see it). Keeps the elements in that world's
+    /// `__mmtvlSpikeDump` for Click #. Returns attributes only, never text content.
+    static let dump = helpers + #"""
+    const SEL = 'button, a, input, textarea, select, [role="button"], [role="link"], [role="menuitem"], '
+      + '[role="menuitemcheckbox"], [role="menuitemradio"], [role="option"], [role="listitem"], [role="tab"], '
+      + '[role="checkbox"], [role="switch"], [role="textbox"], [role="searchbox"], [role="combobox"], '
+      + '[contenteditable=""], [contenteditable="true"]';
+    const { roots, frames, crossOrigin } = __roots();
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const stableID = (id) => (id && id.length <= 40 && /^[A-Za-z][A-Za-z_-]*[0-9]{0,2}$/.test(id)) ? id : null;
+    const seen = new Set(), elements = [], controls = [];
+    let truncated = false;
+    outer: for (const { root, frame } of roots) {
+      for (const el of root.querySelectorAll(SEL)) {
+        if (seen.has(el)) continue;
+        seen.add(el);
+        if (controls.length >= 4000) { truncated = true; break outer; }
+        const r = el.getBoundingClientRect(), o = __offset(el), visible = __visible(el);
+        const x = Math.round(r.left + o.x), y = Math.round(r.top + o.y);
+        const w = Math.round(r.width), h = Math.round(r.height);
+        const attr = (n) => el.getAttribute(n);
+        const data = {};
+        let dataCount = 0;
+        for (const a of el.attributes) {
+          if (a.name.startsWith('data-') && dataCount < 16) { data[a.name] = a.value.length <= 40 ? a.value : null; dataCount++; }
+        }
+        controls.push({
+          index: elements.length, tag: el.tagName.toLowerCase(), role: attr('role'),
+          ariaLabel: attr('aria-label'), tooltip: attr('data-tooltip'), title: attr('title'),
+          id: stableID(el.id), jsname: attr('jsname'), jscontroller: attr('jscontroller'),
+          type: attr('type'), placeholder: attr('placeholder'), ariaPressed: attr('aria-pressed'),
+          ariaExpanded: attr('aria-expanded'), ariaHaspopup: attr('aria-haspopup'),
+          ariaDisabled: attr('aria-disabled'), disabled: !!el.disabled, hasHref: el.hasAttribute('href'),
+          data, visible, inViewport: visible && x < vw && y < vh && x + w > 0 && y + h > 0,
+          box: { x, y, w, h }, frame, shadow: root.nodeType === 11
+        });
+        elements.push(el);
+      }
+    }
+    globalThis.__mmtvlSpikeDump = elements;
+    return { controls, frames, crossOrigin, truncated, viewport: { w: vw, h: vh } };
+    """#
+
+    /// Click #, in the spike's content world. Arguments: `mode` (index | css | label), `value`, `method`
+    /// (events: pointer/mouse down, up and a synthetic click; click: the same with `.click()` instead of the
+    /// synthetic click; native: only scrolls it into view and returns its centre, for real mouse events from AppKit).
+    /// Returns `result` (ok | notFound | badSelector), `hit` (hit | covered) and the centre in top-viewport CSS px.
+    static let click = helpers + #"""
+    let el = null;
+    if (mode === 'index') {
+      const list = globalThis.__mmtvlSpikeDump || [];
+      const i = parseInt(value, 10);
+      if (Number.isInteger(i) && i >= 0 && i < list.length && list[i].isConnected) el = list[i];
+    } else {
+      const { roots } = __roots();
+      let fallback = null;
+      for (const { root } of roots) {
+        if (mode === 'css') {
+          let found = null;
+          try { found = root.querySelector(value); } catch (e) { return { result: 'badSelector' }; }
+          if (found) { el = found; break; }
+        } else {
+          for (const c of root.querySelectorAll('[aria-label]')) {
+            if (c.getAttribute('aria-label') !== value) continue;
+            if (__visible(c)) { el = c; break; }
+            if (!fallback) fallback = c;
+          }
+          if (el) break;
+        }
+      }
+      if (!el) el = fallback;
+    }
+    if (!el) return { result: 'notFound' };
+    el.scrollIntoView({ block: 'center', inline: 'center' });
+    const r = el.getBoundingClientRect(), o = __offset(el);
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const doc = el.ownerDocument, view = doc.defaultView;
+    const at = doc.elementFromPoint(cx, cy);
+    const hit = (at && (at === el || el.contains(at))) ? 'hit' : 'covered';
+    if (method !== 'native') {
+      const base = { bubbles: true, cancelable: true, composed: true, view, clientX: cx, clientY: cy,
+                     screenX: cx + o.x, screenY: cy + o.y, button: 0 };
+      const P = (t, extra) => {
+        if (view.PointerEvent) el.dispatchEvent(new view.PointerEvent(t, Object.assign({}, base,
+          { pointerId: 1, pointerType: 'mouse', isPrimary: true }, extra || {})));
+      };
+      const M = (t, extra) => el.dispatchEvent(new view.MouseEvent(t, Object.assign({}, base, extra || {})));
+      P('pointerover'); M('mouseover');
+      P('pointerenter', { bubbles: false }); M('mouseenter', { bubbles: false });
+      P('pointerdown', { buttons: 1 }); M('mousedown', { buttons: 1, detail: 1 });
+      try { el.focus({ preventScroll: true }); } catch (e) {}
+      P('pointerup', { buttons: 0 }); M('mouseup', { buttons: 0, detail: 1 });
+      if (method === 'click') el.click(); else M('click', { buttons: 0, detail: 1 });
+    }
+    return { result: 'ok', hit, x: cx + o.x, y: cy + o.y };
+    """#
+
+    /// Type, in the spike's content world: `text` into the deepest focused element (through shadow roots and
+    /// same-origin frames). Inputs and text areas: the native value setter (replacing the value), then beforeinput,
+    /// input and change. Contenteditable: `execCommand('insertText')`. Returns `result` (ok | noFocus |
+    /// notEditable | failed) and `kind` (input | editable | none).
+    static let typeText = #"""
+    let el = document.activeElement;
+    for (;;) {
+      if (el && el.shadowRoot && el.shadowRoot.activeElement) { el = el.shadowRoot.activeElement; continue; }
+      if (el && (el.tagName === 'IFRAME' || el.tagName === 'FRAME')) {
+        let doc = null;
+        try { doc = el.contentDocument; } catch (e) {}
+        if (doc && doc.activeElement && doc.activeElement !== doc.body) { el = doc.activeElement; continue; }
+      }
+      break;
+    }
+    if (!el || el.tagName === 'BODY' || el.tagName === 'HTML') return { result: 'noFocus', kind: 'none' };
+    const view = el.ownerDocument.defaultView;
+    if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
+      const proto = el.tagName === 'INPUT' ? view.HTMLInputElement.prototype : view.HTMLTextAreaElement.prototype;
+      const setter = Object.getOwnPropertyDescriptor(proto, 'value').set;
+      el.dispatchEvent(new view.InputEvent('beforeinput',
+        { bubbles: true, cancelable: true, composed: true, inputType: 'insertText', data: text }));
+      setter.call(el, text);
+      el.dispatchEvent(new view.InputEvent('input', { bubbles: true, composed: true, inputType: 'insertText', data: text }));
+      el.dispatchEvent(new view.Event('change', { bubbles: true }));
+      return { result: 'ok', kind: 'input' };
+    }
+    if (el.isContentEditable) {
+      const ok = el.ownerDocument.execCommand('insertText', false, text);
+      return { result: ok ? 'ok' : 'failed', kind: 'editable' };
+    }
+    return { result: 'notEditable', kind: 'none' };
+    """#
+
+    /// Document start, main frame, page world (with the step 1 peer-connection hook): remembers the tracks
+    /// `getUserMedia` hands out (weakly), so Watch can count live capture tracks. Off with `-callsSpikeNoRTCStats`.
+    static let captureHook = #"""
+    (() => {
+      const md = navigator.mediaDevices;
+      if (!md || typeof md.getUserMedia !== 'function' || window.__mmtvlSpikeTracks) return;
+      const list = [];
+      Object.defineProperty(window, '__mmtvlSpikeTracks', { value: list, enumerable: false });
+      const orig = md.getUserMedia.bind(md);
+      md.getUserMedia = function (constraints) {
+        return orig(constraints).then(stream => {
+          for (const t of stream.getTracks()) list.push(new WeakRef(t));
+          if (list.length > 50) list.splice(0, list.length - 50);
+          return stream;
+        });
+      };
+    })();
+    """#
+
+    /// Watch, installed in the page world (it needs the hooks' lists): a MutationObserver (at most every 300 ms)
+    /// and a 1 s poll post the state to `mmtvlSpikeWatch` only when it changed. Argument: `prefixes`. The state is
+    /// counts, the fixed state words and one boolean per prefix; Swift reads only those (`watchLine`), since any
+    /// page script could post to the handler too.
+    static let watchHandlerName = "mmtvlSpikeWatch"
+    static let watchInstall = helpers + #"""
+    if (window.__mmtvlSpikeWatchStop) window.__mmtvlSpikeWatchStop();
+    let last = '', pending = null;
+    const post = (s) => { try { window.webkit.messageHandlers.mmtvlSpikeWatch.postMessage(s); } catch (e) {} };
+    const compute = () => {
+      const { roots } = __roots();
+      let videos = 0, playing = 0, audioPlaying = 0, dialogs = 0;
+      const labels = prefixes.map(() => false);
+      const isPlaying = (m) => !m.paused && !m.ended && m.readyState > 2;
+      for (const { root } of roots) {
+        for (const v of root.querySelectorAll('video')) { videos++; if (isPlaying(v)) playing++; }
+        for (const a of root.querySelectorAll('audio')) if (isPlaying(a)) audioPlaying++;
+        for (const d of root.querySelectorAll('[role="dialog"], [role="alertdialog"], [aria-modal="true"]')) {
+          if (__visible(d)) dialogs++;
+        }
+        for (const c of root.querySelectorAll('[aria-label]')) {
+          const l = c.getAttribute('aria-label');
+          if (!l) continue;
+          for (let i = 0; i < prefixes.length; i++) {
+            if (!labels[i] && l.startsWith(prefixes[i]) && __visible(c)) labels[i] = true;
+          }
+        }
+      }
+      const pcs = (window.__mmtvlSpikePCs || []).map(r => r.deref()).filter(p => p);
+      const states = {};
+      for (const p of pcs) states[p.connectionState] = (states[p.connectionState] || 0) + 1;
+      const tracks = (window.__mmtvlSpikeTracks || []).map(r => r.deref()).filter(t => t && t.readyState === 'live');
+      return {
+        videos, playing, audioPlaying, dialogs, pcs: pcs.filter(p => p.connectionState !== 'closed').length,
+        states, capture: tracks.length, captureVideo: tracks.filter(t => t.kind === 'video').length,
+        hooks: !!window.__mmtvlSpikePCs, visibility: document.visibilityState, labels
+      };
+    };
+    const tick = () => {
+      pending = null;
+      let s;
+      try { s = compute(); } catch (e) { return; }
+      const k = JSON.stringify(s);
+      if (k !== last) { last = k; post(s); }
+    };
+    const mo = new MutationObserver(() => { if (!pending) pending = setTimeout(tick, 300); });
+    mo.observe(document.documentElement, { subtree: true, childList: true, attributes: true,
+      attributeFilter: ['aria-label', 'role', 'aria-modal', 'hidden', 'style', 'class'] });
+    const iv = setInterval(tick, 1000);
+    document.addEventListener('visibilitychange', tick);
+    window.__mmtvlSpikeWatchStop = () => {
+      mo.disconnect(); clearInterval(iv); document.removeEventListener('visibilitychange', tick);
+      if (pending) clearTimeout(pending);
+      delete window.__mmtvlSpikeWatchStop;
+    };
+    tick();
+    return true;
+    """#
+
+    static let watchStop = "if (window.__mmtvlSpikeWatchStop) window.__mmtvlSpikeWatchStop(); return true;"
+
+    /// Once per page load, page world: words only.
+    static let notificationFacts = #"""
+    const t = typeof Notification;
+    return { t, p: t === 'undefined' ? 'none' : String(Notification.permission), sw: ('serviceWorker' in navigator) };
+    """#
+
+    // MARK: - Reading answers (fixed words and counts only)
+
+    static func word(_ value: Any?, from allowed: [String], other: String = "other") -> String {
+        guard let text = value as? String else { return other }
+        return allowed.contains(text) ? text : other
+    }
+
+    static func count(_ dict: [String: Any], _ key: String) -> Int {
+        min(max((dict[key] as? NSNumber)?.intValue ?? 0, 0), 99_999)
+    }
+
+    /// The log line for a Watch message: counts, state words from `peerConnectionStates`, and the prefixes from
+    /// `labelPrefixes` that were reported present. Nothing the page wrote is copied as text.
+    static func watchLine(_ body: Any) -> String? {
+        guard let state = body as? [String: Any] else { return nil }
+        let states = state["states"] as? [String: Any] ?? [:]
+        var stateParts = peerConnectionStates.compactMap { name -> String? in
+            let n = count(states, name)
+            return n > 0 ? "\(name) \(n)" : nil
+        }
+        let others = states.filter { !peerConnectionStates.contains($0.key) }
+            .reduce(0) { $0 + min(max(($1.value as? NSNumber)?.intValue ?? 0, 0), 999) }
+        if others > 0 { stateParts.append("other \(others)") }
+        let flags = state["labels"] as? [Any] ?? []
+        let present = labelPrefixes.enumerated().compactMap { index, prefix -> String? in
+            index < flags.count && (flags[index] as? NSNumber)?.boolValue == true ? prefix : nil
+        }
+        let visibility = word(state["visibility"], from: ["visible", "hidden", "prerender"])
+        let hooks = (state["hooks"] as? NSNumber)?.boolValue == true ? "" : " (peer-connection hook off)"
+        return "videos \(count(state, "videos")) (\(count(state, "playing")) playing), audio playing "
+            + "\(count(state, "audioPlaying")), peer connections \(count(state, "pcs")) "
+            + "[\(stateParts.isEmpty ? "none" : stateParts.joined(separator: ", "))]\(hooks), dialogs "
+            + "\(count(state, "dialogs")), live capture tracks \(count(state, "capture")) "
+            + "(video \(count(state, "captureVideo"))), page \(visibility); labels: "
+            + (present.isEmpty ? "none" : present.joined(separator: " | "))
+    }
+}
+#endif

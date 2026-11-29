@@ -6,6 +6,7 @@ import WebKit
 /// M16 step 1 spike (throwaway, Debug only): a normal titled window with one WKWebView on its own data store, a
 /// Safari user agent, a main-frame allow-list of Google hosts, and capture granted only to meet.google.com. A row of
 /// controls: Back, Reload, Google Account, Meet, an address field, Paste Link, Report and Auto (a report every 10 s).
+/// Step 2's `place` spike adds two rows from `CallsSpikePlaceTools` and a document-start capture-track hook.
 final class CallsSpikeWindowController: NSWindowController {
     private let spikeName: String
     private let startURL: URL
@@ -15,6 +16,7 @@ final class CallsSpikeWindowController: NSWindowController {
     private let delegate = CallsSpikeWebDelegate()
     private var autoTimer: Timer?
     private var reportNumber = 0
+    private var placeTools: CallsSpikePlaceTools?
 
     /// Capture requests so far (host, type, granted): Report sums them up.
     fileprivate var captureRequests: [(host: String, type: String, granted: Bool)] = []
@@ -30,12 +32,17 @@ final class CallsSpikeWindowController: NSWindowController {
         if !UserDefaults.standard.bool(forKey: "callsSpikeNoRTCStats") {
             configuration.userContentController.addUserScript(WKUserScript(
                 source: CallsSpikeConfig.peerConnectionHook, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+            if spikeName == "place" {
+                configuration.userContentController.addUserScript(WKUserScript(
+                    source: CallsSpikePlaceScripts.captureHook, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+            }
         }
         let webView = WKWebView(frame: .zero, configuration: configuration)
         webView.customUserAgent = CallsSpikeConfig.userAgent
         webView.isInspectable = true
         webView.allowsBackForwardNavigationGestures = true
         self.webView = webView
+        placeTools = spikeName == "place" ? CallsSpikePlaceTools(webView: webView) : nil
 
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1280, height: 860),
                               styleMask: [.titled, .closable, .miniaturizable, .resizable],
@@ -46,6 +53,7 @@ final class CallsSpikeWindowController: NSWindowController {
         super.init(window: window)
 
         delegate.controller = self
+        placeTools?.openURL = { [weak self] url in self?.load(url) }
         webView.navigationDelegate = delegate
         webView.uiDelegate = delegate
         window.contentView = makeContent()
@@ -93,16 +101,24 @@ final class CallsSpikeWindowController: NSWindowController {
         bar.spacing = 8
         bar.edgeInsets = NSEdgeInsets(top: 8, left: 8, bottom: 8, right: 8)
 
+        let rows = NSStackView(views: [bar] + (placeTools?.makeRows() ?? []))
+        rows.orientation = .vertical
+        rows.alignment = .leading
+        rows.spacing = 0
+        for row in rows.arrangedSubviews {
+            row.widthAnchor.constraint(equalTo: rows.widthAnchor).isActive = true
+        }
+
         let content = NSView()
-        for view in [bar, webView] as [NSView] {
+        for view in [rows, webView] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
             content.addSubview(view)
         }
         NSLayoutConstraint.activate([
-            bar.topAnchor.constraint(equalTo: content.topAnchor),
-            bar.leadingAnchor.constraint(equalTo: content.leadingAnchor),
-            bar.trailingAnchor.constraint(equalTo: content.trailingAnchor),
-            webView.topAnchor.constraint(equalTo: bar.bottomAnchor),
+            rows.topAnchor.constraint(equalTo: content.topAnchor),
+            rows.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            rows.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            webView.topAnchor.constraint(equalTo: rows.bottomAnchor),
             webView.leadingAnchor.constraint(equalTo: content.leadingAnchor),
             webView.trailingAnchor.constraint(equalTo: content.trailingAnchor),
             webView.bottomAnchor.constraint(equalTo: content.bottomAnchor),
@@ -157,6 +173,11 @@ final class CallsSpikeWindowController: NSWindowController {
             return
         }
         webView.load(URLRequest(url: url))
+    }
+
+    fileprivate func pageLoaded() {
+        pageChanged()
+        placeTools?.pageLoaded()
     }
 
     fileprivate func pageChanged() {
@@ -250,7 +271,7 @@ private final class CallsSpikeWebDelegate: NSObject, WKNavigationDelegate, WKUID
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         CallsSpike.logger.notice("Spike: page loaded on \(LogURL.host(webView.url), privacy: .public)")
-        controller?.pageChanged()
+        controller?.pageLoaded()
     }
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
@@ -275,15 +296,16 @@ private final class CallsSpikeWebDelegate: NSObject, WKNavigationDelegate, WKUID
         CallsSpike.logger.notice("Spike: web content process ended (a call would drop); not reloading")
     }
 
-    /// Popups: an allow-listed page opens in this same view; anything else is refused.
+    /// Popups: an allow-listed page opens in this same view; anything else (about:blank included) is refused.
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
                  for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
         let url = navigationAction.request.url
         if let url, url.absoluteString != "about:blank", CallsSpikeConfig.allowsMainFrame(url) {
-            CallsSpike.logger.notice("Spike: popup to \(LogURL.host(url), privacy: .public) opened in the same view")
+            CallsSpike.logger.notice("Spike: popup → \(LogURL.host(url), privacy: .public) (loaded in place)")
             webView.load(URLRequest(url: url))
         } else {
-            CallsSpike.logger.notice("Spike: refused a popup to \(LogURL.host(url), privacy: .public)")
+            let what = url?.absoluteString == "about:blank" ? "about:blank" : LogURL.host(url)
+            CallsSpike.logger.notice("Spike: popup → \(what, privacy: .public) (refused)")
         }
         return nil
     }
