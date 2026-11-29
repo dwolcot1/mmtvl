@@ -1,0 +1,420 @@
+# M16 — Calls (FaceTime, Google Meet, Google Chat video)
+
+| | |
+|---|---|
+| Status | Planned |
+| Depends on | M3 (YouTube web view), M5 (phone remote), M7b (Reflector monitor, toast window), M7c (foreground ladder, kiosk lock), M7h (Siri Remote, power menu), M7m (still screens) |
+| Master plan decisions used | D2, D5, D20, D21, D24, D29, D35, D36, D43, D51, D53; new D59, D60 |
+| Planned | 2026-11-29 |
+
+## Next session starts here
+
+- Planned on branch `m16-calls` (cut from `master` at `f8995ae`, in the worktree `.claude/worktrees/m16-calls`). Nothing is built.
+- **Next: phase 0, the spikes (steps 1–6), on the dev Mac.** They need the user: a Google sign-in, and a second
+  device to ring from. Phases 1–5 are written from what the code allows, not from what Google and FaceTime
+  were seen to do; **revise them from step 6's results before building.**
+- The MM takes notarized `scripts/release.sh` builds only, so every check before phase 6 is on the dev Mac in
+  `-windowed YES`.
+
+## Goal
+
+One **Calls** tile on the home screen. It opens a couch-distance grid of people (favorites, then recents); Select
+on a person starts a video call on whichever service reaches them (FaceTime, Google Meet, or a Google Chat video
+call), full screen, with no tabs or windows to manage. An incoming call on any of the three shows a **banner over
+whatever is on the TV** (Live TV, YouTube, Plex, any other app) with a preview of who is calling and **Answer**,
+**Decline** and **Preview**; Preview grows it into a large card with its own Answer and Decline. In a call the
+remote mutes, turns the camera off and hangs up; Home ends the call. Video calls only: no text chat.
+
+## Out of scope
+
+- Text chat, message history, Chat spaces, the Google Chat REST API.
+- Syncing Google or Apple contacts (user, 2026-11-29: a hand-picked list plus recents).
+- Scheduling meetings, screen sharing from the TV, recording, captions settings.
+- Other services (Teams, Zoom, WhatsApp); `Launcher/CallingApps.swift` keeps treating their web apps as today.
+- Removing the user's existing FaceTime and Brave web app tiles (they keep working; the user hides them when
+  Calls replaces them).
+- Auto-answer. Answering sends the TV's camera and microphone, so it is always a press.
+
+## Research & findings
+
+### What the user reported (2026-11-29)
+- FaceTime (the app) and the Brave web apps for Meet and Chat work but are cumbersome: several tabs, and video
+  that has to be forced full screen.
+- Call alerts don't show over what's playing in a way the remote can pick, and starting a call isn't
+  remote-friendly.
+- A Gemini conversation proposed: a SwiftUI contact grid; Meet and Chat in one `WKWebView` with injected CSS/JS
+  (Chat video calls are Meet calls underneath); FaceTime through `facetime://` plus AppleScript / System Events to
+  press Call and set `AXFullScreen`; Remote Buddy for in-call keys. **None of its claims about Google's pages or
+  FaceTime's prompts were checked**; they are the spikes' questions below.
+- Master plan Q18 (alerts inside apps answerable with the remote?) was closed 2026-10-14 without results
+  (`archive/M7c-punchlist.md:455` was never ticked).
+
+### What differs from Gemini's suggestion, and why
+- **No AppleScript or System Events.** MMTVL's only Apple Events use is loginwindow
+  (`AVControl/PowerController.swift`); System Events would add an Automation prompt per target. MMTVL already
+  holds Accessibility and has AX helpers (below).
+- **No Remote Buddy** (retired in M7h, D43). The Siri Remote and phone already route through `ExternalRouter`.
+- **No Chat API** (text is out of scope).
+
+### Code that exists (lines on `master` at `f8995ae`)
+- **Web view host to copy:** `YouTube/YouTubeController.swift:64` `makeWebViewIfNeeded()`: one persistent
+  `WKWebView`, user scripts at document start, a `"mmtvl"` script message handler, a separate delegate object held
+  weakly. It uses `WKWebsiteDataStore.default()`, and `clearData()` (`:141`) wipes that whole store, so Calls must
+  use **its own** store or Clear YouTube Data signs Calls out. Popups return `nil` (`:287`). Web content process
+  death reloads the page, which would drop a call.
+- **Allow-list and message gate:** `YouTube/YouTubeConfig.swift:11` (`allowedDomains`), `:29`
+  `allowsNavigation(to:isMainFrame:)`, `:39` `acceptsMessage(isMainFrame:scheme:host:)`.
+- **Keeping a hidden page alive:** `YouTube/YouTubeKeyMap.swift:35` `alwaysVisibleScript` (`document.hidden` and
+  `visibilityState` always visible).
+- **Native ↔ page pattern with a pure parser:** `YouTube/YouTubeDIAL.swift` (shim at document start,
+  `callAsyncJavaScript` with a 3 s timeout, `response(fromJavaScript:)`), tested without a web view in
+  `MMTVLTests/YouTubeDIALTests.swift`, `YouTubeMessageTests.swift`.
+- **Camera and microphone: nothing exists.** No `requestMediaCapturePermissionFor`, no
+  `NSCameraUsageDescription` / `NSMicrophoneUsageDescription` (`MMTVL.xcodeproj/project.pbxproj:281-284` has
+  Apple Events, Desktop, Downloads, Local Network only), no camera or audio-input entitlement. The release check
+  is an exact allow-list: `scripts/release-checks.zsh:6`
+  `app_entitlements=("com.apple.security.automation.apple-events=True")`.
+- **Built-in tile and screen:** `Launcher/LaunchItem.swift:20` `InternalDestination { youtube, iptv, settings }`,
+  defaults at `:77`; `Launcher/AppRouter.swift:15` `enum Screen`, with exhaustive switches at `:447` (leaving a
+  screen), `:593` `isStillScreen`, `:690` `stillScreenName`, `:873` `handle`, `:1001`, `:1318` `goHome()`, `:1532`
+  `activate`, `:1586`, `:1670` `screenBody`, `:1784`; `Launcher/ScreenVideoLayout.swift`; art in
+  `Launcher/TileArt.swift:73` with colors in `DesignSystem/Theme.swift:88-89`. Existing users get a new built-in
+  through Settings → Home Screen → Add Tile (`LaunchItem+Editing.swift`, `missingDefaults`). An **older** build
+  reading a `launch-items.json` with the new kind moves it to `.bak` (`App/JSONConfigFile.swift`): matters for
+  `deploy-mm.sh --rollback`.
+- **Settings page:** `Settings/SettingsTypes.swift:3` `SettingsPage` (`:21` `case youtube, …`), actions at
+  `:358-359`; `Settings/SettingsModel+Pages.swift:12` `sections(for:)`, `:71` `title(for:)`, `:168`
+  `rootSections`, `:240` `youtubeSections`; closures in `Settings/SettingsEnvironment.swift:39-41`.
+- **A window over other apps' full screen:** only `DesignSystem/OverlayToast.swift:77` `makePanel()`:
+  `[.borderless, .nonactivatingPanel]`, level `.statusBar`, `[.canJoinAllSpaces, .fullScreenAuxiliary,
+  .stationary, .ignoresCycle]`, shown with `orderFrontRegardless()`. It ignores the mouse and can't be key. The
+  kiosk window is `.normal` level, below other apps' full-screen Spaces, which is why the power menu activates
+  MMTVL instead (`Launcher/PowerMenuPresenter.swift:64`, returning with `systemReturn(to:)` `:148`).
+- **Input from any app:** `Input/ExternalRouter.swift:36` `route(_:isRepeat:)` (Siri Remote and phone; MMTVL in
+  front → the command, Home → Home, else a synthetic key for the front app); `Input/InputRouter.swift:86`
+  `dispatch(_:isGlobal:isRepeat:)`; `App/AppDelegate.swift:723` `makeExternalRouter`, `:1226` `handleGlobal`.
+  **Nothing lets an overlay take commands while another app is in front**; `captureHandler`
+  (`InputRouter.swift:22`) takes raw triggers and only while MMTVL is active. The event tap consumes global
+  bindings only (`Input/GlobalEventTap.swift`).
+- **Taking the TV from anywhere:** `App/AppDelegate.swift:962` `castToTV(query:)`
+  (`endMirroringIfNeeded(); launcher.homePressed(); router?.castYouTube(query:); windowController?.show(reason:)`)
+  and `:1236` `goHomeFromAnywhere(reason:)`. `AppRouter.goHome()` pauses YouTube and drops Live TV to its muted
+  preview; nothing pauses an **external** app (Plex keeps playing behind).
+- **Watching another app's windows:** `Cast/MirroringDetector.swift:13` `WindowSnapshot.onScreen(pid:)`
+  (`CGWindowListCopyWindowInfo`, no Screen Recording), `:50` the pure `update(windows:screen:)`;
+  `Cast/ReflectorMonitor.swift:172` `poll()` (1 s timer while the app runs), `:87` `endMirroring()` (AX close
+  button, else ⌘W to the pid), `:193` `showsHomeAfterSession(…isPowerMenuOpen:)`.
+- **Accessibility:** `Launcher/WindowFullScreener.swift:12` `makeFullScreen(pid:timeout:)`, `:33`
+  `makeFullScreen(window:timeout:)`, `:45` `findWindow(pid:titlePrefix:)`, `:75`
+  `closeWindows(pid:minimumSize:)`; `Launcher/BrowserToolbar.swift:19` `ensureShown(pid:)` (menu bar walk, 500 ms
+  retries for 5 s); `Input/AccessibilityPermission.swift` `isTrusted`. **No generic search of a window's AX tree
+  and no AX observers**; everything polls.
+- **Kiosk guard:** `App/KioskLock.swift:50` `alwaysAllowed` (Reflector), `:72` `opened(bundleIDs:)` (allowed
+  until the next Home), `:83` `allows(bundleID:isSelf:)`; the same rule gates remote keys and pointer in the front
+  app.
+- **Sleep:** `IPTV/Player/SleepAssertion.swift:14` (`PreventUserIdleDisplaySleep` by default), `:23` `hold(_:)`.
+- **Phone text:** accepted only on YouTube and Live TV (`App/AppDelegate.swift:900` `launcherAcceptsText`).
+- **Already there for calls:** `Launcher/CallingApps.swift` (web apps never reloaded), FaceTime and Meet tile
+  colors in `Launcher/AppArtCatalog.swift`.
+
+### Unverified (each is a spike step; none is settled by reading documentation)
+- **U1 Google sign-in in a `WKWebView`.** Google refuses some embedded web views ("This browser or app may not be
+  secure"). Check: step 1, with a Safari user agent on a `WKWebView` with its own data store.
+- **U2 Meet media in a `WKWebView`.** `getUserMedia` needs the usage descriptions, the entitlements and the
+  `WKUIDelegate` capture callback; whether Meet then gives full video (layouts, 1080p, echo cancellation) is
+  step 1.
+- **U3 Placing a call.** No documented URL rings a person through Meet's 1:1 calling (the page the user's web app
+  opens is `meet.google.com/home?calling=1`, `archive/M7-launcher-polish.md:45-47`) or starts a Chat DM video
+  call. Whether a URL, or a click found by `aria-label`, does it, and whether the other side **rings**: step 2.
+- **U4 Incoming Google calls.** Whether an open Meet page and an open Chat page ring, how (`Notification`, a
+  dialog in the DOM, a service worker), whether the ringing page shows the **caller's video before answering**,
+  and whether a web view that isn't on screen stays connected for hours: step 3.
+- **U5 FaceTime outgoing on macOS 27.** Whether `facetime://<handle>` asks to confirm, what the call window's AX
+  tree offers (identifiers rather than localized titles), whether full screen sticks, how to end: step 4.
+- **U6 FaceTime incoming.** Which process draws the alert, its AX buttons, whether it shows while MMTVL's kiosk
+  window is in front, whether there is any caller video before answering: step 5.
+- **U7 The mini's camera and microphone**, and echo through the receiver's speakers: step 16 (TV).
+
+## Design
+
+### New and changed files
+- `MMTVL/Calls/` (new):
+  - `CallsStore.swift`: `calls.json` (people, recents) and `call-pictures/`.
+  - `CallModels.swift`: `nonisolated` `CallService { facetime, meet, chat }`, `CallMethod`, `Person`,
+    `RecentCall`, `CallSession`.
+  - `CallEngine.swift`: the protocol both engines implement, and `CallPreviewSource`.
+  - `CallsCoordinator.swift`: the one current call, incoming rings, recents, takeover and hand-back.
+  - `CallsWebController.swift`, `CallsWebConfig.swift`, `GooglePageScripts.swift`, `GoogleCallEngine.swift`.
+  - `FaceTimeEngine.swift`, `FaceTimeMonitor.swift`, `AXTree.swift`.
+  - `CallBanner.swift` (pure model), `CallBannerPanel.swift`, `CallBannerView.swift`.
+  - `CallsView.swift` (people grid), `CallControlsView.swift` (in-call bar), `CallsScreenModel.swift`.
+- Changed: `Launcher/LaunchItem.swift`, `AppRouter.swift`, `TileArt.swift`, `ScreenVideoLayout.swift`,
+  `DesignSystem/Theme.swift`, `Input/ExternalRouter.swift`, `InputRouter.swift`, `GlobalEventTap.swift`,
+  `App/AppDelegate.swift`, `App/KioskLock.swift` (only if step 6 says FaceTime is always allowed),
+  `Settings/SettingsTypes.swift`, `SettingsModel+Pages.swift`, `SettingsEnvironment.swift`, `App/AppSettings.swift`,
+  `MMTVL.xcodeproj/project.pbxproj` (build settings only), `scripts/release-checks.zsh`.
+
+### Key types (sketches)
+```swift
+nonisolated enum CallService: String, Codable, Sendable { case facetime, meet, chat }
+nonisolated struct CallMethod: Codable, Hashable, Sendable { var service: CallService; var address: String }
+nonisolated struct Person: Codable, Identifiable, Hashable, Sendable {
+    var id: String; var name: String; var methods: [CallMethod]   // tried in order
+}
+nonisolated struct CallSession: Equatable, Sendable {
+    enum State { case ringingOut, ringingIn, connected, ended(Reason) }
+    var service: CallService; var personID: String?; var displayName: String; var state: State
+    var isMuted = false; var isCameraOff = false
+}
+protocol CallEngine: AnyObject {
+    var service: CallService { get }
+    var onEvent: ((CallEngineEvent) -> Void)? { get set }     // ringing(caller), connected, ended, failed
+    func place(_ method: CallMethod) async throws
+    func answer() async throws
+    func decline() async
+    func end() async
+    func setMuted(_ on: Bool) async
+    func setCameraOff(_ on: Bool) async
+    var preview: CallPreviewSource { get }                    // .picture, or .liveView(NSView, CGRect)
+}
+```
+
+### Local decisions
+- **L1, people come from `calls.json`.** `people` (favorites, in order) and `recents` (last 20 calls MMTVL
+  placed or answered, most recent first). Pictures in `call-pictures/<id>.png|jpg|heic`, the `tile-art/` pattern.
+  *Why:* user choice (2026-11-29); no contacts permission.
+- **L2, never log who.** Names, numbers, addresses, DM ids and meeting codes never reach the log; only the
+  service, the state and counts (category `Calls`). *Why:* the repo's rule for tokens and URLs, applied to
+  people.
+- **L3, Google runs in MMTVL's own web view** with its own `WKWebsiteDataStore(forIdentifier:)` (a fixed UUID
+  constant), a Safari user agent, and an allow-list of Google hosts (D59). *Why:* user choice (2026-11-29); one
+  surface MMTVL sizes, scripts and hides. **Fallback if step 1 fails:** keep Brave's web apps and drive them
+  through Accessibility; then phase 3 is replanned.
+- **L4, capture permission is granted in code only to the allow-listed https main-frame origin**, and only while
+  a call is being placed, answered or connected; anything else is denied. *Why:* the listener pages stay loaded
+  all day and must not be able to open the camera.
+- **L5, page automation lives in one file** (`GooglePageScripts.swift`): pure strings and parsers, selectors by
+  `aria-label` / role, each action returning `ok` / `notFound`. On `notFound` the call screen shows Google's page
+  as it is with a toast ("Use the phone trackpad"), never a blind click. *Why:* Google changes its pages.
+- **L6, incoming Google calls need listener pages**: one hidden web view per service that the user turned on
+  (Settings → Calls → Ring on This TV), sharing the store, kept in the window hierarchy. A ring report from the
+  page becomes `CallsCoordinator.incoming`. *Why:* user choice (all three ring); there is no push to a native app.
+- **L7, FaceTime is driven by Accessibility**, allowed in front through `kioskGuard.opened(bundleIDs:)` for the
+  call, so Home revokes it. *Why:* no API; `alwaysAllowed` would let it stay in front after a call.
+- **L8, the banner is its own panel**, the toast's recipe plus input through an **overlay capture** (D60), so it
+  shows over other apps without bringing MMTVL forward and what's playing keeps playing until Answer.
+- **L9, banner behaviour** (user, 2026-11-29: "should be able to answer, decline, or preview it larger that
+  includes it's own answer or decline options"): a banner with the preview, the name, the service, and Answer /
+  Decline / Preview. Preview grows the panel into a centred card over a dim. Back on the card → banner; Back on
+  the banner hides it (the call keeps ringing elsewhere); Home declines. It leaves when the ring stops.
+- **L10, the preview is the caller's live video only when the service shows it before answering** (U4, U6);
+  otherwise the person's picture, else initials. For Google that is the listener web view itself hosted in the
+  panel and clipped to the video element's rectangle. For FaceTime it would take Screen Recording permission
+  (ScreenCaptureKit on its window): built only if step 5 finds caller video and the user accepts the permission.
+- **L11, Answer takes the TV like a cast**: end mirroring, `goHome()` (YouTube pauses, Live TV drops to its
+  preview), then the call. For an external app in front, MMTVL sends it nothing (Play/Pause toggles, and MMTVL
+  can't know the state); it is hidden behind the call and still there afterwards. *Open:* Q38.
+- **L12, in a call:** Select or Back shows a control bar (Mute, Camera, Hang Up) that fades after 5 s (plasma,
+  D51); Play/Pause mutes; **Home ends the call** and goes home, as it ends mirroring. A display-sleep assertion
+  holds. The call screen is never a still screen; the Calls grid is.
+- **L13, one call at a time.** A second ring while connected shows the banner with Decline and "End & Answer".
+- **L14, ringing on the TV has its own sound** only if the service's page or app doesn't already ring through
+  the Mac's output (decided from steps 3 and 5).
+
+## Implementation steps
+
+### Phase 0 — spikes on the dev Mac
+
+Throwaway Debug-only code under `MMTVL/Calls/Spike/` behind `-callsSpike <name>`, in `-windowed YES`, deleted in
+step 7. Each step writes what it saw under *Deviations & questions* (never an address, name or code). The user is
+needed for sign-in and to ring from a second device.
+
+- [ ] **1. Spike: Google sign-in and a Meet link call** `[implementer]` `[human]` `[security]`
+  - Files: `MMTVL/Calls/Spike/*`, `project.pbxproj` (the two usage descriptions,
+    `ENABLE_RESOURCE_ACCESS_CAMERA`, `ENABLE_RESOURCE_ACCESS_AUDIO_INPUT`).
+  - A `WKWebView` with its own data store, a Safari user agent, the capture callback granting
+    `meet.google.com`. The user signs in, joins a Meet link with a second device in it.
+  - Record: does sign-in complete (2-step too) and survive a relaunch; video both ways; resolution; echo with
+    speakers; what `codesign -d --entitlements -` shows; which TCC prompts appear.
+  - Done when: U1 and U2 are answered with what was seen.
+- [ ] **2. Spike: placing Google calls** `[implementer]` `[human]`
+  - Meet 1:1 calling from `meet.google.com/home?calling=1`, and a video call from a Chat DM
+    (`chat.google.com/dm/<id>` and the `mail.google.com/chat` form). Try URL parameters first, then the fewest
+    clicks, logging each candidate control's role and `aria-label` (not its text content).
+  - Record: per route, the steps that worked, whether the far side rang, and how the page shows ringing,
+    connected and ended.
+  - Done when: U3 is answered for both services.
+- [ ] **3. Spike: incoming Google calls** `[implementer]` `[human]`
+  - Listener pages for Meet and Chat, off screen but in the window. Ring from the second device: at once, after
+    30 minutes, after 3 hours, after display sleep.
+  - Record: how the ring surfaces (wrap `window.Notification`, a `MutationObserver` on dialogs), whether the
+    ringing page shows the caller's video before answering and in which element, how accept and decline are
+    reached, memory per listener (`footprint`).
+  - Done when: U4 is answered, including the hours-long case.
+- [ ] **4. Spike: FaceTime outgoing** `[implementer]` `[human]` `[security]`
+  - `NSWorkspace.open` of `facetime://<handle>` (number and Apple ID address), a first `AXTree` dump of
+    FaceTime's windows (role, subrole, identifier; titles only as lengths), `WindowFullScreener.makeFullScreen`,
+    End.
+  - Record: a confirm prompt or not and who owns it; identifiers for Call, End, Mute, camera; full screen;
+    what the windows look like to `WindowSnapshot` while ringing, connected and after.
+  - Done when: U5 is answered.
+- [ ] **5. Spike: FaceTime incoming** `[implementer]` `[human]`
+  - With MMTVL in front (windowed, then a kiosk Debug run on the dev Mac) and with another app full screen,
+    ring the Mac.
+  - Record: the alert's owning process and window (layer, size), its AX buttons, whether it shows over MMTVL,
+    whether any caller video shows before answering, what pressing Accept by AX does.
+  - Done when: U6 is answered.
+- [ ] **6. Decide** `[human]`
+  - From steps 1–5, per service: build as designed / fall back (Brave through Accessibility for Google; the
+    phone trackpad for FaceTime's buttons) / leave out. Preview: live video or picture, per service (L10). The
+    ring sound (L14). FaceTime always allowed or per call (L7).
+  - Done when: the decisions are under *Deviations & questions*, D59/D60 and Q36–Q40 in the master plan match,
+    and phases 1–5 below are revised.
+
+### Phase 1 — foundations
+
+- [ ] **7. Camera, microphone and the release check** `[implementer]` `[security]`
+  - Files: `project.pbxproj` (`INFOPLIST_KEY_NSCameraUsageDescription`, `INFOPLIST_KEY_NSMicrophoneUsageDescription`,
+    `ENABLE_RESOURCE_ACCESS_CAMERA`, `ENABLE_RESOURCE_ACCESS_AUDIO_INPUT`, Debug and Release),
+    `scripts/release-checks.zsh:6` (`app_entitlements` gains `com.apple.security.device.camera=True`,
+    `com.apple.security.device.audio-input=True`), delete `MMTVL/Calls/Spike/`.
+  - Done when: the Debug build's `codesign -d --entitlements -` lists exactly the three; the full test suite
+    passes; `zsh -n scripts/release-checks.zsh`.
+- [ ] **8. People and recents** `[implementer]`
+  - Files: `Calls/CallModels.swift`, `Calls/CallsStore.swift`; tests `MMTVLTests/CallsStoreTests.swift`.
+  - `calls.json` through `JSONConfigFile` (missing → empty; corrupt → `.bak`), unknown services kept and
+    ignored, recents capped at 20 and deduplicated per person, pictures found like `tile-art/`.
+  - Done when: `CallsStoreTests` pass (round trip, cap, unknown service kept, picture lookup by id and
+    extension).
+- [ ] **9. Coordinator and engine protocol** `[implementer]`
+  - Files: `Calls/CallEngine.swift`, `Calls/CallsCoordinator.swift`; tests `CallsCoordinatorTests.swift`,
+    `FakeCallEngine.swift`.
+  - One session at a time (L13); method order per person; a failed method tries the next; recents written on
+    connect; events from an engine that isn't the current call's are ignored.
+  - Done when: `CallsCoordinatorTests` pass.
+- [ ] **10. `AXTree`** `[implementer]` `[security]`
+  - Files: `Calls/AXTree.swift`; tests `AXTreeTests.swift` (the pure matcher over a fake node tree).
+  - A bounded breadth-first search (depth and node limits, 1 s messaging timeout) by role, subrole and
+    identifier, `press`, with `BrowserToolbar`'s retry shape. Starts with `AccessibilityPermission.isTrusted`.
+  - Done when: `AXTreeTests` pass (limits respected, first match wins, no match).
+- [ ] **11. Banner panel and overlay capture** `[implementer]` `[security]`
+  - Files: `Calls/CallBanner.swift`, `CallBannerPanel.swift`, `CallBannerView.swift`,
+    `Input/ExternalRouter.swift`, `Input/InputRouter.swift`, `Input/GlobalEventTap.swift`,
+    `App/AppDelegate.swift`, `Launcher/AppRouter.swift` (wake from idle; not swallowed as a waking press);
+    tests `CallBannerTests.swift`, `ExternalRouterTests` and `InputRouterTests` additions.
+  - `CallBanner`: pure, like `PowerMenu` (banner ↔ card, focus among the actions, outcomes `answer`, `decline`,
+    `hide`, `none`). The panel: the toast's recipe. Overlay capture (D60): one optional handler, checked first
+    by `ExternalRouter.route` and `InputRouter.dispatch`; in kiosk mode the event tap consumes the arrow,
+    Select, Back and Home bindings while it is set. `SyntheticInput.isOwn` events still pass untouched.
+  - A Debug launch argument `-callBannerDemo YES` shows a banner with a picture.
+  - Done when: the tests pass, and in `-windowed YES` with `-callBannerDemo YES` the banner shows over another
+    app's full-screen window, the arrows and Select move and choose without that app receiving them, Preview
+    grows it, Back shrinks it.
+
+### Phase 2 — the Calls screen
+
+- [ ] **12. Design** `[designer]`
+  - In the user's pen.dev design (Pencil MCP only): the people grid (favorites, recents, a service mark per
+    person, empty state), the banner, the preview card, the in-call control bar, Settings → Calls. Liquid Glass
+    (D29), `Theme` tokens, 1920 × 1080. The user picks a frame for each.
+  - Done when: the user has picked; the chosen frames are named here.
+- [ ] **13. Tile, screen and Settings → Calls** `[implementer]`
+  - Files: `Launcher/LaunchItem.swift`, `AppRouter.swift`, `TileArt.swift`, `ScreenVideoLayout.swift`,
+    `DesignSystem/Theme.swift`, `Calls/CallsView.swift`, `CallsScreenModel.swift`, `CallControlsView.swift`,
+    `Settings/*`, `App/AppSettings.swift`, `App/AppDelegate.swift` (`launcherAcceptsText` for `.calls`).
+  - `InternalDestination.calls`, `Screen.calls`, the grid on the custom focus model (D2), Settings → Calls:
+    People (add, rename, methods, picture, remove, reorder), Sign In to Google, Ring on This TV (per service:
+    `callsRingFaceTime`, `callsRingMeet`, `callsRingChat`, default `true`), Sign Out & Clear Calls Data. With a
+    PIN set, People edits and Sign Out ask for it (D20).
+  - Done when: `AppRouterTests` (the tile opens Calls; Home leaves; Home ends a fake call),
+    `SettingsModelTests` for the new page, and the grid works in `-windowed YES` against the fake engine.
+
+### Phase 3 — Google
+
+- [ ] **14. Web view, scripts and the Google engine** `[implementer]` `[security]`
+  - Files: `Calls/CallsWebController.swift`, `CallsWebConfig.swift`, `GooglePageScripts.swift`,
+    `GoogleCallEngine.swift`; tests `CallsWebConfigTests.swift` (navigation allow-list, message gate, capture
+    origins and call-state gate, L4), `GooglePageScriptsTests.swift` (script shape, state parser).
+  - Built from step 6's findings: sign-in, place (Meet and Chat), state reports, mute, camera, hang up, the
+    clutter CSS, listener pages (L6), the preview source (L10). A terminated web content process during a call
+    ends the session with a toast rather than reloading into it.
+  - Done when: the tests pass; on the dev Mac a Meet call and a Chat call are placed from the grid and ended
+    with Home; the `Calls` log shows states and no names.
+
+### Phase 4 — FaceTime
+
+- [ ] **15. FaceTime engine** `[implementer]` `[security]`
+  - Files: `Calls/FaceTimeEngine.swift`, `FaceTimeMonitor.swift`, `App/AppDelegate.swift`, `App/KioskLock.swift`
+    (per step 6); tests `FaceTimeMonitorTests.swift` (the pure window-state detector, like `MirroringDetector`).
+  - Built from steps 4–5: place, confirm, full screen, state from the windows, End, the incoming alert → the
+    coordinator, Accept and Decline by AX. `ReflectorMonitor.showsHomeAfterSession` gets the same exemption for
+    an open call banner as for the power menu.
+  - Done when: the tests pass; on the dev Mac a FaceTime call is placed from the grid, shown full screen and
+    ended with Home, and MMTVL is back in front.
+
+### Phase 5 — incoming, end to end
+
+- [ ] **16. Incoming calls for all three** `[implementer]` `[security]`
+  - Files: `Calls/CallsCoordinator.swift`, `CallBanner*.swift`, `App/AppDelegate.swift`.
+  - Ring → banner with the preview (L9, L10) over anything; Answer takes the TV (L11); Decline; the ring
+    stopping removes it; a ring during a call (L13); recents.
+  - Done when: on the dev Mac, each service rings over Live TV, over YouTube and over another app full screen,
+    and can be answered and declined with the keyboard arrows and the phone remote.
+
+### Phase 6 — close-out
+
+- [ ] **17. Security review** `[security]`
+  - The whole diff: capture permission, the web view's allow-list and messages, injected scripts, AX on other
+    apps, the overlay capture and the event tap, the kiosk guard, entitlements, logging.
+  - Done when: no finding above low is open.
+- [ ] **18. Docs** `[doc]`
+  - `CLAUDE.md`: `calls.json`, `call-pictures/`, the settings keys, the camera and microphone keys and
+    entitlements (three in all), the Calls web data store and how to clear it, log category `Calls` with a
+    `log show` line, the banner and overlay capture, FaceTime setup on the mini. `README.md`: Calls, and what
+    it needs (a camera, FaceTime signed in, Google sign-in). Master plan: D59, D60, the architecture tree,
+    Q36–Q40 closed.
+  - Done when: both files match the build.
+- [ ] **19. On the TV** `[human]`
+  - One notarized build (`scripts/release.sh`; ask first). On the mini: allow Camera and Microphone once;
+    sign in to Google in Settings → Calls; add two people.
+  - Try, from the couch with the Siri Remote: a call out on each service; a call in on each while Live TV
+    plays, while YouTube plays, while Plex HTPC plays; Preview, then Answer from the card; Decline; Home ends
+    the call; the kiosk lock holds during and after a FaceTime call; echo at normal volume through the
+    receiver; a ring after the TV was off overnight.
+  - Log: `ssh mm "/usr/bin/log show --last 1h --predicate 'subsystem == \"dev.mmtvl.launcher\" AND category == \"Calls\"' --info"`.
+  - Done when: the user reports each line; findings go under *Deviations & questions*.
+
+## Tests
+
+- New suites: `CallsStoreTests`, `CallsCoordinatorTests`, `AXTreeTests`, `CallBannerTests`,
+  `CallsWebConfigTests`, `GooglePageScriptsTests`, `FaceTimeMonitorTests`; additions to `ExternalRouterTests`,
+  `InputRouterTests`, `AppRouterTests`, `SettingsModelTests`. Fakes: `FakeCallEngine`.
+- No test opens a camera, a web page or FaceTime; web and AX pieces are tested as pure logic, as the YouTube
+  suites are.
+- `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test` after every step.
+
+## Manual verification
+
+- Dev Mac, `-windowed YES`: steps 11, 13, 14, 15 and 16's "done when" lines.
+- TV: step 19.
+
+## Risks & fallbacks
+
+| Risk | Signal | Fallback |
+|---|---|---|
+| Google refuses sign-in or calling in the web view | Step 1 | Brave's web apps driven through Accessibility; phase 3 replanned |
+| No way to ring a person from a URL or a stable control | Step 2 | Calls opens the service's calling page full screen, zoomed, for the phone trackpad; outgoing by link only |
+| A hidden page stops ringing after hours | Step 3 | Reload the listeners on a timer and after wake; else incoming Google calls ring the phone only |
+| Google changes its pages | `notFound` from a script; toast | L5: show the page as it is; fix one file |
+| FaceTime's AX tree has no stable identifiers | Step 4 | Match by role and position inside the call window; else the phone trackpad |
+| The incoming FaceTime alert can't be found or pressed | Step 5 | MMTVL brings the alert's app forward and moves the pointer to it; else no FaceTime banner |
+| No caller video before answering | Steps 3, 5 | L10: the person's picture |
+| Echo through the receiver | Step 19 | A conference speakerphone as the Mac's input and output during calls (a Settings choice, later) |
+| Listener pages cost memory or CPU all day | Step 3's `footprint` | Ring toggles off by default per service |
+| A rollback build can't read the new tile | `launch-items.json.bak` on the mini | Note in the release notes; remove the Calls tile before `--rollback` |
+
+## Deviations & questions
+
+- **2026-11-29, planning:** the plan was first numbered M14 from the `m12-phase1` copy of the master plan;
+  `master` already has M14 (Roku versioning) and M15 (software updates), so this is **M16**, with D59, D60 and
+  Q36–Q40.
