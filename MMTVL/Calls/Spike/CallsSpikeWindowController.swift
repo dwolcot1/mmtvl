@@ -30,11 +30,16 @@ final class CallsSpikeWindowController: NSWindowController {
         configuration.mediaTypesRequiringUserActionForPlayback = []
         configuration.preferences.isElementFullscreenEnabled = true
         if !UserDefaults.standard.bool(forKey: "callsSpikeNoRTCStats") {
-            configuration.userContentController.addUserScript(WKUserScript(
-                source: CallsSpikeConfig.peerConnectionHook, injectionTime: .atDocumentStart, forMainFrameOnly: true))
             if spikeName == "place" {
+                // Every frame, but inert outside the main frame and https meet.google.com frames (Chat's call).
+                for hook in [CallsSpikeConfig.peerConnectionHook, CallsSpikePlaceScripts.captureHook] {
+                    configuration.userContentController.addUserScript(WKUserScript(
+                        source: CallsSpikePlaceScripts.allFrames(hook), injectionTime: .atDocumentStart,
+                        forMainFrameOnly: false))
+                }
+            } else {
                 configuration.userContentController.addUserScript(WKUserScript(
-                    source: CallsSpikePlaceScripts.captureHook, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+                    source: CallsSpikeConfig.peerConnectionHook, injectionTime: .atDocumentStart, forMainFrameOnly: true))
             }
         }
         let webView = WKWebView(frame: .zero, configuration: configuration)
@@ -183,6 +188,14 @@ final class CallsSpikeWindowController: NSWindowController {
         placeTools?.pageLoaded()
     }
 
+    /// Place spike: also grant capture to Chat's embedded meet.google.com frame (`grantsEmbeddedMeetCapture`).
+    fileprivate var allowsEmbeddedMeet: Bool { spikeName == "place" }
+
+    fileprivate func topLevelCommitted() {
+        pageChanged()
+        placeTools?.topLevelCommitted()
+    }
+
     fileprivate func pageChanged() {
         // The field shows the page's address on screen; it is never logged.
         if window?.firstResponder !== addressField.currentEditor() {
@@ -278,7 +291,7 @@ private final class CallsSpikeWebDelegate: NSObject, WKNavigationDelegate, WKUID
     }
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
-        controller?.pageChanged()
+        controller?.topLevelCommitted()
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
@@ -313,15 +326,34 @@ private final class CallsSpikeWebDelegate: NSObject, WKNavigationDelegate, WKUID
         return nil
     }
 
-    /// L4: granted only to an https main-frame meet.google.com origin; everything else is denied.
+    /// L4: granted to an https main-frame meet.google.com origin; in the place spike also to Chat's embedded
+    /// meet.google.com frame (`CallsSpikeConfig.grantsEmbeddedMeetCapture`, or its weaker fallback when WebKit gives
+    /// the frame no origin host); everything else is denied. Logs hosts only.
     func webView(_ webView: WKWebView, decideMediaCapturePermissionsFor origin: WKSecurityOrigin,
                  initiatedBy frame: WKFrameInfo, type: WKMediaCaptureType) async -> WKPermissionDecision {
-        let grant = CallsSpikeConfig.grantsCapture(scheme: origin.protocol, host: origin.host,
+        let frameOrigin = frame.securityOrigin
+        var grant = CallsSpikeConfig.grantsCapture(scheme: origin.protocol, host: origin.host,
                                                    isMainFrame: frame.isMainFrame)
+        var rule = grant ? "main-frame Meet" : "none"
+        if !grant, controller?.allowsEmbeddedMeet == true {
+            if !frameOrigin.host.isEmpty {
+                grant = CallsSpikeConfig.grantsEmbeddedMeetCapture(
+                    isMainFrame: frame.isMainFrame, topURL: webView.url, frameScheme: frameOrigin.protocol,
+                    frameHost: frameOrigin.host, frameRequestURL: frame.request.url)
+                if grant { rule = "embedded Meet" }
+            } else {
+                grant = CallsSpikeConfig.grantsEmbeddedMeetCaptureFallback(
+                    isMainFrame: frame.isMainFrame, topURL: webView.url, originScheme: origin.protocol,
+                    originHost: origin.host)
+                if grant { rule = "embedded Meet FALLBACK (frame has no origin host)" }
+            }
+        }
         let host = origin.host.isEmpty ? "no host" : origin.host
+        let frameHost = frameOrigin.host.isEmpty ? "no host" : frameOrigin.host
+        let requestHost = LogURL.host(frame.request.url)
         let kind = CallsSpikeConfig.name(of: type)
         controller?.captureRequests.append((host: host, type: kind, granted: grant))
-        CallsSpike.logger.notice("Spike: capture request for \(kind, privacy: .public) from \(host, privacy: .public) (\(origin.protocol, privacy: .public), \(frame.isMainFrame ? "main frame" : "subframe", privacy: .public)) → \(grant ? "granted" : "denied", privacy: .public)")
+        CallsSpike.logger.notice("Spike: capture request for \(kind, privacy: .public): origin \(host, privacy: .public) (\(origin.protocol, privacy: .public)), frame origin \(frameHost, privacy: .public) (\(frameOrigin.protocol, privacy: .public)), frame request \(requestHost, privacy: .public), \(frame.isMainFrame ? "main frame" : "subframe", privacy: .public), top \(LogURL.host(webView.url), privacy: .public) → \(grant ? "granted" : "denied", privacy: .public) (rule \(rule, privacy: .public))")
         return grant ? .grant : .deny
     }
 }

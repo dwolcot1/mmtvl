@@ -32,7 +32,14 @@ final class CallsSpikePlaceTools: NSObject, WKScriptMessageHandler {
     private let watch = NSButton(checkboxWithTitle: "Watch", target: nil, action: nil)
 
     private var dumpNumber = 0
-    private var lastWatchLine: String?
+    /// Watch's last line per target ("main", "frame meet"): only changes are logged.
+    private var lastWatchLines: [String: String] = [:]
+
+    /// Frames that said hello since the last top-level commit (`frameHello`): the main frame, and https
+    /// meet.google.com subframes, newest last, at most 10. A WKFrameInfo is the handle for running a script there.
+    private var mainFrameInfo: WKFrameInfo?
+    private var meetFrames: [WKFrameInfo] = []
+    private var ignoredHellos = 0
     private var autoDumpPending = UserDefaults.standard.bool(forKey: "callsSpikeAutoDump")
     private var autoWatchDone = false
 
@@ -43,8 +50,11 @@ final class CallsSpikePlaceTools: NSObject, WKScriptMessageHandler {
         self.webView = webView
         dumpDirectory = Self.dumpDirectory()
         super.init()
-        webView.configuration.userContentController.add(self, contentWorld: .page,
-                                                        name: CallsSpikePlaceScripts.watchHandlerName)
+        let controller = webView.configuration.userContentController
+        controller.add(self, contentWorld: .page, name: CallsSpikePlaceScripts.watchHandlerName)
+        controller.addUserScript(WKUserScript(source: CallsSpikePlaceScripts.frameHello, injectionTime: .atDocumentStart,
+                                              forMainFrameOnly: false, in: world))
+        controller.add(self, contentWorld: world, name: CallsSpikePlaceScripts.frameHelloHandlerName)
         runner = CallsSpikeCommandRunner.makeIfAsked(tools: self)
     }
 
@@ -163,15 +173,103 @@ final class CallsSpikePlaceTools: NSObject, WKScriptMessageHandler {
         }
     }
 
+    // MARK: - Frames
+
+    /// A subframe whose own security origin is https meet.google.com and whose request URL is https
+    /// meet.google.com too. Judged from WebKit's WKFrameInfo only, never from anything the page says. The request URL
+    /// is required: Meet's pages hold hidden about:blank helper frames that inherit Meet's origin (seen 2026-11-29 on
+    /// the Meet calling page: one, no hooks), and they must not become "the Meet frame".
+    static func isMeetSubframe(_ frame: WKFrameInfo) -> Bool {
+        guard !frame.isMainFrame else { return false }
+        let origin = frame.securityOrigin
+        guard origin.protocol.lowercased() == "https", origin.host.lowercased() == "meet.google.com",
+              let url = frame.request.url, let host = url.host() else { return false }
+        return url.scheme?.lowercased() == "https" && host.lowercased() == "meet.google.com"
+    }
+
+    /// From the navigation delegate's didCommit (main frame): the old document's frames are gone.
+    func topLevelCommitted() {
+        mainFrameInfo = nil
+        meetFrames.removeAll()
+        ignoredHellos = 0
+    }
+
+    enum FrameTarget {
+        case top
+        case frame(WKFrameInfo)
+        case noFrame
+        case bad
+    }
+
+    /// A step's `frame` (absent, or "meet") and optional `frameIndex` (0 = the oldest known meet frame; default the
+    /// newest).
+    func frameTarget(_ name: Any?, index: Any?) -> FrameTarget {
+        guard let name else { return .top }
+        guard (name as? String) == "meet" else { return .bad }
+        guard !meetFrames.isEmpty else { return .noFrame }
+        guard let index = (index as? NSNumber)?.intValue else { return .frame(meetFrames[meetFrames.count - 1]) }
+        return meetFrames.indices.contains(index) ? .frame(meetFrames[index]) : .noFrame
+    }
+
+    private func frameHello(_ frame: WKFrameInfo) {
+        if frame.isMainFrame {
+            mainFrameInfo = frame
+            return
+        }
+        guard Self.isMeetSubframe(frame) else {
+            ignoredHellos += 1
+            return
+        }
+        meetFrames.append(frame)
+        if meetFrames.count > 10 { meetFrames.removeFirst(meetFrames.count - 10) }
+        CallsSpike.logger.notice("Spike: frame hello: meet.google.com subframe (\(self.meetFrames.count) known)")
+        if watch.state == .on {
+            // After the frame's document has some content.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+                guard let self, self.watch.state == .on, self.meetFrames.contains(where: { $0 === frame }) else { return }
+                self.installWatch(in: frame)
+            }
+        }
+    }
+
+    /// The `frames` step: the frames known here, and the top document's iframes (hosts and sizes only).
+    func performFrames() async -> [String: Any] {
+        var known: [[String: Any]] = [[
+            "host": LogURL.host(webView?.url), "main": true, "handle": mainFrameInfo != nil,
+        ]]
+        for (index, frame) in meetFrames.enumerated() {
+            known.append(["host": frame.securityOrigin.host, "main": false, "handle": true, "frameIndex": index])
+        }
+        var answer: [String: Any] = ["outcome": "ok", "known": known, "ignoredHellos": ignoredHellos]
+        let result = await runJS(CallsSpikePlaceScripts.iframes, world: world)
+        if case .success(let value) = result, let list = value as? [[String: Any]] {
+            let sanitized = list.map { item -> [String: Any] in
+                var entry: [String: Any] = [:]
+                entry["host"] = String((item["host"] as? String ?? "none").prefix(255))
+                for key in ["w", "h", "inFrame"] { entry[key] = CallsSpikePlaceScripts.count(item, key) }
+                for key in ["visible", "sameOrigin", "allowCamera", "allowMicrophone"] {
+                    entry[key] = (item[key] as? NSNumber)?.boolValue == true
+                }
+                return entry
+            }
+            answer["visibleIframes"] = sanitized.filter { $0["visible"] as? Bool == true }
+            answer["hiddenIframes"] = sanitized.count - (answer["visibleIframes"] as? [Any])!.count
+        } else {
+            answer["iframes"] = "script failed"
+        }
+        return answer
+    }
+
     // MARK: - Running scripts
 
     private struct JSAnswer: @unchecked Sendable { let result: Result<Any, Error> }
 
-    /// `callAsyncJavaScript` in the main frame of the spike's own web view, awaited.
-    private func runJS(_ source: String, arguments: [String: Any] = [:], world: WKContentWorld) async -> Result<Any, Error> {
+    /// `callAsyncJavaScript` in the spike's own web view, awaited: the main frame, or a known frame.
+    private func runJS(_ source: String, arguments: [String: Any] = [:], world: WKContentWorld,
+                       frame: WKFrameInfo? = nil) async -> Result<Any, Error> {
         guard let webView else { return .failure(CocoaError(.featureUnsupported)) }
         let answer = await withCheckedContinuation { (continuation: CheckedContinuation<JSAnswer, Never>) in
-            webView.callAsyncJavaScript(source, arguments: arguments, in: nil, in: world) { result in
+            webView.callAsyncJavaScript(source, arguments: arguments, in: frame, in: world) { result in
                 continuation.resume(returning: JSAnswer(result: result))
             }
         }
@@ -182,6 +280,17 @@ final class CallsSpikePlaceTools: NSObject, WKScriptMessageHandler {
         let nsError = error as NSError
         return "\(nsError.domain) \(nsError.code)"
     }
+
+    /// A failed script: `noFrame` (and the frame forgotten) when WebKit says the frame is gone, else `failed`.
+    private func failure(_ error: Error, frame: WKFrameInfo?) -> [String: Any] {
+        if let frame, (error as? WKError)?.code == .javaScriptInvalidFrameTarget {
+            meetFrames.removeAll { $0 === frame }
+            return ["outcome": "noFrame"]
+        }
+        return ["outcome": "failed", "error": Self.errorCode(error)]
+    }
+
+    private static func frameWord(_ frame: WKFrameInfo?) -> String { frame == nil ? "main" : "meet" }
 
     // MARK: - Dump Controls
 
@@ -200,7 +309,7 @@ final class CallsSpikePlaceTools: NSObject, WKScriptMessageHandler {
 
     /// Writes a dump file and logs counts and the host. Answers `outcome` (ok | refused | failed) and, when written,
     /// `dump`, `controls` and `file` (the file name).
-    func performDump() async -> [String: Any] {
+    func performDump(frame: WKFrameInfo? = nil) async -> [String: Any] {
         let log = CallsSpike.logger
         guard let dumpDirectory else {
             log.notice("Spike: dump refused (no -callsSpikeDumpDir)")
@@ -208,13 +317,15 @@ final class CallsSpikePlaceTools: NSObject, WKScriptMessageHandler {
         }
         dumpNumber += 1
         let number = dumpNumber
-        let host = LogURL.host(webView?.url)
+        let host = frame.map { $0.securityOrigin.host } ?? LogURL.host(webView?.url)
+        let frameWord = Self.frameWord(frame)
         show("Dumping…")
-        let result = await runJS(CallsSpikePlaceScripts.dump, world: world)
+        let result = await runJS(CallsSpikePlaceScripts.dump, world: world, frame: frame)
         guard case .success(let value) = result, let answer = value as? [String: Any],
               let controls = answer["controls"] as? [Any] else {
             if case .failure(let error) = result {
                 log.notice("Spike: dump \(number) failed (\(Self.errorCode(error), privacy: .public))")
+                return failure(error, frame: frame)
             } else {
                 log.notice("Spike: dump \(number) failed (no answer)")
             }
@@ -232,6 +343,7 @@ final class CallsSpikePlaceTools: NSObject, WKScriptMessageHandler {
             "dump": number,
             "time": ISO8601DateFormatter().string(from: stamp),
             "host": host,
+            "frame": frameWord,
             "frames": frames,
             "crossOriginFramesSkipped": crossOrigin,
             "truncated": truncated,
@@ -245,7 +357,7 @@ final class CallsSpikePlaceTools: NSObject, WKScriptMessageHandler {
             log.notice("Spike: dump \(number): \(controls.count) controls, host \(host, privacy: .public); writing the file failed")
             return ["outcome": "failed", "dump": number, "controls": controls.count]
         }
-        log.notice("Spike: dump \(number): \(controls.count) controls, host \(host, privacy: .public) (\(frames) frames, \(crossOrigin) cross-origin skipped\(truncated ? ", truncated" : "", privacy: .public), \(data.count) bytes)")
+        log.notice("Spike: dump \(number): \(controls.count) controls, host \(host, privacy: .public), frame \(frameWord, privacy: .public) (\(frames) frames, \(crossOrigin) cross-origin skipped\(truncated ? ", truncated" : "", privacy: .public), \(data.count) bytes)")
         return ["outcome": "ok", "dump": number, "controls": controls.count, "file": file.lastPathComponent]
     }
 
@@ -271,18 +383,29 @@ final class CallsSpikePlaceTools: NSObject, WKScriptMessageHandler {
 
     /// `by`: index | css | label | labelPrefix; `method`: events | click | native | find. Answers `outcome`
     /// (ok | notFound | badSelector | failed), `matches` and `hit` (hit | covered | n/a). Doesn't log.
-    func performClick(by mode: String, value: String, method: String, nth: Int, anyVisibility: Bool) async -> [String: Any] {
+    func performClick(by mode: String, value: String, method: String, nth: Int, anyVisibility: Bool,
+                      frame: WKFrameInfo? = nil) async -> [String: Any] {
         let arguments: [String: Any] = ["mode": mode, "value": value, "method": method, "nth": nth,
                                         "anyVisibility": anyVisibility]
-        let result = await runJS(CallsSpikePlaceScripts.click, arguments: arguments, world: world)
+        let result = await runJS(CallsSpikePlaceScripts.click, arguments: arguments, world: world, frame: frame)
         guard case .success(let value) = result, let answer = value as? [String: Any] else {
-            if case .failure(let error) = result { return ["outcome": "failed", "error": Self.errorCode(error)] }
+            if case .failure(let error) = result { return failure(error, frame: frame) }
             return ["outcome": "failed"]
         }
         let outcome = CallsSpikePlaceScripts.word(answer["result"], from: ["ok", "notFound", "badSelector"])
         let hit = CallsSpikePlaceScripts.word(answer["hit"], from: ["hit", "covered"], other: "n/a")
         if outcome == "ok", method == "native",
-           let x = (answer["x"] as? NSNumber)?.doubleValue, let y = (answer["y"] as? NSNumber)?.doubleValue {
+           var x = (answer["x"] as? NSNumber)?.doubleValue, var y = (answer["y"] as? NSNumber)?.doubleValue {
+            if frame != nil {
+                // The frame's coordinates are its own; add the one visible meet.google.com iframe's place.
+                let offset = await runJS(CallsSpikePlaceScripts.meetFrameOffset, world: world)
+                guard case .success(let value) = offset, let place = value as? [String: Any],
+                      CallsSpikePlaceScripts.count(place, "count") == 1,
+                      let dx = (place["x"] as? NSNumber)?.doubleValue, let dy = (place["y"] as? NSNumber)?.doubleValue
+                else { return ["outcome": "failed", "reason": "no single visible meet iframe for a native click"] }
+                x += dx
+                y += dy
+            }
             // After scrollIntoView, give the UI process a moment before hit-testing real events.
             try? await Task.sleep(for: .milliseconds(150))
             nativeClick(x: x, y: y)
@@ -327,14 +450,16 @@ final class CallsSpikePlaceTools: NSObject, WKScriptMessageHandler {
 
     /// `method`: script (value setter or insertText) | native (real key events). Answers `outcome` (ok | noFocus |
     /// notEditable | failed) and `kind` (input | editable | keys | none). Doesn't log.
-    func performType(_ text: String, method: String) async -> [String: Any] {
+    /// Native keys go to whatever WebKit has focused, in any frame; `frame` is then ignored.
+    func performType(_ text: String, method: String, frame: WKFrameInfo? = nil) async -> [String: Any] {
         if method == "native" {
             guard let webView, webView.window != nil else { return ["outcome": "failed", "kind": "keys"] }
             nativeKeys(text, into: webView)
             return ["outcome": "ok", "kind": "keys", "characters": text.count]
         }
-        let result = await runJS(CallsSpikePlaceScripts.typeText, arguments: ["text": text], world: world)
+        let result = await runJS(CallsSpikePlaceScripts.typeText, arguments: ["text": text], world: world, frame: frame)
         guard case .success(let value) = result, let answer = value as? [String: Any] else {
+            if case .failure(let error) = result { return failure(error, frame: frame) }
             return ["outcome": "failed", "kind": "none"]
         }
         return [
@@ -377,7 +502,7 @@ final class CallsSpikePlaceTools: NSObject, WKScriptMessageHandler {
 
     /// `key`: one of `keys`; `method`: script | native. Answers `outcome` (ok | badStep | failed) and, for
     /// script, `target` (focused | body). Doesn't log.
-    func performKey(_ key: String, method: String) async -> [String: Any] {
+    func performKey(_ key: String, method: String, frame: WKFrameInfo? = nil) async -> [String: Any] {
         guard let spec = Self.keys[key] else { return ["outcome": "badStep"] }
         if method == "native" {
             guard let webView, webView.window != nil else { return ["outcome": "failed"] }
@@ -385,41 +510,47 @@ final class CallsSpikePlaceTools: NSObject, WKScriptMessageHandler {
             return ["outcome": "ok", "keyCode": Int(spec.macKeyCode)]
         }
         let result = await runJS(CallsSpikePlaceScripts.key,
-                                 arguments: ["key": key, "code": key, "keyCode": spec.jsKeyCode], world: world)
-        guard case .success(let value) = result, let answer = value as? [String: Any] else { return ["outcome": "failed"] }
+                                 arguments: ["key": key, "code": key, "keyCode": spec.jsKeyCode], world: world, frame: frame)
+        guard case .success(let value) = result, let answer = value as? [String: Any] else {
+            if case .failure(let error) = result { return failure(error, frame: frame) }
+            return ["outcome": "failed"]
+        }
         return ["outcome": "ok", "target": CallsSpikePlaceScripts.word(answer["target"], from: ["focused", "body"])]
     }
 
     // MARK: - State, eval and load (command files)
 
-    private var lastStateHref: String?
+    private var lastStateHref: [String: String] = [:]
 
     /// Watch's facts now (counts and fixed words), the path's length, the query's parameter names, and whether the
     /// href changed since the last `state` (the href itself is kept in memory only).
-    func performState() async -> [String: Any] {
+    func performState(frame: WKFrameInfo? = nil) async -> [String: Any] {
         let result = await runJS(CallsSpikePlaceScripts.state,
-                                 arguments: ["prefixes": CallsSpikePlaceScripts.labelPrefixes], world: .page)
+                                 arguments: ["prefixes": CallsSpikePlaceScripts.labelPrefixes], world: .page, frame: frame)
         guard case .success(let value) = result, let answer = value as? [String: Any],
               let facts = CallsSpikePlaceScripts.watchFacts(answer["facts"]) else {
-            if case .failure(let error) = result { return ["outcome": "failed", "error": Self.errorCode(error)] }
+            if case .failure(let error) = result { return failure(error, frame: frame) }
             return ["outcome": "failed"]
         }
+        let key = Self.frameWord(frame)
         let href = answer["href"] as? String
-        let changed = lastStateHref.map { $0 != href } ?? true
-        lastStateHref = href
+        let changed = lastStateHref[key].map { $0 != href } ?? true
+        lastStateHref[key] = href
         let params = (answer["params"] as? [Any] ?? []).compactMap { $0 as? String }.map { String($0.prefix(100)) }
         return [
             "outcome": "ok", "state": facts, "pathLength": CallsSpikePlaceScripts.count(answer, "pathLength"),
-            "paramNames": params, "hrefChanged": changed, "host": LogURL.host(webView?.url),
+            "paramNames": params, "hrefChanged": changed, "frame": key,
+            "host": frame.map { $0.securityOrigin.host } ?? LogURL.host(webView?.url),
         ]
     }
 
     /// The orchestrator's script, in the page world of the main frame. Its JSON value goes to the result file only,
     /// cut to 20 000 characters.
-    func performEval(_ source: String) async -> [String: Any] {
-        let result = await runJS(source, world: .page)
+    func performEval(_ source: String, frame: WKFrameInfo? = nil) async -> [String: Any] {
+        let result = await runJS(source, world: .page, frame: frame)
         switch result {
         case .failure(let error):
+            if frame != nil, (error as? WKError)?.code == .javaScriptInvalidFrameTarget { return failure(error, frame: frame) }
             let nsError = error as NSError
             let message = nsError.userInfo["WKJavaScriptExceptionMessage"] as? String ?? nsError.localizedDescription
             return ["outcome": "failed", "error": Self.errorCode(error), "message": String(message.prefix(2000))]
@@ -455,39 +586,68 @@ final class CallsSpikePlaceTools: NSObject, WKScriptMessageHandler {
     // MARK: - Watch
 
     @objc private func watchChanged() {
-        lastWatchLine = nil
+        lastWatchLines.removeAll()
         if watch.state == .on {
             installWatch()
         } else {
             webView?.callAsyncJavaScript(CallsSpikePlaceScripts.watchStop, arguments: [:], in: nil, in: .page)
+            for frame in meetFrames {
+                webView?.callAsyncJavaScript(CallsSpikePlaceScripts.watchStop, arguments: [:], in: frame, in: .page)
+            }
             CallsSpike.logger.notice("Spike: watch off")
         }
     }
 
+    /// The main frame and every known meet.google.com frame.
     private func installWatch() {
+        lastWatchLines.removeAll()
+        installWatch(in: nil)
+        for frame in meetFrames { installWatch(in: frame) }
+    }
+
+    private func installWatch(in frame: WKFrameInfo?) {
         guard let webView else { return }
-        let host = LogURL.host(webView.url)
-        lastWatchLine = nil
+        let host = frame.map { $0.securityOrigin.host } ?? LogURL.host(webView.url)
+        let tag = frame == nil ? "main" : "frame meet"
+        lastWatchLines[tag] = nil
         webView.callAsyncJavaScript(CallsSpikePlaceScripts.watchInstall,
                                     arguments: ["prefixes": CallsSpikePlaceScripts.labelPrefixes],
-                                    in: nil, in: .page) { result in
+                                    in: frame, in: .page) { result in
             MainActor.assumeIsolated {
                 if case .success = result {
-                    CallsSpike.logger.notice("Spike: watch on, host \(host, privacy: .public)")
+                    CallsSpike.logger.notice("Spike: watch on, host \(host, privacy: .public) (\(tag, privacy: .public))")
                 } else {
-                    CallsSpike.logger.notice("Spike: watch failed to start on \(host, privacy: .public)")
+                    CallsSpike.logger.notice("Spike: watch failed to start on \(host, privacy: .public) (\(tag, privacy: .public))")
                 }
             }
         }
     }
 
-    /// Watch's messages. Any page script can post here, so only counts and the constants are read (`watchLine`).
+    /// Two handlers. Frame hellos come only from the spike's content world, and only the WKFrameInfo is used.
+    /// Watch's messages come from the page world, which any page script can post to, so only counts and the
+    /// constants are read (`watchLine`), and only from the main frame or a meet.google.com subframe.
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard message.name == CallsSpikePlaceScripts.watchHandlerName, watch.state == .on,
-              message.frameInfo.isMainFrame,
-              let line = CallsSpikePlaceScripts.watchLine(message.body), line != lastWatchLine else { return }
-        lastWatchLine = line
-        CallsSpike.logger.notice("Spike watch (\(LogURL.host(self.webView?.url), privacy: .public)): \(line, privacy: .public)")
+        if message.name == CallsSpikePlaceScripts.frameHelloHandlerName {
+            frameHello(message.frameInfo)
+            return
+        }
+        guard message.name == CallsSpikePlaceScripts.watchHandlerName, watch.state == .on else { return }
+        let frame = message.frameInfo
+        let tag: String
+        if frame.isMainFrame {
+            tag = "main"
+        } else if Self.isMeetSubframe(frame) {
+            tag = "frame meet"
+        } else {
+            return
+        }
+        guard let line = CallsSpikePlaceScripts.watchLine(message.body), line != lastWatchLines[tag] else { return }
+        lastWatchLines[tag] = line
+        if tag == "main" {
+            CallsSpike.logger.notice("Spike watch (\(LogURL.host(self.webView?.url), privacy: .public)): \(line, privacy: .public)")
+        } else {
+            CallsSpike.logger.notice("Spike watch (\(frame.securityOrigin.host, privacy: .public), frame meet): \(line, privacy: .public)")
+        }
     }
 }
 #endif

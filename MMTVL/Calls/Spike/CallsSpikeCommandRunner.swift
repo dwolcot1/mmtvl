@@ -1,6 +1,7 @@
 #if DEBUG
 import Darwin
 import Foundation
+import WebKit
 
 /// M16 step 2 spike (throwaway, Debug only; deleted in step 7): runs command files for `-callsSpike place`, so the
 /// orchestrator can drive the spike's web view while the user watches.
@@ -10,7 +11,8 @@ import Foundation
 /// 0.5 s for `cmd-<suffix>.json`, run one at a time in name order. Each gets `result-<suffix>.json` (mode 0600)
 /// next to it and is then renamed `done-<suffix>.json`, so nothing runs twice. A command file is
 /// `{"steps": [...]}`; steps run in order and stop at the first one that isn't `ok`, unless it has
-/// `"optional": true`. Kinds: click, type, key, dump, wait, waitFor, load, state, eval (see `runStep`). Step
+/// `"optional": true`. Kinds: click, type, key, dump, wait, waitFor, load, state, eval, frames (see `runStep`);
+/// click, type, key, state, eval, dump and waitFor take `"frame": "meet"` (Chat's embedded Meet frame). Step
 /// numbers in results and the log are 0-based (the index in `steps`).
 ///
 /// Safety: only regular files directly in the folder (opened with O_NOFOLLOW, one link, at most 64 KB), names
@@ -24,9 +26,9 @@ final class CallsSpikeCommandRunner {
     private var timer: Timer?
     private var running = false
 
-    static let kinds = ["click", "type", "key", "dump", "wait", "waitFor", "load", "state", "eval"]
+    static let kinds = ["click", "type", "key", "dump", "wait", "waitFor", "load", "state", "eval", "frames"]
     static let outcomes = ["ok", "notFound", "badSelector", "timeout", "failed", "refused", "noFocus", "notEditable",
-                           "badStep"]
+                           "badStep", "noFrame"]
     private static let maxFileSize = 64 * 1024
     private static let maxSteps = 100
     private static let maxWait = 30_000
@@ -169,6 +171,16 @@ final class CallsSpikeCommandRunner {
 
     private func runStep(_ step: [String: Any], kind: String) async -> [String: Any] {
         guard let tools else { return ["outcome": "failed"] }
+        // `"frame": "meet"` (and optional `frameIndex`): run in a known meet.google.com subframe.
+        var frame: WKFrameInfo?
+        if ["click", "type", "key", "state", "eval", "dump", "waitFor"].contains(kind) {
+            switch tools.frameTarget(step["frame"], index: step["frameIndex"]) {
+            case .top: frame = nil
+            case .frame(let info): frame = info
+            case .noFrame: return ["outcome": "noFrame"]
+            case .bad: return ["outcome": "badStep"]
+            }
+        }
         switch kind {
         case "click", "waitFor":
             let by = step["by"] as? String ?? ""
@@ -182,7 +194,7 @@ final class CallsSpikeCommandRunner {
                 let method = step["method"] as? String ?? "events"
                 guard ["events", "click", "native"].contains(method) else { return ["outcome": "badStep"] }
                 return await tools.performClick(by: by, value: value, method: method, nth: nth,
-                                                anyVisibility: anyVisibility)
+                                                anyVisibility: anyVisibility, frame: frame)
             }
             let timeout = Self.milliseconds(step["timeoutMs"], default: 10_000)
             let clock = ContinuousClock()
@@ -190,9 +202,9 @@ final class CallsSpikeCommandRunner {
             let started = clock.now
             while true {
                 var answer = await tools.performClick(by: by, value: value, method: "find", nth: nth,
-                                                      anyVisibility: anyVisibility)
+                                                      anyVisibility: anyVisibility, frame: frame)
                 let outcome = answer["outcome"] as? String
-                if outcome == "ok" || outcome == "badSelector" || outcome == "failed" {
+                if outcome == "ok" || outcome == "badSelector" || outcome == "failed" || outcome == "noFrame" {
                     answer["waitedMs"] = Int((clock.now - started) / .milliseconds(1))
                     return answer
                 }
@@ -205,13 +217,13 @@ final class CallsSpikeCommandRunner {
             guard let text = step["text"] as? String, !text.isEmpty, text.count <= 2000 else { return ["outcome": "badStep"] }
             let method = step["method"] as? String ?? "script"
             guard ["script", "native"].contains(method) else { return ["outcome": "badStep"] }
-            return await tools.performType(text, method: method)
+            return await tools.performType(text, method: method, frame: frame)
         case "key":
             let method = step["method"] as? String ?? "script"
             guard let key = step["key"] as? String, ["script", "native"].contains(method) else { return ["outcome": "badStep"] }
-            return await tools.performKey(key, method: method)
+            return await tools.performKey(key, method: method, frame: frame)
         case "dump":
-            return await tools.performDump()
+            return await tools.performDump(frame: frame)
         case "wait":
             let ms = Self.milliseconds(step["ms"], default: 1000)
             try? await Task.sleep(for: .milliseconds(ms))
@@ -222,10 +234,12 @@ final class CallsSpikeCommandRunner {
             let timeout = Self.milliseconds(step["timeoutMs"], default: 20_000)
             return await tools.performLoad(url, timeout: .milliseconds(timeout))
         case "state":
-            return await tools.performState()
+            return await tools.performState(frame: frame)
         case "eval":
             guard let source = step["js"] as? String, !source.isEmpty else { return ["outcome": "badStep"] }
-            return await tools.performEval(source)
+            return await tools.performEval(source, frame: frame)
+        case "frames":
+            return await tools.performFrames()
         default:
             return ["outcome": "badStep"]
         }

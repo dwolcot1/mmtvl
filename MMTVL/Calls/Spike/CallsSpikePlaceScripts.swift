@@ -330,6 +330,68 @@ nonisolated enum CallsSpikePlaceScripts {
 
     static let watchStop = "if (window.__mmtvlSpikeWatchStop) window.__mmtvlSpikeWatchStop(); return true;"
 
+    // MARK: - Frames (step 2 follow-up: Chat's call is a cross-origin meet.google.com iframe)
+
+    /// For the place spike, the page-world hooks go into every frame but act only in the main frame and in https
+    /// meet.google.com frames; Chat's own and ad frames stay untouched.
+    static func allFrames(_ hook: String) -> String {
+        "if (window === window.top || (location.protocol === 'https:' && location.hostname === 'meet.google.com')) {\n"
+            + hook + "\n}"
+    }
+
+    /// Document start, every frame, the spike's content world (the page can't reach this handler): one hello per
+    /// frame load, so Swift gets a WKFrameInfo for the frame. The body is ignored; Swift judges the frame by its
+    /// WKFrameInfo only.
+    static let frameHelloHandlerName = "mmtvlSpikeFrame"
+    static let frameHello = #"""
+    try { window.webkit.messageHandlers.mmtvlSpikeFrame.postMessage(0); } catch (e) {}
+    """#
+
+    /// The `frames` step, content world, top document (and same-origin frames): every iframe's host (from its
+    /// document when same-origin, else its src), size, and whether it's visible, same-origin and allowed the
+    /// camera and microphone. Hosts only, never a URL.
+    static let iframes = helpers + #"""
+    const list = [];
+    const { roots } = __roots();
+    for (const { root, frame } of roots) {
+      for (const f of root.querySelectorAll('iframe, frame')) {
+        let host = 'none', sameOrigin = false;
+        try { const d = f.contentDocument; if (d) { sameOrigin = true; host = d.location.protocol === 'about:' ? 'about:blank' : d.location.hostname; } } catch (e) {}
+        if (!sameOrigin) {
+          const src = f.getAttribute('src');
+          if (f.hasAttribute('srcdoc')) host = 'srcdoc';
+          else if (src) {
+            try {
+              const u = new URL(src, f.ownerDocument.baseURI);
+              host = u.protocol === 'about:' ? 'about:blank' : (u.protocol === 'https:' || u.protocol === 'http:') ? u.hostname : u.protocol.replace(':', '');
+            } catch (e) { host = 'invalid'; }
+          }
+        }
+        const r = f.getBoundingClientRect(), allow = (f.getAttribute('allow') || '');
+        list.push({ host, w: Math.round(r.width), h: Math.round(r.height), visible: __visible(f), sameOrigin, inFrame: frame,
+                    allowCamera: /(^|;)\s*camera/.test(allow), allowMicrophone: /(^|;)\s*microphone/.test(allow) });
+      }
+    }
+    return list.slice(0, 100);
+    """#
+
+    /// Native clicks in a meet.google.com frame: that iframe's content-box origin in the top viewport, when exactly
+    /// one visible iframe loads https meet.google.com (else `count` only).
+    static let meetFrameOffset = helpers + #"""
+    const found = [];
+    const { roots } = __roots();
+    for (const { root } of roots) {
+      for (const f of root.querySelectorAll('iframe')) {
+        let host = null;
+        try { host = new URL(f.getAttribute('src') || '', f.ownerDocument.baseURI); } catch (e) {}
+        if (host && host.protocol === 'https:' && host.hostname === 'meet.google.com' && __visible(f)) found.push(f);
+      }
+    }
+    if (found.length !== 1) return { count: found.length };
+    const f = found[0], r = f.getBoundingClientRect(), o = __offset(f);
+    return { count: 1, x: r.left + o.x + f.clientLeft, y: r.top + o.y + f.clientTop };
+    """#
+
     /// Once per page load, page world: words only.
     static let notificationFacts = #"""
     const t = typeof Notification;

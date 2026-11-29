@@ -36,6 +36,35 @@ nonisolated enum CallsSpikeConfig {
         isMainFrame && scheme.lowercased() == "https" && host.lowercased() == "meet.google.com"
     }
 
+    /// Step 2 follow-up, place spike only: Chat's video call is a cross-origin meet.google.com iframe in a
+    /// chat.google.com (or Gmail) page. Granted only when all hold: a subframe; the web view's top-level page is https
+    /// chat.google.com or mail.google.com; the frame's own security origin (`WKFrameInfo.securityOrigin`) is https
+    /// meet.google.com; and the frame's request URL, when it has a host, is https meet.google.com too.
+    static func grantsEmbeddedMeetCapture(isMainFrame: Bool, topURL: URL?, frameScheme: String, frameHost: String,
+                                          frameRequestURL: URL?) -> Bool {
+        guard !isMainFrame, isChatTop(topURL),
+              frameScheme.lowercased() == "https", frameHost.lowercased() == "meet.google.com" else { return false }
+        if let requestURL = frameRequestURL, let host = requestURL.host(), !host.isEmpty {
+            return requestURL.scheme?.lowercased() == "https" && host.lowercased() == "meet.google.com"
+        }
+        return true
+    }
+
+    /// WEAKER fallback, used only when WebKit gives the requesting subframe no security-origin host: a subframe, a
+    /// top-level https chat.google.com or mail.google.com page, and the request's `origin` (which WebKit reports
+    /// as the top-level page's) https chat.google.com or meet.google.com. Any frame of a Chat page would pass, so
+    /// the log marks it "fallback".
+    static func grantsEmbeddedMeetCaptureFallback(isMainFrame: Bool, topURL: URL?, originScheme: String,
+                                                  originHost: String) -> Bool {
+        !isMainFrame && isChatTop(topURL) && originScheme.lowercased() == "https"
+            && ["chat.google.com", "meet.google.com"].contains(originHost.lowercased())
+    }
+
+    private static func isChatTop(_ url: URL?) -> Bool {
+        guard let url, url.scheme?.lowercased() == "https", let host = url.host()?.lowercased() else { return false }
+        return host == "chat.google.com" || host == "mail.google.com"
+    }
+
     /// What the user typed or pasted, as an https URL; nil when it isn't one. Never logged.
     static func url(fromTyped text: String) -> URL? {
         var text = text.trimmingCharacters(in: .whitespacesAndNewlines)
