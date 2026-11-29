@@ -471,3 +471,10 @@ needed for sign-in and to ring from a second device.
 - **2026-11-29, decided (user):** for phase 0 the dev Mac's `settings.json` has `homeLivePreview: false` (was
   `true`; **put it back when phase 0 ends**), and Live TV stays closed during the spikes. The mpv fix gets its
   own plan off `master`, planned after phase 0.
+- **2026-11-29, step 1, seen so far (user + log):** Google sign-in completed in the spike's web view (sign-in
+  pages, then a signed-in landing on `meet.google.com`, about 45 s; no "not secure" refusal reported). Meet then
+  showed **its own in-page prompt** for notifications, which the user approved; no macOS notification prompt
+  appeared. Whether `window.Notification` exists in the web view and what the page did with the approval is
+  **unverified**: step 3 checks it (`typeof Notification`, `Notification.permission`). The dev Mac (a Mac Studio)
+  has **no camera or microphone** (only an OBS Virtual Camera), so sending video, the TCC prompts and echo wait
+  for a Continuity Camera iPhone or the mini's webcam.
