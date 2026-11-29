@@ -33,10 +33,15 @@ final class CallsSpikeCommandRunner {
     private let views: [String: WeakTools]
     private let defaultView: String
     private let status: (String) -> Void
+    /// Listen spike: the `show` step ("meet" | "chat" | "none"); false when it can't. Nil elsewhere.
+    var show: ((String) -> Bool)?
+    /// Listen spike: whether `capture` steps are allowed.
+    var allowsCaptureMode = false
     private var timer: Timer?
     private var running = false
 
-    static let kinds = ["click", "type", "key", "dump", "wait", "waitFor", "load", "state", "eval", "frames"]
+    static let kinds = ["click", "type", "key", "dump", "wait", "waitFor", "load", "state", "eval", "frames",
+                        "capture", "show"]
     static let outcomes = ["ok", "notFound", "badSelector", "timeout", "failed", "refused", "noFocus", "notEditable",
                            "badStep", "noFrame", "noView"]
     private static let maxFileSize = 64 * 1024
@@ -186,6 +191,12 @@ final class CallsSpikeCommandRunner {
     }
 
     private func runStep(_ step: [String: Any], kind: String) async -> [String: Any] {
+        if kind == "show" {
+            guard let show, let view = step["view"] as? String, ["meet", "chat", "none"].contains(view) else {
+                return ["outcome": "badStep"]
+            }
+            return ["outcome": show(view) ? "ok" : "noView"]
+        }
         // `"view"`: which web view (default `defaultView`); an unknown name is `noView`.
         let viewName = step["view"] as? String ?? defaultView
         guard step["view"] == nil || step["view"] is String, let tools = views[viewName]?.tools else {
@@ -258,6 +269,12 @@ final class CallsSpikeCommandRunner {
         case "eval":
             guard let source = step["js"] as? String, !source.isEmpty else { return ["outcome": "badStep"] }
             return await tools.performEval(source, frame: frame)
+        case "capture":
+            guard allowsCaptureMode, let mode = step["mode"] as? String, ["rule", "deny"].contains(mode) else {
+                return ["outcome": "badStep"]
+            }
+            tools.captureMode = mode
+            return ["outcome": "ok", "mode": mode]
         case "frames":
             return await tools.performFrames()
         default:

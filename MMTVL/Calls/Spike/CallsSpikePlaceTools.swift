@@ -48,6 +48,11 @@ final class CallsSpikePlaceTools: NSObject, WKScriptMessageHandler {
 
     /// The listener's name in the listen spike ("meet", "chat"); nil in the place spike. Tags the log lines.
     let viewName: String?
+    /// Listen spike: "rule" (step 2's capture rule) or "deny" (every request refused), switched by the runner's
+    /// `capture` step. The place spike ignores it.
+    var captureMode = "rule" {
+        didSet { CallsSpike.logger.notice("Spike: capture mode\(self.viewTag, privacy: .public) \(self.captureMode, privacy: .public)") }
+    }
     private var viewTag: String { viewName.map { " [\($0)]" } ?? "" }
 
     /// `viewName`, `makesRunner` false and `watchFromStart` true for the listen spike's listeners.
@@ -370,7 +375,9 @@ final class CallsSpikePlaceTools: NSObject, WKScriptMessageHandler {
             return ["outcome": "failed", "dump": number, "controls": controls.count]
         }
         log.notice("Spike: dump \(number): \(controls.count) controls, host \(host, privacy: .public), frame \(frameWord, privacy: .public) (\(frames) frames, \(crossOrigin) cross-origin skipped\(truncated ? ", truncated" : "", privacy: .public), \(data.count) bytes)")
-        return ["outcome": "ok", "dump": number, "controls": controls.count, "file": file.lastPathComponent]
+        let visible = controls.filter { (($0 as? [String: Any])?["visible"] as? Bool) == true }.count
+        return ["outcome": "ok", "dump": number, "controls": controls.count, "visibleControls": visible,
+                "file": file.lastPathComponent]
     }
 
     // MARK: - Click

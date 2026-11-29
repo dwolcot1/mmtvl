@@ -15,7 +15,7 @@ enum CallsSpikeCapture {
     /// Chat's embedded meet.google.com frame (`CallsSpikeConfig.grantsEmbeddedMeetCapture`, or its weaker fallback
     /// when WebKit gives the frame no origin host); everything else is denied. Logs every request, hosts only.
     static func decide(origin: WKSecurityOrigin, frame: WKFrameInfo, type: WKMediaCaptureType, topURL: URL?,
-                       allowsEmbeddedMeet: Bool, viewTag: String = "") -> Decision {
+                       allowsEmbeddedMeet: Bool, viewTag: String = "", denyAll: Bool = false) -> Decision {
         let frameOrigin = frame.securityOrigin
         var grant = CallsSpikeConfig.grantsCapture(scheme: origin.protocol, host: origin.host,
                                                    isMainFrame: frame.isMainFrame)
@@ -32,6 +32,11 @@ enum CallsSpikeCapture {
                     originHost: origin.host)
                 if grant { rule = "embedded Meet FALLBACK (frame has no origin host)" }
             }
+        }
+        if denyAll {
+            // The listen spike's `capture` mode deny: refused whatever the rule says.
+            rule = "\(rule) (mode deny)"
+            grant = false
         }
         let host = origin.host.isEmpty ? "no host" : origin.host
         let frameHost = frameOrigin.host.isEmpty ? "no host" : frameOrigin.host

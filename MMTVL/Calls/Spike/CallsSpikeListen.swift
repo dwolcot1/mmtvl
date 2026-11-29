@@ -39,6 +39,7 @@ final class CallsSpikeListenWindowController: NSWindowController {
     private var listeners: [Listener] = []
     private let area = ListenArea()
     private let placementMenu = NSPopUpButton()
+    private let showMenu = NSPopUpButton()
     private let status = NSTextField(labelWithString: "")
     private var runner: CallsSpikeCommandRunner?
     private var heartbeatTimer: Timer?
@@ -58,12 +59,16 @@ final class CallsSpikeListenWindowController: NSWindowController {
         let mode = defaults.string(forKey: "callsSpikeNotification") ?? "passthrough"
         let notificationMode = CallsSpikePlaceScripts.notificationModes.contains(mode) ? mode : "passthrough"
         let alwaysVisible = defaults.bool(forKey: "callsSpikeAlwaysVisible")
+        let autoplay = defaults.bool(forKey: "callsSpikeAutoplay")
+        let captureMode = defaults.string(forKey: "callsSpikeCaptureMode") == "deny" ? "deny" : "rule"
         let store = WKWebsiteDataStore(forIdentifier: CallsSpikeConfig.dataStoreID)
 
         for (name, url) in [("meet", CallsSpikePlaceScripts.listenMeetURL), ("chat", CallsSpikePlaceScripts.listenChatURL)]
         where only == nil || only == name {
-            let webView = Self.makeWebView(store: store, notificationMode: notificationMode, alwaysVisible: alwaysVisible)
+            let webView = Self.makeWebView(store: store, notificationMode: notificationMode, alwaysVisible: alwaysVisible,
+                                           autoplay: autoplay)
             let tools = CallsSpikePlaceTools(webView: webView, viewName: name, makesRunner: false, watchFromStart: true)
+            tools.captureMode = captureMode
             let delegate = CallsSpikeListenDelegate(name: name, tools: tools)
             webView.navigationDelegate = delegate
             webView.uiDelegate = delegate
@@ -89,16 +94,20 @@ final class CallsSpikeListenWindowController: NSWindowController {
         runner = CallsSpikeCommandRunner.makeIfAsked(views: views, defaultView: defaultView) { [weak self] text in
             self?.status.stringValue = text
         }
-        CallsSpike.logger.notice("Spike: listen: \(self.listeners.count) listeners (\(self.listeners.map(\.name).joined(separator: ", "), privacy: .public)), placement \(placement.rawValue, privacy: .public), notifications \(notificationMode, privacy: .public), always visible \(alwaysVisible ? "on" : "off", privacy: .public)")
+        runner?.allowsCaptureMode = true
+        runner?.show = { [weak self] view in self?.show(view) ?? false }
+        CallsSpike.logger.notice("Spike: listen: \(self.listeners.count) listeners (\(self.listeners.map(\.name).joined(separator: ", "), privacy: .public)), placement \(placement.rawValue, privacy: .public), notifications \(notificationMode, privacy: .public), always visible \(alwaysVisible ? "on" : "off", privacy: .public), autoplay \(autoplay ? "allowed" : "needs user action", privacy: .public), capture mode \(captureMode, privacy: .public)")
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    private static func makeWebView(store: WKWebsiteDataStore, notificationMode: String, alwaysVisible: Bool) -> WKWebView {
+    private static func makeWebView(store: WKWebsiteDataStore, notificationMode: String, alwaysVisible: Bool,
+                                    autoplay: Bool) -> WKWebView {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = store
-        configuration.mediaTypesRequiringUserActionForPlayback = []
+        // `-callsSpikeAutoplay YES`: media may play without a user gesture (a ringtone); else WebKit's default.
+        if autoplay { configuration.mediaTypesRequiringUserActionForPlayback = [] }
         configuration.preferences.isElementFullscreenEnabled = true
         let content = configuration.userContentController
         func add(_ source: String, allFrames: Bool) {
@@ -124,7 +133,10 @@ final class CallsSpikeListenWindowController: NSWindowController {
         placementMenu.selectItem(at: Placement.allCases.firstIndex(of: placement) ?? 0)
         placementMenu.target = self
         placementMenu.action = #selector(placementChanged)
-        var items: [NSView] = [NSTextField(labelWithString: "Placement"), placementMenu]
+        showMenu.addItems(withTitles: ["Show: none"] + listeners.map { "Show: \($0.name)" })
+        showMenu.target = self
+        showMenu.action = #selector(showChanged)
+        var items: [NSView] = [NSTextField(labelWithString: "Placement"), placementMenu, showMenu]
         for (index, listener) in listeners.enumerated() {
             let button = NSButton(title: "Reload \(listener.name.capitalized)", target: self, action: #selector(reloadListener(_:)))
             button.bezelStyle = .rounded
@@ -185,6 +197,21 @@ final class CallsSpikeListenWindowController: NSWindowController {
         CallsSpike.logger.notice("Spike: listen placement \(placement.rawValue, privacy: .public)")
     }
 
+    @objc private func showChanged() {
+        let index = showMenu.indexOfSelectedItem
+        _ = show(index <= 0 ? "none" : listeners[index - 1].name)
+    }
+
+    /// Brings one listener into the window at full size over everything ("none": back to the placement).
+    func show(_ view: String) -> Bool {
+        let index = listeners.firstIndex { $0.name == view }
+        guard view == "none" || index != nil else { return false }
+        area.shownIndex = index
+        showMenu.selectItem(at: index.map { $0 + 1 } ?? 0)
+        CallsSpike.logger.notice("Spike: listen show \(view == "none" ? "none" : view, privacy: .public)")
+        return true
+    }
+
     @objc private func reloadListener(_ sender: NSButton) {
         guard listeners.indices.contains(sender.tag) else { return }
         let listener = listeners[sender.tag]
@@ -233,6 +260,18 @@ private final class ListenArea: NSView {
         }
     }
 
+    /// The listener shown at full size over everything (the Show menu, the runner's `show`), else nil.
+    var shownIndex: Int? {
+        didSet {
+            if let shownIndex, webViews.indices.contains(shownIndex) {
+                addSubview(webViews[shownIndex], positioned: .above, relativeTo: cover)
+            } else if let oldValue, webViews.indices.contains(oldValue) {
+                addSubview(webViews[oldValue], positioned: .below, relativeTo: cover)
+            }
+            needsLayout = true
+        }
+    }
+
     /// An opaque view over the listeners for `hiddenBehind`.
     private let cover = NSView()
     private let info = NSTextField(labelWithString: "")
@@ -259,6 +298,10 @@ private final class ListenArea: NSView {
         cover.frame = bounds
         let size = bounds.size
         for (index, view) in webViews.enumerated() {
+            if index == shownIndex {
+                view.frame = bounds
+                continue
+            }
             switch placement {
             case .offscreen:
                 // Full size, left of the window's content: in the hierarchy, outside the window's bounds.
@@ -340,7 +383,8 @@ final class CallsSpikeListenDelegate: NSObject, WKNavigationDelegate, WKUIDelega
     func webView(_ webView: WKWebView, decideMediaCapturePermissionsFor origin: WKSecurityOrigin,
                  initiatedBy frame: WKFrameInfo, type: WKMediaCaptureType) async -> WKPermissionDecision {
         let decision = CallsSpikeCapture.decide(origin: origin, frame: frame, type: type, topURL: webView.url,
-                                                allowsEmbeddedMeet: true, viewTag: tag)
+                                                allowsEmbeddedMeet: true, viewTag: tag,
+                                                denyAll: tools?.captureMode == "deny")
         return decision.grant ? .grant : .deny
     }
 }

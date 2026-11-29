@@ -254,6 +254,7 @@ nonisolated enum CallsSpikePlaceScripts {
     const __watchState = () => {
       const { roots } = __roots();
       let videos = 0, playing = 0, maxW = 0, maxH = 0, audioPlaying = 0, audioLoop = false, dialogs = 0, assertive = 0;
+      let audioMuted = 0, audioSilent = 0, audioStream = 0, audioFile = 0;
       const labels = prefixes.map(() => 0);
       const isPlaying = (m) => !m.paused && !m.ended && m.readyState > 2;
       const local = new Set();
@@ -267,7 +268,14 @@ nonisolated enum CallsSpikePlaceScripts {
           }
           addTracks(v.srcObject);
         }
-        for (const a of root.querySelectorAll('audio')) if (isPlaying(a)) { audioPlaying++; if (a.loop) audioLoop = true; }
+        for (const a of root.querySelectorAll('audio')) {
+          if (!isPlaying(a)) continue;
+          audioPlaying++;
+          if (a.loop) audioLoop = true;
+          if (a.muted) audioMuted++;
+          if (a.volume === 0) audioSilent++;
+          if (a.srcObject) audioStream++; else if (a.currentSrc || a.src) audioFile++;
+        }
         for (const d of root.querySelectorAll('[role="dialog"], [role="alertdialog"], [aria-modal="true"]')) {
           if (__visible(d)) dialogs++;
         }
@@ -304,7 +312,7 @@ nonisolated enum CallsSpikePlaceScripts {
       let focus = false;
       try { focus = document.hasFocus(); } catch (e) {}
       return {
-        videos, playing, maxW, maxH, audioPlaying, audioLoop, dialogs, assertive,
+        videos, playing, maxW, maxH, audioPlaying, audioLoop, audioMuted, audioSilent, audioStream, audioFile, dialogs, assertive,
         pcs: pcs.filter(p => p.connectionState !== 'closed').length,
         states, capture: tracks.length, captureVideo: tracks.filter(t => t.kind === 'video').length,
         hooks: !!window.__mmtvlSpikePCs, visibility: document.visibilityState, focus,
@@ -456,6 +464,8 @@ nonisolated enum CallsSpikePlaceScripts {
             "videos": count(state, "videos"), "videosPlaying": count(state, "playing"),
             "largestPlayingVideo": "\(count(state, "maxW"))x\(count(state, "maxH"))",
             "audioPlaying": count(state, "audioPlaying"), "audioLoop": flag("audioLoop"),
+            "audioPlayingMuted": count(state, "audioMuted"), "audioPlayingVolumeZero": count(state, "audioSilent"),
+            "audioPlayingStream": count(state, "audioStream"), "audioPlayingFile": count(state, "audioFile"),
             "audioContexts": audioContexts, "audioContextHook": flag("acHook"),
             "peerConnections": count(state, "pcs"),
             "peerConnectionStates": stateCounts, "peerConnectionHook": flag("hooks"),
@@ -483,7 +493,8 @@ nonisolated enum CallsSpikePlaceScripts {
         let hooks = facts["peerConnectionHook"] as? Bool == true ? "" : " (peer-connection hook off)"
         let largest = n("videosPlaying") > 0 ? ", largest \(facts["largestPlayingVideo"] as? String ?? "0x0")" : ""
         return "videos \(n("videos")) (\(n("videosPlaying")) playing\(largest)), audio playing \(n("audioPlaying"))"
-            + " (loop \(yes("audioLoop"))), audio contexts [\(acParts.isEmpty ? "none" : acParts.joined(separator: ", "))], "
+            + " (loop \(yes("audioLoop")), muted \(n("audioPlayingMuted")), volume 0 \(n("audioPlayingVolumeZero")), "
+            + "stream \(n("audioPlayingStream")), file \(n("audioPlayingFile"))), audio contexts [\(acParts.isEmpty ? "none" : acParts.joined(separator: ", "))], "
             + "peer connections \(n("peerConnections")) "
             + "[\(stateParts.isEmpty ? "none" : stateParts.joined(separator: ", "))]\(hooks), dialogs "
             + "\(n("dialogs")), assertive \(n("assertiveLive")), live capture tracks \(n("liveCaptureTracks")) "
