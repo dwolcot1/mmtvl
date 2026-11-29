@@ -468,3 +468,6 @@ needed for sign-in and to ring from a second device.
   starts where coreaudio works today: needs a check there), or mpv ≥ 0.42.0 (a custom MPVKit build). For the
   spikes: `homeLivePreview: false` on the dev Mac (unverified) and stopping the display flap. **Needed from the
   user:** where the real fix goes (its own plan/branch off `master`, or here), and the workaround for phase 0.
+- **2026-11-29, decided (user):** for phase 0 the dev Mac's `settings.json` has `homeLivePreview: false` (was
+  `true`; **put it back when phase 0 ends**), and Live TV stays closed during the spikes. The mpv fix gets its
+  own plan off `master`, planned after phase 0.
