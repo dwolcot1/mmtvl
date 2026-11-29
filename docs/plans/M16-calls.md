@@ -229,7 +229,7 @@ Throwaway Debug-only code under `MMTVL/Calls/Spike/` behind `-callsSpike <name>`
 step 7. Each step writes what it saw under *Deviations & questions* (never an address, name or code). The user is
 needed for sign-in and to ring from a second device.
 
-- [ ] **1. Spike: Google sign-in and a Meet link call** `[implementer]` `[human]` `[security]`
+- [x] **1. Spike: Google sign-in and a Meet link call** `[implementer]` `[human]` `[security]`
   - Files: `MMTVL/Calls/Spike/*`, `project.pbxproj` (the two usage descriptions,
     `ENABLE_RESOURCE_ACCESS_CAMERA`, `ENABLE_RESOURCE_ACCESS_AUDIO_INPUT`).
   - A `WKWebView` with its own data store, a Safari user agent, the capture callback granting
@@ -478,3 +478,16 @@ needed for sign-in and to ring from a second device.
   **unverified**: step 3 checks it (`typeof Notification`, `Notification.permission`). The dev Mac (a Mac Studio)
   has **no camera or microphone** (only an OBS Virtual Camera), so sending video, the TCC prompts and echo wait
   for a Continuity Camera iPhone or the mini's webcam.
+- **2026-11-29, step 1 result (U1, U2 answered; Q36: yes).** In a `WKWebView` with its own data store and a
+  Safari user agent, on the dev Mac with the mini's webcam:
+  - **Sign-in:** completes, and survives a relaunch (the user was still signed in). 2-step: not reported separately.
+  - **Prompts:** macOS asked for the camera and the microphone (both allowed); the page made one
+    `camera+microphone` request from `meet.google.com` (https, main frame), granted in code; none denied.
+  - **Entitlements:** `codesign` on the Debug build: apple-events, audio-input, camera (and get-task-allow).
+  - **A Meet link call:** video and sound both ways (user). Sent: 1280 × 720 capture at 30 fps, simulcast layers
+    1280 × 720, 640 × 360 and 320 × 180 at 30 fps. Received: 180 × 320 at 24–30 fps (the second device's portrait
+    video in a 304 × 539 tile of a small window). **Not shown:** what Meet sends to a full 1920 × 1080 view, and
+    whether it ever sends or receives 1080p; check in step 14 at full size.
+  - **Echo:** none heard through the Mac's speakers (user); the microphone track reports echo cancellation on.
+    The receiver's speakers on the TV are step 19.
+  - The page has 2 peer connections in a call; the stats hook didn't upset Meet. No crash with the preview off.
