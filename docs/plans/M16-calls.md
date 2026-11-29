@@ -545,3 +545,11 @@ needed for sign-in and to ring from a second device.
 - **2026-11-29, tooling:** the user's second device is a Pixel 6 on adb. Used only to read whether a call rings
   (notifications by package and category, focused window) and, when a test needs it, to answer or decline; no
   screenshots or message text without asking.
+- **2026-11-29, step 2, Chat corrected (the caveat above is settled): a Chat video call rings and connects.**
+  The user started a Chat call in the spike to a third account on a device signed in to that account only: it
+  **rang like a call**, was answered, video both ways (Mac: 3 videos, 2 playing, about 8 s after the start), and
+  `Leave call` clicked by script **inside the embedded frame** ended it (connection `closed`, the conversation's
+  `Start a video call` back). So the Pixel's missed call came from that phone holding **both** the caller's and
+  the callee's accounts, not from Chat. **For step 6:** Chat outgoing works like Meet's (same labels, in a
+  cross-origin `meet.google.com` frame), needs the embedded-frame capture rule in L4, and needs the DM id stored
+  per person. Unverified: whether a Meet 1:1 call and a Chat call to the same person ring the same devices.
