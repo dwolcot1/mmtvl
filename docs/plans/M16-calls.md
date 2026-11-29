@@ -237,7 +237,7 @@ needed for sign-in and to ring from a second device.
   - Record: does sign-in complete (2-step too) and survive a relaunch; video both ways; resolution; echo with
     speakers; what `codesign -d --entitlements -` shows; which TCC prompts appear.
   - Done when: U1 and U2 are answered with what was seen.
-- [ ] **2. Spike: placing Google calls** `[implementer]` `[human]`
+- [x] **2. Spike: placing Google calls** `[implementer]` `[human]`
   - Meet 1:1 calling from `meet.google.com/home?calling=1`, and a video call from a Chat DM
     (`chat.google.com/dm/<id>` and the `mail.google.com/chat` form). Try URL parameters first, then the fewest
     clicks, logging each candidate control's role and `aria-label` (not its text content).
@@ -519,3 +519,29 @@ needed for sign-in and to ring from a second device.
 - **2026-11-29, step 2, Chat so far:** `chat.google.com` loads and stays on that host (`/app/home`); DM rows carry
   `data-group-id="dm/<id>"`; `https://chat.google.com/dm/<id>` opens the conversation (`/app/chat/<id>`), which
   has a button `aria-label="Start a video call"`. Not pressed yet.
+- **2026-11-29, step 2, orchestrator's mistake:** the first Chat test call went to the wrong conversation (two
+  contacts share a name; the check looked for the test address anywhere on the page, not on the conversation).
+  Ended by leaving the page; no camera or microphone was sent. Since then the user opens the test conversation
+  by hand and its id is read from the page. **For the build:** a Chat conversation shows no address, so a person's
+  Chat method must be the stored DM id, never a name match.
+- **2026-11-29, step 2 result, Chat (U3, Chat half of Q37: it starts a call, but the far side did not ring).**
+  - `https://chat.google.com/dm/<id>` → the button `aria-label="Start a video call"` (a scripted click works)
+    opens a **cross-origin `meet.google.com` iframe** (about 712 × 435, `allow` camera and microphone) inside the
+    `chat.google.com` page: no navigation, no popup. Its capture request arrives as `origin` = `chat.google.com`,
+    subframe; `WKFrameInfo.securityOrigin` and the frame's request are `meet.google.com`.
+  - With capture **denied** (the plan's L4 rule as written: main-frame Meet only) the call dies; the far side
+    shows a missed call. With a spike rule (subframe whose own origin and request are https `meet.google.com`,
+    under a top-level https `chat.google.com` or `mail.google.com` page) it was granted and the frame showed
+    Meet's in-call controls (`Leave call`, microphone, camera: the same labels), own video, 1 connection.
+  - **The far side (a Pixel 6, Chat and Meet apps) did not ring:** over adb, only a `category=msg` notification
+    from the Chat app; the user saw "call missed" in the callee's Chat and a "call started" notice on the
+    caller's own account. The Mac's call ended by itself after about 35 s unanswered.
+  - **Caveat (unverified):** that phone is signed in to both the caller's and the callee's accounts (the callee
+    active). Meet's 1:1 call rang on the same phone, so the double sign-in doesn't stop rings in general, but a
+    device with only the callee's account wasn't tried for Chat.
+  - Not tried: the `mail.google.com/chat` form (same embedded frame expected), answering a Chat call.
+  - **Consequence for step 6:** outgoing Google calls should go through Meet calling; a Chat method adds a call
+    that doesn't ring. L4's capture rule needs the embedded-frame case only if Chat calls are kept.
+- **2026-11-29, tooling:** the user's second device is a Pixel 6 on adb. Used only to read whether a call rings
+  (notifications by package and category, focused window) and, when a test needs it, to answer or decline; no
+  screenshots or message text without asking.
