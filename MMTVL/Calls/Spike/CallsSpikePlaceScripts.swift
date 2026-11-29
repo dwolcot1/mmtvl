@@ -102,36 +102,37 @@ nonisolated enum CallsSpikePlaceScripts {
     return { controls, frames, crossOrigin, truncated, viewport: { w: vw, h: vh } };
     """#
 
-    /// Click #, in the spike's content world. Arguments: `mode` (index | css | label), `value`, `method`
-    /// (events: pointer/mouse down, up and a synthetic click; click: the same with `.click()` instead of the
-    /// synthetic click; native: only scrolls it into view and returns its centre, for real mouse events from AppKit).
-    /// Returns `result` (ok | notFound | badSelector), `hit` (hit | covered) and the centre in top-viewport CSS px.
+    /// Click (button and command files), in the spike's content world. Arguments: `mode` (index | css | label |
+    /// labelPrefix), `value`, `nth` (which match, from 0), `anyVisibility` (also hidden matches; index mode always
+    /// takes the dumped element) and `method` (events: pointer/mouse over, enter, down, focus, up and a synthetic
+    /// click; click: the same with `.click()` instead of the synthetic click; native: only scrolls it into view and
+    /// returns its centre, for real mouse events from AppKit; find: nothing, only counts). Returns `result` (ok |
+    /// notFound | badSelector), `matches`, `hit` (hit | covered) and the centre in top-viewport CSS px.
     static let click = helpers + #"""
-    let el = null;
+    let matches = [];
     if (mode === 'index') {
       const list = globalThis.__mmtvlSpikeDump || [];
       const i = parseInt(value, 10);
-      if (Number.isInteger(i) && i >= 0 && i < list.length && list[i].isConnected) el = list[i];
+      if (Number.isInteger(i) && i >= 0 && i < list.length && list[i].isConnected) matches = [list[i]];
     } else {
       const { roots } = __roots();
-      let fallback = null;
       for (const { root } of roots) {
+        let found;
         if (mode === 'css') {
-          let found = null;
-          try { found = root.querySelector(value); } catch (e) { return { result: 'badSelector' }; }
-          if (found) { el = found; break; }
+          try { found = root.querySelectorAll(value); } catch (e) { return { result: 'badSelector', matches: 0 }; }
         } else {
-          for (const c of root.querySelectorAll('[aria-label]')) {
-            if (c.getAttribute('aria-label') !== value) continue;
-            if (__visible(c)) { el = c; break; }
-            if (!fallback) fallback = c;
-          }
-          if (el) break;
+          found = Array.from(root.querySelectorAll('[aria-label]')).filter(c => {
+            const l = c.getAttribute('aria-label') || '';
+            return mode === 'labelPrefix' ? l.startsWith(value) : l === value;
+          });
         }
+        for (const c of found) if (anyVisibility || __visible(c)) matches.push(c);
       }
-      if (!el) el = fallback;
     }
-    if (!el) return { result: 'notFound' };
+    const n = Number.isInteger(nth) && nth >= 0 ? nth : 0;
+    if (method === 'find') return { result: matches.length > n ? 'ok' : 'notFound', matches: matches.length };
+    const el = matches[n];
+    if (!el) return { result: 'notFound', matches: matches.length };
     el.scrollIntoView({ block: 'center', inline: 'center' });
     const r = el.getBoundingClientRect(), o = __offset(el);
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
@@ -153,25 +154,49 @@ nonisolated enum CallsSpikePlaceScripts {
       P('pointerup', { buttons: 0 }); M('mouseup', { buttons: 0, detail: 1 });
       if (method === 'click') el.click(); else M('click', { buttons: 0, detail: 1 });
     }
-    return { result: 'ok', hit, x: cx + o.x, y: cy + o.y };
+    return { result: 'ok', matches: matches.length, hit, x: cx + o.x, y: cy + o.y };
+    """#
+
+    /// The deepest focused element, through open shadow roots and same-origin frames; null when it's the body.
+    private static let activeHelper = #"""
+    const __active = () => {
+      let el = document.activeElement;
+      for (;;) {
+        if (el && el.shadowRoot && el.shadowRoot.activeElement) { el = el.shadowRoot.activeElement; continue; }
+        if (el && (el.tagName === 'IFRAME' || el.tagName === 'FRAME')) {
+          let doc = null;
+          try { doc = el.contentDocument; } catch (e) {}
+          if (doc && doc.activeElement && doc.activeElement !== doc.body) { el = doc.activeElement; continue; }
+        }
+        break;
+      }
+      return (!el || el.tagName === 'BODY' || el.tagName === 'HTML') ? null : el;
+    };
+
+    """#
+
+    /// Key (command files, script method), in the spike's content world: keydown (keypress for Enter) and keyup
+    /// with `key`, `code` and the legacy `keyCode`/`which`, on the focused element, else the body. Returns
+    /// `result` ok and `target` (focused | body).
+    static let key = activeHelper + #"""
+    const el = __active();
+    const target = el || document.body;
+    const view = target.ownerDocument.defaultView;
+    const types = key === 'Enter' ? ['keydown', 'keypress', 'keyup'] : ['keydown', 'keyup'];
+    for (const t of types) {
+      target.dispatchEvent(new view.KeyboardEvent(t, { key, code, keyCode, which: keyCode,
+        charCode: t === 'keypress' ? keyCode : 0, bubbles: true, cancelable: true, composed: true }));
+    }
+    return { result: 'ok', target: el ? 'focused' : 'body' };
     """#
 
     /// Type, in the spike's content world: `text` into the deepest focused element (through shadow roots and
     /// same-origin frames). Inputs and text areas: the native value setter (replacing the value), then beforeinput,
     /// input and change. Contenteditable: `execCommand('insertText')`. Returns `result` (ok | noFocus |
     /// notEditable | failed) and `kind` (input | editable | none).
-    static let typeText = #"""
-    let el = document.activeElement;
-    for (;;) {
-      if (el && el.shadowRoot && el.shadowRoot.activeElement) { el = el.shadowRoot.activeElement; continue; }
-      if (el && (el.tagName === 'IFRAME' || el.tagName === 'FRAME')) {
-        let doc = null;
-        try { doc = el.contentDocument; } catch (e) {}
-        if (doc && doc.activeElement && doc.activeElement !== doc.body) { el = doc.activeElement; continue; }
-      }
-      break;
-    }
-    if (!el || el.tagName === 'BODY' || el.tagName === 'HTML') return { result: 'noFocus', kind: 'none' };
+    static let typeText = activeHelper + #"""
+    const el = __active();
+    if (!el) return { result: 'noFocus', kind: 'none' };
     const view = el.ownerDocument.defaultView;
     if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
       const proto = el.tagName === 'INPUT' ? view.HTMLInputElement.prototype : view.HTMLTextAreaElement.prototype;
@@ -192,20 +217,27 @@ nonisolated enum CallsSpikePlaceScripts {
 
     /// Document start, main frame, page world (with the step 1 peer-connection hook): remembers the tracks
     /// `getUserMedia` hands out (weakly), so Watch can count live capture tracks. Off with `-callsSpikeNoRTCStats`.
+    /// Patched on `MediaDevices.prototype` (step 2 fix): step 2's first hook replaced the method on the
+    /// `navigator.mediaDevices` instance only, which a call through the prototype (`MediaDevices.prototype
+    /// .getUserMedia.call(…)`) bypasses; the user's calls showed 0 tracks with capture granted. Watch also counts
+    /// the peer connections' sending tracks and local tracks on video elements, so the count holds either way.
     static let captureHook = #"""
     (() => {
-      const md = navigator.mediaDevices;
-      if (!md || typeof md.getUserMedia !== 'function' || window.__mmtvlSpikeTracks) return;
+      const MD = window.MediaDevices;
+      if (!MD || !MD.prototype || typeof MD.prototype.getUserMedia !== 'function' || window.__mmtvlSpikeTracks) return;
       const list = [];
       Object.defineProperty(window, '__mmtvlSpikeTracks', { value: list, enumerable: false });
-      const orig = md.getUserMedia.bind(md);
-      md.getUserMedia = function (constraints) {
-        return orig(constraints).then(stream => {
-          for (const t of stream.getTracks()) list.push(new WeakRef(t));
-          if (list.length > 50) list.splice(0, list.length - 50);
+      const orig = MD.prototype.getUserMedia;
+      const patched = function getUserMedia(constraints) {
+        return orig.call(this, constraints).then(stream => {
+          try {
+            for (const t of stream.getTracks()) list.push(new WeakRef(t));
+            if (list.length > 50) list.splice(0, list.length - 50);
+          } catch (e) {}
           return stream;
         });
       };
+      Object.defineProperty(MD.prototype, 'getUserMedia', { value: patched, writable: true, configurable: true });
     })();
     """#
 
@@ -214,17 +246,20 @@ nonisolated enum CallsSpikePlaceScripts {
     /// counts, the fixed state words and one boolean per prefix; Swift reads only those (`watchLine`), since any
     /// page script could post to the handler too.
     static let watchHandlerName = "mmtvlSpikeWatch"
-    static let watchInstall = helpers + #"""
-    if (window.__mmtvlSpikeWatchStop) window.__mmtvlSpikeWatchStop();
-    let last = '', pending = null;
-    const post = (s) => { try { window.webkit.messageHandlers.mmtvlSpikeWatch.postMessage(s); } catch (e) {} };
-    const compute = () => {
+
+    /// Watch's state, shared by Watch and the `state` command (both in the page world; argument `prefixes`).
+    /// Capture tracks: live tracks from the getUserMedia hook, the peer connections' senders and the video
+    /// elements' streams, without the peer connections' received tracks.
+    private static let watchCompute = helpers + #"""
+    const __watchState = () => {
       const { roots } = __roots();
       let videos = 0, playing = 0, audioPlaying = 0, dialogs = 0;
       const labels = prefixes.map(() => false);
       const isPlaying = (m) => !m.paused && !m.ended && m.readyState > 2;
+      const local = new Set();
+      const addTracks = (s) => { try { if (s && typeof s.getTracks === 'function') for (const t of s.getTracks()) local.add(t); } catch (e) {} };
       for (const { root } of roots) {
-        for (const v of root.querySelectorAll('video')) { videos++; if (isPlaying(v)) playing++; }
+        for (const v of root.querySelectorAll('video')) { videos++; if (isPlaying(v)) playing++; addTracks(v.srcObject); }
         for (const a of root.querySelectorAll('audio')) if (isPlaying(a)) audioPlaying++;
         for (const d of root.querySelectorAll('[role="dialog"], [role="alertdialog"], [aria-modal="true"]')) {
           if (__visible(d)) dialogs++;
@@ -239,18 +274,35 @@ nonisolated enum CallsSpikePlaceScripts {
       }
       const pcs = (window.__mmtvlSpikePCs || []).map(r => r.deref()).filter(p => p);
       const states = {};
-      for (const p of pcs) states[p.connectionState] = (states[p.connectionState] || 0) + 1;
-      const tracks = (window.__mmtvlSpikeTracks || []).map(r => r.deref()).filter(t => t && t.readyState === 'live');
+      const received = new Set();
+      for (const p of pcs) {
+        states[p.connectionState] = (states[p.connectionState] || 0) + 1;
+        try { for (const s of p.getSenders()) if (s.track) local.add(s.track); } catch (e) {}
+        try { for (const r of p.getReceivers()) if (r.track) received.add(r.track); } catch (e) {}
+      }
+      for (const r of (window.__mmtvlSpikeTracks || [])) { const t = r.deref(); if (t) local.add(t); }
+      const tracks = Array.from(local).filter(t => t.readyState === 'live' && !received.has(t));
       return {
         videos, playing, audioPlaying, dialogs, pcs: pcs.filter(p => p.connectionState !== 'closed').length,
         states, capture: tracks.length, captureVideo: tracks.filter(t => t.kind === 'video').length,
         hooks: !!window.__mmtvlSpikePCs, visibility: document.visibilityState, labels
       };
     };
+
+    """#
+
+    /// Watch, installed in the page world (it needs the hooks' lists): a MutationObserver (at most every 300 ms)
+    /// and a 1 s poll post the state to `mmtvlSpikeWatch` only when it changed. The state is counts, the fixed
+    /// state words and one boolean per prefix; Swift reads only those (`watchLine`), since any page script could
+    /// post to the handler too.
+    static let watchInstall = watchCompute + #"""
+    if (window.__mmtvlSpikeWatchStop) window.__mmtvlSpikeWatchStop();
+    let last = '', pending = null;
+    const post = (s) => { try { window.webkit.messageHandlers.mmtvlSpikeWatch.postMessage(s); } catch (e) {} };
     const tick = () => {
       pending = null;
       let s;
-      try { s = compute(); } catch (e) { return; }
+      try { s = __watchState(); } catch (e) { return; }
       const k = JSON.stringify(s);
       if (k !== last) { last = k; post(s); }
     };
@@ -266,6 +318,14 @@ nonisolated enum CallsSpikePlaceScripts {
     };
     tick();
     return true;
+    """#
+
+    /// The `state` command, page world: Watch's state, the path's length, the query's parameter names (never
+    /// values) and the href, which Swift only compares with the last one and never writes or logs.
+    static let state = watchCompute + #"""
+    const names = [];
+    try { for (const k of new URLSearchParams(location.search).keys()) if (!names.includes(k)) names.push(k); } catch (e) {}
+    return { facts: __watchState(), pathLength: location.pathname.length, params: names.slice(0, 50), href: location.href };
     """#
 
     static let watchStop = "if (window.__mmtvlSpikeWatchStop) window.__mmtvlSpikeWatchStop(); return true;"
@@ -287,29 +347,44 @@ nonisolated enum CallsSpikePlaceScripts {
         min(max((dict[key] as? NSNumber)?.intValue ?? 0, 0), 99_999)
     }
 
-    /// The log line for a Watch message: counts, state words from `peerConnectionStates`, and the prefixes from
-    /// `labelPrefixes` that were reported present. Nothing the page wrote is copied as text.
-    static func watchLine(_ body: Any) -> String? {
+    /// A Watch message or a `state` answer, reduced to counts, state words from `peerConnectionStates` and the
+    /// prefixes from `labelPrefixes` that were reported present. Nothing the page wrote is copied as text.
+    static func watchFacts(_ body: Any?) -> [String: Any]? {
         guard let state = body as? [String: Any] else { return nil }
         let states = state["states"] as? [String: Any] ?? [:]
-        var stateParts = peerConnectionStates.compactMap { name -> String? in
-            let n = count(states, name)
-            return n > 0 ? "\(name) \(n)" : nil
-        }
+        var stateCounts: [String: Int] = [:]
+        for name in peerConnectionStates where count(states, name) > 0 { stateCounts[name] = count(states, name) }
         let others = states.filter { !peerConnectionStates.contains($0.key) }
             .reduce(0) { $0 + min(max(($1.value as? NSNumber)?.intValue ?? 0, 0), 999) }
-        if others > 0 { stateParts.append("other \(others)") }
+        if others > 0 { stateCounts["other"] = others }
         let flags = state["labels"] as? [Any] ?? []
         let present = labelPrefixes.enumerated().compactMap { index, prefix -> String? in
             index < flags.count && (flags[index] as? NSNumber)?.boolValue == true ? prefix : nil
         }
-        let visibility = word(state["visibility"], from: ["visible", "hidden", "prerender"])
-        let hooks = (state["hooks"] as? NSNumber)?.boolValue == true ? "" : " (peer-connection hook off)"
-        return "videos \(count(state, "videos")) (\(count(state, "playing")) playing), audio playing "
-            + "\(count(state, "audioPlaying")), peer connections \(count(state, "pcs")) "
+        return [
+            "videos": count(state, "videos"), "videosPlaying": count(state, "playing"),
+            "audioPlaying": count(state, "audioPlaying"), "peerConnections": count(state, "pcs"),
+            "peerConnectionStates": stateCounts, "peerConnectionHook": (state["hooks"] as? NSNumber)?.boolValue == true,
+            "dialogs": count(state, "dialogs"), "liveCaptureTracks": count(state, "capture"),
+            "liveCaptureVideoTracks": count(state, "captureVideo"),
+            "visibility": word(state["visibility"], from: ["visible", "hidden", "prerender"]),
+            "labels": present,
+        ]
+    }
+
+    /// The log line for a Watch message, from `watchFacts`.
+    static func watchLine(_ body: Any) -> String? {
+        guard let facts = watchFacts(body) else { return nil }
+        func n(_ key: String) -> Int { facts[key] as? Int ?? 0 }
+        let states = facts["peerConnectionStates"] as? [String: Int] ?? [:]
+        let stateParts = (peerConnectionStates + ["other"]).compactMap { name in states[name].map { "\(name) \($0)" } }
+        let present = facts["labels"] as? [String] ?? []
+        let hooks = facts["peerConnectionHook"] as? Bool == true ? "" : " (peer-connection hook off)"
+        return "videos \(n("videos")) (\(n("videosPlaying")) playing), audio playing \(n("audioPlaying")), "
+            + "peer connections \(n("peerConnections")) "
             + "[\(stateParts.isEmpty ? "none" : stateParts.joined(separator: ", "))]\(hooks), dialogs "
-            + "\(count(state, "dialogs")), live capture tracks \(count(state, "capture")) "
-            + "(video \(count(state, "captureVideo"))), page \(visibility); labels: "
+            + "\(n("dialogs")), live capture tracks \(n("liveCaptureTracks")) "
+            + "(video \(n("liveCaptureVideoTracks"))), page \(facts["visibility"] as? String ?? "other"); labels: "
             + (present.isEmpty ? "none" : present.joined(separator: " | "))
     }
 }

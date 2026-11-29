@@ -54,6 +54,7 @@ final class CallsSpikeWindowController: NSWindowController {
 
         delegate.controller = self
         placeTools?.openURL = { [weak self] url in self?.load(url) }
+        placeTools?.loadURL = { [weak self] url in self?.load(url) ?? false }
         webView.navigationDelegate = delegate
         webView.uiDelegate = delegate
         window.contentView = makeContent()
@@ -167,12 +168,14 @@ final class CallsSpikeWindowController: NSWindowController {
         load(url)
     }
 
-    private func load(_ url: URL) {
+    @discardableResult
+    private func load(_ url: URL) -> Bool {
         guard CallsSpikeConfig.allowsMainFrame(url) else {
             CallsSpike.logger.notice("Spike: refused to open \(LogURL.host(url), privacy: .public) (not on the allow-list)")
-            return
+            return false
         }
         webView.load(URLRequest(url: url))
+        return true
     }
 
     fileprivate func pageLoaded() {
