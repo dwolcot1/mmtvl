@@ -491,3 +491,31 @@ needed for sign-in and to ring from a second device.
   - **Echo:** none heard through the Mac's speakers (user); the microphone track reports echo cancellation on.
     The receiver's speakers on the TV are step 19.
   - The page has 2 peer connections in a call; the stats hook didn't upset Meet. No crash with the preview off.
+- **2026-11-29, step 2, harness:** the user found the Click/Type rows too fiddly, so the spike got a command-file
+  runner (`-callsSpikeCommandDir`): the orchestrator sends steps (click, type, key, dump, wait, state, eval) as
+  files in the session's scratch folder and reads results there; the log gets step kinds and outcomes only. Dumps
+  and results can hold names and addresses: never in the log, the plan or a commit; deleted when phase 0 ends.
+  QA (read-only) on the tools: PASS, minors only.
+- **2026-11-29, step 2 result, Meet 1:1 calling (U3, Meet half of Q37: yes, by clicks, not by URL).** From
+  `meet.google.com/home?calling=1`, all by script with ordinary synthetic clicks (no trusted events needed):
+  1. focus the combobox `aria-label="Search contacts or dial"`, set its value to the address (value setter +
+     input events): one `[role=option]` result appears;
+  2. click that option: a chip appears carrying the address in `data-hovercard-id`;
+  3. click the button `aria-label="Continue"`: a modal `[role=dialog]` opens with buttons
+     `aria-label="Video call"`, `"Voice call"` and `"Close"`;
+  4. click `Video call`: the far side **rang** (a banner on an unlocked phone; user) and the page asked for
+     camera+microphone (granted).
+  - **States:** the page's address never changes (no call URL exists to load). Ringing: in-call controls present,
+    1 peer connection `connected`, 1 video (own). Answered: 3 videos, 2 playing. Ended: no videos, connection
+    `closed`, then a "Rate the meeting" dialog with `aria-label="Close"`.
+  - **Controls:** `aria-label` `Turn off microphone` / `Turn on microphone`, `Turn off camera` / `Turn on camera`
+    (each with `data-is-muted`), `Leave call`; all worked by script (the label flips; the camera's live tracks
+    drop to 0). **Not seen:** the far side's view of mute and camera off (the second device was in another room).
+  - The call UI (videos and controls) is in a **same-origin iframe** of the calling page: scripts on the top
+    document alone find nothing; the engine must search frames.
+  - Rows of recent contacts on the calling page have no labels; not tried as a shortcut.
+  - `typeof Notification` is `function` with permission `default` and a service worker API on Meet and Chat
+    pages (for step 3).
+- **2026-11-29, step 2, Chat so far:** `chat.google.com` loads and stays on that host (`/app/home`); DM rows carry
+  `data-group-id="dm/<id>"`; `https://chat.google.com/dm/<id>` opens the conversation (`/app/chat/<id>`), which
+  has a button `aria-label="Start a video call"`. Not pressed yet.
