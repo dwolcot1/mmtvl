@@ -9,10 +9,21 @@
 
 ## Next session starts here
 
-- Planned on branch `m16-calls` (cut from `master` at `f8995ae`, in the worktree `.claude/worktrees/m16-calls`). Nothing is built.
-- **Next: phase 0, the spikes (steps 1–6), on the dev Mac.** They need the user: a Google sign-in, and a second
-  device to ring from. Phases 1–5 are written from what the code allows, not from what Google and FaceTime
-  were seen to do; **revise them from step 6's results before building.**
+- Branch `m16-calls`, worktree `.claude/worktrees/m16-calls`. **Phase 0 in progress** (paused by the user,
+  2026-11-29 evening): steps 1 and 2 done, **step 3 half done**, steps 4–6 not started. Results are under
+  *Deviations & questions*; read those entries before anything else.
+- **Step 3, still to do** (spike: `-callsSpike listen`, launch line in the step 3 harness entry; rings come from
+  the user's third account's device for Chat; the Pixel on adb is the test account):
+  1. a Chat ring with the camera refused from launch (`-callsSpikeCaptureMode deny`): does the ring card still
+     show, and does the page ask again on Answer (switch to `rule` with a `capture` step, then click
+     `Answer call`)? The first try was void: the page kept an earlier grant and the user answered in Brave;
+  2. the long run: Chat rings at 30 min, 3 h and after display sleep, heartbeats in between;
+  3. Meet 1:1: look in Meet's settings page for a ringing option; decide whether incoming Meet is phone-only;
+  4. which camera the page picks (it used the OBS Virtual Camera once) and how to choose one.
+- Then step 4 (FaceTime outgoing), 5 (FaceTime incoming), 6 (decide, revise phases 1–5).
+- **Dev Mac state to undo when phase 0 ends:** `homeLivePreview` is `false` in `settings.json` (was `true`);
+  dumps and command files in the session scratch folder hold names and addresses: delete them.
+- **Separate, after phase 0:** plan the mpv CoreAudio hot-plug crash fix off `master` (entry dated 2026-11-29).
 - The MM takes notarized `scripts/release.sh` builds only, so every check before phase 6 is on the dev Mac in
   `-windowed YES`.
 
@@ -579,3 +590,23 @@ needed for sign-in and to ring from a second device.
     its own ring sound unless a web view setting lets the page's ringtone play.
   - The same Chat call also opened a tab in the user's Brave (its Chat web app) asking for permissions: the dev
     Mac rings twice while Brave's web app is signed in.
+- **2026-11-29, step 3, more rings:**
+  - **Answering a Chat ring by script works.** The ring is a 306 × 298 card in the Chat page's hidden
+    `meet.google.com` frame (index 0 of the two) with three buttons: `aria-label` `Decline`, `Answer call`,
+    `Turn off camera`. A scripted click on `Answer call` connected the call in about 5 s (the frame becomes the
+    712 × 435 panel with `Leave call` etc.; video and sound both ways, confirmed by the user); `Leave call` by
+    script ended it. The Chat page's own document never changes host or path.
+  - **Sound:** during a ring the frame plays 3 audio *streams* at volume 0 and no file; the listeners already
+    allowed autoplay (`mediaTypesRequiringUserActionForPlayback = []`), so the earlier guess (autoplay) is
+    wrong: the page has no audible ringtone here. L14: MMTVL plays its own ring.
+  - **A grant is remembered by the page:** after one granted call, the next ring took the camera (live tracks, a
+    1280 × 720 preview) with **no new capture callback**, although the spike had been switched to deny. So L4
+    can't be enforced by the callback alone once a listener has had a call: needs `setCameraCaptureState` /
+    `setMicrophoneCaptureState`, or reloading the listener after each call. To test.
+  - **Answered elsewhere:** when the user answered that ring in Brave's Chat web app, the listener's ring card
+    went away within seconds (a ring that stops without Answer or Decline here).
+  - **Camera choice:** one call used the **OBS Virtual Camera**, not the webcam: the page picks a default among
+    2 cameras. The build needs a way to choose (Meet's own settings, or a constraint), and the mini should have
+    no virtual cameras.
+  - **Meet 1:1 on the mini (user, early look):** a Meet call didn't ring the Brave Meet web app there either;
+    the webcam setup is new and it isn't fully tested.
