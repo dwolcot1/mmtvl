@@ -553,3 +553,29 @@ needed for sign-in and to ring from a second device.
   the callee's accounts, not from Chat. **For step 6:** Chat outgoing works like Meet's (same labels, in a
   cross-origin `meet.google.com` frame), needs the embedded-frame capture rule in L4, and needs the DM id stored
   per person. Unverified: whether a Meet 1:1 call and a Chat call to the same person ring the same devices.
+- **2026-11-29, step 3, harness and first rings (listeners off screen in the spike window, signed in):**
+  - **At rest:** the Chat page's web process uses about 710–750 MB, the Meet calling page's about 255–265 MB
+    (separate processes). Off screen, `document.visibilityState` stays `visible`; 1 s page timers skip ticks
+    after about 30 s, with the views fully visible too (cause unverified). The Chat page keeps **two hidden
+    `meet.google.com` iframes** at rest; the Meet calling page has none. `PushManager` is absent in the web view
+    (a service worker is registered); `Notification.permission` is `default`.
+  - **Meet 1:1 call to the signed-in account, twice (second time with the page told notifications are
+    granted): the Meet page saw nothing**: no `Notification` use, no dialog, no audio, no video, no connection.
+    The calls were real (the caller's phone lists them as missed). Likely cause, **unverified:** Meet's web
+    client learns of calls by web push, which `WKWebView` lacks. Check: Meet's own settings page for a calling
+    or ringing option; whether the user's Brave Meet web app rings today.
+  - **Chat video call to the signed-in account: the Chat page rang**, in one of its hidden `meet.google.com`
+    frames, within a second or two: a peer connection, an AudioContext running, 3 audio elements playing, then
+    controls with `aria-label` prefixes **`Answer`**, **`Decline`** and `Turn off camera`, until the caller hung
+    up (about 35 s). No `Notification` use at all. The top Chat document showed one `aria-live=assertive`
+    element meanwhile.
+  - **It asked for the camera and microphone before any answer** (subframe `meet.google.com` under
+    `chat.google.com`; the spike's rule granted it) and then played one 1280 × 720 video: by its size and the
+    live capture tracks, the **Mac's own camera preview, not the caller** (to confirm by eye). So with L4 as
+    written (capture only while placing, answering or connected) the ringing page is refused the camera; what the
+    page does then is the next check.
+  - **No sound was heard on the Mac** (output not muted, volume 44, built-in speakers) although the page reports
+    audio playing. Likely the web view's rule that media needs a user action; **unverified**. L14: MMTVL needs
+    its own ring sound unless a web view setting lets the page's ringtone play.
+  - The same Chat call also opened a tab in the user's Brave (its Chat web app) asking for permissions: the dev
+    Mac rings twice while Brave's web app is signed in.
