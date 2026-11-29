@@ -16,6 +16,8 @@ nonisolated enum CallsSpikePlaceScripts {
         "Leave call", "Turn off microphone", "Turn on microphone", "Turn off camera", "Turn on camera",
         "Call", "Video call", "Start video call", "Start a video call", "Start a call", "Ringing", "Calling",
         "Decline", "Answer", "Join", "Ask to join", "Hang up", "End call", "Cancel",
+        // Step 3 (ringing):
+        "Accept", "Dismiss", "Incoming", "Video call from", "Call from", "Voice call from", "Reject", "Ignore",
     ]
 
     static let peerConnectionStates = ["new", "connecting", "connected", "disconnected", "failed", "closed"]
@@ -241,34 +243,44 @@ nonisolated enum CallsSpikePlaceScripts {
     })();
     """#
 
-    /// Watch, installed in the page world (it needs the hooks' lists): a MutationObserver (at most every 300 ms)
-    /// and a 1 s poll post the state to `mmtvlSpikeWatch` only when it changed. Argument: `prefixes`. The state is
-    /// counts, the fixed state words and one boolean per prefix; Swift reads only those (`watchLine`), since any
-    /// page script could post to the handler too.
+    /// Watch's page-world message handler.
     static let watchHandlerName = "mmtvlSpikeWatch"
 
     /// Watch's state, shared by Watch and the `state` command (both in the page world; argument `prefixes`).
     /// Capture tracks: live tracks from the getUserMedia hook, the peer connections' senders and the video
     /// elements' streams, without the peer connections' received tracks.
     private static let watchCompute = helpers + #"""
+    const __titleTrack = { last: null, changes: 0 };
     const __watchState = () => {
       const { roots } = __roots();
-      let videos = 0, playing = 0, audioPlaying = 0, dialogs = 0;
-      const labels = prefixes.map(() => false);
+      let videos = 0, playing = 0, maxW = 0, maxH = 0, audioPlaying = 0, audioLoop = false, dialogs = 0, assertive = 0;
+      const labels = prefixes.map(() => 0);
       const isPlaying = (m) => !m.paused && !m.ended && m.readyState > 2;
       const local = new Set();
       const addTracks = (s) => { try { if (s && typeof s.getTracks === 'function') for (const t of s.getTracks()) local.add(t); } catch (e) {} };
       for (const { root } of roots) {
-        for (const v of root.querySelectorAll('video')) { videos++; if (isPlaying(v)) playing++; addTracks(v.srcObject); }
-        for (const a of root.querySelectorAll('audio')) if (isPlaying(a)) audioPlaying++;
+        for (const v of root.querySelectorAll('video')) {
+          videos++;
+          if (isPlaying(v)) {
+            playing++;
+            if (v.videoWidth * v.videoHeight > maxW * maxH) { maxW = v.videoWidth; maxH = v.videoHeight; }
+          }
+          addTracks(v.srcObject);
+        }
+        for (const a of root.querySelectorAll('audio')) if (isPlaying(a)) { audioPlaying++; if (a.loop) audioLoop = true; }
         for (const d of root.querySelectorAll('[role="dialog"], [role="alertdialog"], [aria-modal="true"]')) {
           if (__visible(d)) dialogs++;
         }
+        for (const d of root.querySelectorAll('[aria-live="assertive"]')) if (__visible(d)) assertive++;
         for (const c of root.querySelectorAll('[aria-label]')) {
           const l = c.getAttribute('aria-label');
           if (!l) continue;
+          let visible = null;
           for (let i = 0; i < prefixes.length; i++) {
-            if (!labels[i] && l.startsWith(prefixes[i]) && __visible(c)) labels[i] = true;
+            if (l.startsWith(prefixes[i])) {
+              if (visible === null) visible = __visible(c);
+              if (visible) labels[i]++;
+            }
           }
         }
       }
@@ -282,18 +294,29 @@ nonisolated enum CallsSpikePlaceScripts {
       }
       for (const r of (window.__mmtvlSpikeTracks || [])) { const t = r.deref(); if (t) local.add(t); }
       const tracks = Array.from(local).filter(t => t.readyState === 'live' && !received.has(t));
+      const acs = { running: 0, suspended: 0, closed: 0, other: 0 };
+      for (const r of (window.__mmtvlSpikeACs || [])) {
+        const c = r.deref();
+        if (c) acs[c.state in acs ? c.state : 'other']++;
+      }
+      if (__titleTrack.last !== null && document.title !== __titleTrack.last) __titleTrack.changes++;
+      __titleTrack.last = document.title;
+      let focus = false;
+      try { focus = document.hasFocus(); } catch (e) {}
       return {
-        videos, playing, audioPlaying, dialogs, pcs: pcs.filter(p => p.connectionState !== 'closed').length,
+        videos, playing, maxW, maxH, audioPlaying, audioLoop, dialogs, assertive,
+        pcs: pcs.filter(p => p.connectionState !== 'closed').length,
         states, capture: tracks.length, captureVideo: tracks.filter(t => t.kind === 'video').length,
-        hooks: !!window.__mmtvlSpikePCs, visibility: document.visibilityState, labels
+        hooks: !!window.__mmtvlSpikePCs, visibility: document.visibilityState, focus,
+        titleLength: document.title.length, titleChanges: __titleTrack.changes, acs, acHook: !!window.__mmtvlSpikeACs, labels
       };
     };
 
     """#
 
     /// Watch, installed in the page world (it needs the hooks' lists): a MutationObserver (at most every 300 ms)
-    /// and a 1 s poll post the state to `mmtvlSpikeWatch` only when it changed. The state is counts, the fixed
-    /// state words and one boolean per prefix; Swift reads only those (`watchLine`), since any page script could
+    /// and a 1 s poll post the state to `mmtvlSpikeWatch` only when it changed. The state is counts, booleans, the
+    /// fixed state words and one count per prefix; Swift reads only those (`watchLine`), since any page script could
     /// post to the handler too.
     static let watchInstall = watchCompute + #"""
     if (window.__mmtvlSpikeWatchStop) window.__mmtvlSpikeWatchStop();
@@ -409,10 +432,11 @@ nonisolated enum CallsSpikePlaceScripts {
         min(max((dict[key] as? NSNumber)?.intValue ?? 0, 0), 99_999)
     }
 
-    /// A Watch message or a `state` answer, reduced to counts, state words from `peerConnectionStates` and the
-    /// prefixes from `labelPrefixes` that were reported present. Nothing the page wrote is copied as text.
+    /// A Watch message or a `state` answer, reduced to counts, booleans, state words from `peerConnectionStates`
+    /// and the prefixes from `labelPrefixes` with their counts. Nothing the page wrote is copied as text.
     static func watchFacts(_ body: Any?) -> [String: Any]? {
         guard let state = body as? [String: Any] else { return nil }
+        func flag(_ key: String) -> Bool { (state[key] as? NSNumber)?.boolValue == true }
         let states = state["states"] as? [String: Any] ?? [:]
         var stateCounts: [String: Int] = [:]
         for name in peerConnectionStates where count(states, name) > 0 { stateCounts[name] = count(states, name) }
@@ -420,17 +444,28 @@ nonisolated enum CallsSpikePlaceScripts {
             .reduce(0) { $0 + min(max(($1.value as? NSNumber)?.intValue ?? 0, 0), 999) }
         if others > 0 { stateCounts["other"] = others }
         let flags = state["labels"] as? [Any] ?? []
-        let present = labelPrefixes.enumerated().compactMap { index, prefix -> String? in
-            index < flags.count && (flags[index] as? NSNumber)?.boolValue == true ? prefix : nil
+        var labels: [String: Int] = [:]
+        for (index, prefix) in labelPrefixes.enumerated() where index < flags.count {
+            let n = min(max((flags[index] as? NSNumber)?.intValue ?? 0, 0), 9_999)
+            if n > 0 { labels[prefix] = n }
         }
+        let acs = state["acs"] as? [String: Any] ?? [:]
+        var audioContexts: [String: Int] = [:]
+        for name in ["running", "suspended", "closed", "other"] where count(acs, name) > 0 { audioContexts[name] = count(acs, name) }
         return [
             "videos": count(state, "videos"), "videosPlaying": count(state, "playing"),
-            "audioPlaying": count(state, "audioPlaying"), "peerConnections": count(state, "pcs"),
-            "peerConnectionStates": stateCounts, "peerConnectionHook": (state["hooks"] as? NSNumber)?.boolValue == true,
-            "dialogs": count(state, "dialogs"), "liveCaptureTracks": count(state, "capture"),
+            "largestPlayingVideo": "\(count(state, "maxW"))x\(count(state, "maxH"))",
+            "audioPlaying": count(state, "audioPlaying"), "audioLoop": flag("audioLoop"),
+            "audioContexts": audioContexts, "audioContextHook": flag("acHook"),
+            "peerConnections": count(state, "pcs"),
+            "peerConnectionStates": stateCounts, "peerConnectionHook": flag("hooks"),
+            "dialogs": count(state, "dialogs"), "assertiveLive": count(state, "assertive"),
+            "liveCaptureTracks": count(state, "capture"),
             "liveCaptureVideoTracks": count(state, "captureVideo"),
             "visibility": word(state["visibility"], from: ["visible", "hidden", "prerender"]),
-            "labels": present,
+            "focus": flag("focus"), "titleLength": count(state, "titleLength"),
+            "titleChanges": count(state, "titleChanges"),
+            "labels": labels,
         ]
     }
 
@@ -438,16 +473,143 @@ nonisolated enum CallsSpikePlaceScripts {
     static func watchLine(_ body: Any) -> String? {
         guard let facts = watchFacts(body) else { return nil }
         func n(_ key: String) -> Int { facts[key] as? Int ?? 0 }
+        func yes(_ key: String) -> String { facts[key] as? Bool == true ? "yes" : "no" }
         let states = facts["peerConnectionStates"] as? [String: Int] ?? [:]
         let stateParts = (peerConnectionStates + ["other"]).compactMap { name in states[name].map { "\(name) \($0)" } }
-        let present = facts["labels"] as? [String] ?? []
+        let acs = facts["audioContexts"] as? [String: Int] ?? [:]
+        let acParts = ["running", "suspended", "closed", "other"].compactMap { name in acs[name].map { "\(name) \($0)" } }
+        let labels = facts["labels"] as? [String: Int] ?? [:]
+        let present = labelPrefixes.compactMap { prefix in labels[prefix].map { "\(prefix) \($0)" } }
         let hooks = facts["peerConnectionHook"] as? Bool == true ? "" : " (peer-connection hook off)"
-        return "videos \(n("videos")) (\(n("videosPlaying")) playing), audio playing \(n("audioPlaying")), "
+        let largest = n("videosPlaying") > 0 ? ", largest \(facts["largestPlayingVideo"] as? String ?? "0x0")" : ""
+        return "videos \(n("videos")) (\(n("videosPlaying")) playing\(largest)), audio playing \(n("audioPlaying"))"
+            + " (loop \(yes("audioLoop"))), audio contexts [\(acParts.isEmpty ? "none" : acParts.joined(separator: ", "))], "
             + "peer connections \(n("peerConnections")) "
             + "[\(stateParts.isEmpty ? "none" : stateParts.joined(separator: ", "))]\(hooks), dialogs "
-            + "\(n("dialogs")), live capture tracks \(n("liveCaptureTracks")) "
-            + "(video \(n("liveCaptureVideoTracks"))), page \(facts["visibility"] as? String ?? "other"); labels: "
+            + "\(n("dialogs")), assertive \(n("assertiveLive")), live capture tracks \(n("liveCaptureTracks")) "
+            + "(video \(n("liveCaptureVideoTracks"))), page \(facts["visibility"] as? String ?? "other"), focus \(yes("focus")), "
+            + "title \(n("titleLength")) chars (changed \(n("titleChanges")) times); labels: "
             + (present.isEmpty ? "none" : present.joined(separator: " | "))
     }
+
+    // MARK: - Listen (step 3)
+
+    static let listenMeetURL = URL(string: "https://meet.google.com/home?calling=1")!
+    static let listenChatURL = URL(string: "https://chat.google.com/")!
+
+    static let notificationModes = ["passthrough", "granted", "denied"]
+    static let notifyHandlerName = "mmtvlSpikeNotify"
+
+    /// Document start, page world, every frame (behind `allFrames`): AudioContexts (weakly, for Watch) and a
+    /// Notification wrapper. `mode`: passthrough only observes; granted / denied report that permission, resolve
+    /// requestPermission to it, and turn `new Notification` and `showNotification` into inert stand-ins. Each use
+    /// posts its kind and the lengths of title and body (never the text) to `mmtvlSpikeNotify`. A service worker's
+    /// own `registration.showNotification` runs in the worker and isn't seen here.
+    static func ringHook(mode: String) -> String {
+        let mode = notificationModes.contains(mode) ? mode : "passthrough"
+        return "const __mmtvlNotifyMode = '\(mode)';\n" + #"""
+        (() => {
+          if (!window.__mmtvlSpikeACs) {
+            const list = [];
+            Object.defineProperty(window, '__mmtvlSpikeACs', { value: list, enumerable: false });
+            for (const name of ['AudioContext', 'webkitAudioContext']) {
+              const Orig = window[name];
+              if (typeof Orig !== 'function') continue;
+              class SpikeAC extends Orig {
+                constructor(...args) { super(...args); list.push(new WeakRef(this)); if (list.length > 50) list.shift(); }
+              }
+              window[name] = SpikeAC;
+            }
+          }
+          if (window.__mmtvlSpikeNotify) return;
+          Object.defineProperty(window, '__mmtvlSpikeNotify', { value: true, enumerable: false });
+          const mode = __mmtvlNotifyMode;
+          const post = (kind, title, opts) => {
+            try {
+              window.webkit.messageHandlers.mmtvlSpikeNotify.postMessage({
+                kind, title: String(title == null ? '' : title).length,
+                body: String((opts && opts.body) == null ? '' : opts.body).length,
+                tag: !!(opts && opts.tag), requireInteraction: !!(opts && opts.requireInteraction) });
+            } catch (e) {}
+          };
+          const N = window.Notification;
+          if (typeof N === 'function') {
+            const Wrapped = function Notification(title, options) {
+              post('constructed', title, options);
+              if (mode === 'passthrough') return new N(title, options);
+              const inert = new EventTarget();
+              Object.assign(inert, { title: String(title), body: String((options && options.body) || ''),
+                tag: String((options && options.tag) || ''), onclick: null, onclose: null, onerror: null, onshow: null,
+                close() {} });
+              return inert;
+            };
+            Wrapped.prototype = N.prototype;
+            Object.defineProperty(Wrapped, 'permission', { get: () => mode === 'passthrough' ? N.permission : mode });
+            Wrapped.requestPermission = function requestPermission(callback) {
+              post('requestPermission', '', null);
+              if (mode === 'passthrough') return N.requestPermission(callback);
+              if (typeof callback === 'function') { try { callback(mode); } catch (e) {} }
+              return Promise.resolve(mode);
+            };
+            if ('maxActions' in N) Object.defineProperty(Wrapped, 'maxActions', { get: () => N.maxActions });
+            window.Notification = Wrapped;
+          }
+          const SWR = window.ServiceWorkerRegistration;
+          if (SWR && SWR.prototype && typeof SWR.prototype.showNotification === 'function') {
+            const orig = SWR.prototype.showNotification;
+            Object.defineProperty(SWR.prototype, 'showNotification', { configurable: true, writable: true,
+              value: function showNotification(title, options) {
+                post('showNotification', title, options);
+                return mode === 'passthrough' ? orig.call(this, title, options) : Promise.resolve();
+              } });
+          }
+        })();
+        """#
+    }
+
+    /// Document start, page world, main frame: a 1 s timer that records how late it fires (timer throttling).
+    static let heartbeatTimer = #"""
+    (() => {
+      if (window.__mmtvlSpikeHB) return;
+      const hb = { ticks: 0, maxDrift: 0, last: performance.now() };
+      Object.defineProperty(window, '__mmtvlSpikeHB', { value: hb, enumerable: false });
+      setInterval(() => {
+        const now = performance.now(), d = now - hb.last - 1000;
+        if (d > hb.maxDrift) hb.maxDrift = d;
+        hb.last = now; hb.ticks++;
+      }, 1000);
+    })();
+    """#
+
+    /// The heartbeat's page-world reading (main frame), which resets the timer's counts.
+    static let heartbeatRead = #"""
+    const hb = window.__mmtvlSpikeHB;
+    const pcs = (window.__mmtvlSpikePCs || []).map(r => r.deref()).filter(p => p && p.connectionState !== 'closed').length;
+    if (!hb) return { hooked: false, pcs };
+    const out = { hooked: true, ticks: hb.ticks, maxDrift: Math.round(hb.maxDrift),
+                  sinceLast: Math.round(performance.now() - hb.last), pcs };
+    hb.ticks = 0; hb.maxDrift = 0;
+    return out;
+    """#
+
+    /// Open peer connections in a frame (page world).
+    static let peerConnectionCount = #"""
+    return (window.__mmtvlSpikePCs || []).map(r => r.deref()).filter(p => p && p.connectionState !== 'closed').length;
+    """#
+
+    /// The real visibility and focus, read in the spike's content world (out of reach of `alwaysVisible`).
+    static let realVisibility = "return { v: document.visibilityState, f: document.hasFocus() };"
+
+    /// `-callsSpikeAlwaysVisible YES`: YouTube's technique (`YouTubeKeyMap.alwaysVisibleScript`, copied, not
+    /// shared): the page always reads visible and never gets visibilitychange.
+    static let alwaysVisible = #"""
+    Object.defineProperty(document, 'hidden', { get: () => false });
+    Object.defineProperty(document, 'webkitHidden', { get: () => false });
+    Object.defineProperty(document, 'visibilityState', { get: () => 'visible' });
+    Object.defineProperty(document, 'webkitVisibilityState', { get: () => 'visible' });
+    for (const type of ['visibilitychange', 'webkitvisibilitychange']) {
+      document.addEventListener(type, (e) => e.stopImmediatePropagation(), true);
+    }
+    """#
 }
 #endif

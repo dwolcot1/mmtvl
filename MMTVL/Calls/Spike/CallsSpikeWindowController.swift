@@ -326,35 +326,13 @@ private final class CallsSpikeWebDelegate: NSObject, WKNavigationDelegate, WKUID
         return nil
     }
 
-    /// L4: granted to an https main-frame meet.google.com origin; in the place spike also to Chat's embedded
-    /// meet.google.com frame (`CallsSpikeConfig.grantsEmbeddedMeetCapture`, or its weaker fallback when WebKit gives
-    /// the frame no origin host); everything else is denied. Logs hosts only.
+    /// L4, through `CallsSpikeCapture.decide` (the embedded Meet rule in the place spike only).
     func webView(_ webView: WKWebView, decideMediaCapturePermissionsFor origin: WKSecurityOrigin,
                  initiatedBy frame: WKFrameInfo, type: WKMediaCaptureType) async -> WKPermissionDecision {
-        let frameOrigin = frame.securityOrigin
-        var grant = CallsSpikeConfig.grantsCapture(scheme: origin.protocol, host: origin.host,
-                                                   isMainFrame: frame.isMainFrame)
-        var rule = grant ? "main-frame Meet" : "none"
-        if !grant, controller?.allowsEmbeddedMeet == true {
-            if !frameOrigin.host.isEmpty {
-                grant = CallsSpikeConfig.grantsEmbeddedMeetCapture(
-                    isMainFrame: frame.isMainFrame, topURL: webView.url, frameScheme: frameOrigin.protocol,
-                    frameHost: frameOrigin.host, frameRequestURL: frame.request.url)
-                if grant { rule = "embedded Meet" }
-            } else {
-                grant = CallsSpikeConfig.grantsEmbeddedMeetCaptureFallback(
-                    isMainFrame: frame.isMainFrame, topURL: webView.url, originScheme: origin.protocol,
-                    originHost: origin.host)
-                if grant { rule = "embedded Meet FALLBACK (frame has no origin host)" }
-            }
-        }
-        let host = origin.host.isEmpty ? "no host" : origin.host
-        let frameHost = frameOrigin.host.isEmpty ? "no host" : frameOrigin.host
-        let requestHost = LogURL.host(frame.request.url)
-        let kind = CallsSpikeConfig.name(of: type)
-        controller?.captureRequests.append((host: host, type: kind, granted: grant))
-        CallsSpike.logger.notice("Spike: capture request for \(kind, privacy: .public): origin \(host, privacy: .public) (\(origin.protocol, privacy: .public)), frame origin \(frameHost, privacy: .public) (\(frameOrigin.protocol, privacy: .public)), frame request \(requestHost, privacy: .public), \(frame.isMainFrame ? "main frame" : "subframe", privacy: .public), top \(LogURL.host(webView.url), privacy: .public) → \(grant ? "granted" : "denied", privacy: .public) (rule \(rule, privacy: .public))")
-        return grant ? .grant : .deny
+        let decision = CallsSpikeCapture.decide(origin: origin, frame: frame, type: type, topURL: webView.url,
+                                                allowsEmbeddedMeet: controller?.allowsEmbeddedMeet == true)
+        controller?.captureRequests.append((host: decision.host, type: decision.kind, granted: decision.grant))
+        return decision.grant ? .grant : .deny
     }
 }
 #endif

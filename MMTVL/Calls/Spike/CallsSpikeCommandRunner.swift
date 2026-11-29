@@ -12,7 +12,8 @@ import WebKit
 /// next to it and is then renamed `done-<suffix>.json`, so nothing runs twice. A command file is
 /// `{"steps": [...]}`; steps run in order and stop at the first one that isn't `ok`, unless it has
 /// `"optional": true`. Kinds: click, type, key, dump, wait, waitFor, load, state, eval, frames (see `runStep`);
-/// click, type, key, state, eval, dump and waitFor take `"frame": "meet"` (Chat's embedded Meet frame). Step
+/// click, type, key, state, eval, dump and waitFor take `"frame": "meet"` (Chat's embedded Meet frame), and every
+/// step takes `"view"` (listen: "meet" | "chat", default "meet"; place: "main", the default). Step
 /// numbers in results and the log are 0-based (the index in `steps`).
 ///
 /// Safety: only regular files directly in the folder (opened with O_NOFOLLOW, one link, at most 64 KB), names
@@ -22,19 +23,29 @@ import WebKit
 /// the log gets "command file: N steps" and "step i <kind> → <outcome>", fixed words only.
 final class CallsSpikeCommandRunner {
     private let folder: URL
-    private weak var tools: CallsSpikePlaceTools?
+    private final class WeakTools {
+        weak var tools: CallsSpikePlaceTools?
+        init(_ tools: CallsSpikePlaceTools) { self.tools = tools }
+    }
+
+    /// The web views steps act on, by name (place: "main"; listen: "meet", "chat"), and the one a step without
+    /// `"view"` uses.
+    private let views: [String: WeakTools]
+    private let defaultView: String
+    private let status: (String) -> Void
     private var timer: Timer?
     private var running = false
 
     static let kinds = ["click", "type", "key", "dump", "wait", "waitFor", "load", "state", "eval", "frames"]
     static let outcomes = ["ok", "notFound", "badSelector", "timeout", "failed", "refused", "noFocus", "notEditable",
-                           "badStep", "noFrame"]
+                           "badStep", "noFrame", "noView"]
     private static let maxFileSize = 64 * 1024
     private static let maxSteps = 100
     private static let maxWait = 30_000
 
     /// Nil, with one fixed log line, without a usable `-callsSpikeCommandDir`.
-    static func makeIfAsked(tools: CallsSpikePlaceTools) -> CallsSpikeCommandRunner? {
+    static func makeIfAsked(views: [String: CallsSpikePlaceTools], defaultView: String,
+                            status: @escaping (String) -> Void) -> CallsSpikeCommandRunner? {
         guard let path = UserDefaults.standard.string(forKey: "callsSpikeCommandDir") else {
             CallsSpike.logger.notice("Spike: command runner off (no -callsSpikeCommandDir)")
             return nil
@@ -46,14 +57,17 @@ final class CallsSpikeCommandRunner {
             return nil
         }
         let folder = URL(filePath: path, directoryHint: .isDirectory).resolvingSymlinksInPath()
-        let runner = CallsSpikeCommandRunner(folder: folder, tools: tools)
+        let runner = CallsSpikeCommandRunner(folder: folder, views: views, defaultView: defaultView, status: status)
         CallsSpike.logger.notice("Spike: command runner on")
         return runner
     }
 
-    private init(folder: URL, tools: CallsSpikePlaceTools) {
+    private init(folder: URL, views: [String: CallsSpikePlaceTools], defaultView: String,
+                 status: @escaping (String) -> Void) {
         self.folder = folder
-        self.tools = tools
+        self.views = views.mapValues(WeakTools.init)
+        self.defaultView = defaultView
+        self.status = status
         timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.poll() }
         }
@@ -69,7 +83,9 @@ final class CallsSpikeCommandRunner {
     }
 
     private func poll() {
-        guard !running, let tools, tools.isShowing, tools.hasLoadedPage else { return }
+        let all = views.values.compactMap(\.tools)
+        guard !running, !all.isEmpty, all.allSatisfy(\.isShowing),
+              views[defaultView]?.tools?.hasLoadedPage == true else { return }
         guard let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path(percentEncoded: false))
         else { return }
         guard let name = names.filter(Self.isCommandName).sorted().first else { return }
@@ -127,7 +143,7 @@ final class CallsSpikeCommandRunner {
             for (index, item) in steps.enumerated() {
                 let step = item as? [String: Any] ?? [:]
                 let kind = Self.kinds.contains(step["do"] as? String ?? "") ? step["do"] as! String : "unknown"
-                tools?.show("running step \(index + 1) of \(steps.count) (\(kind))")
+                status("running step \(index + 1) of \(steps.count) (\(kind))")
                 var result = await runStep(step, kind: kind)
                 let stepOutcome = CallsSpikePlaceScripts.word(result["outcome"], from: Self.outcomes, other: "failed")
                 result["step"] = index
@@ -159,7 +175,7 @@ final class CallsSpikeCommandRunner {
             // Never run it again, even if the rename failed.
             unlink(commandPath)
         }
-        tools?.show("command file \(outcome) (\(results.count) steps run)")
+        status("command file \(outcome) (\(results.count) steps run)")
         log.notice("Spike: command file \(outcome, privacy: .public) (\(results.count) steps run)")
     }
 
@@ -170,7 +186,11 @@ final class CallsSpikeCommandRunner {
     }
 
     private func runStep(_ step: [String: Any], kind: String) async -> [String: Any] {
-        guard let tools else { return ["outcome": "failed"] }
+        // `"view"`: which web view (default `defaultView`); an unknown name is `noView`.
+        let viewName = step["view"] as? String ?? defaultView
+        guard step["view"] == nil || step["view"] is String, let tools = views[viewName]?.tools else {
+            return ["outcome": "noView"]
+        }
         // `"frame": "meet"` (and optional `frameIndex`): run in a known meet.google.com subframe.
         var frame: WKFrameInfo?
         if ["click", "type", "key", "state", "eval", "dump", "waitFor"].contains(kind) {

@@ -4,12 +4,13 @@ import os
 
 /// M16 phase 0 (throwaway, Debug only; deleted in step 7): `-callsSpike <name>` together with `-windowed YES`
 /// opens a spike window on the dev Mac. Step 1 is `meet` (Google sign-in and a Meet link call); step 2 is `place`
-/// (placing Google calls: the same window plus `CallsSpikePlaceTools`); step 3 adds its name to `start`. L2: the log says hosts, counts, sizes and states only, never a URL, path, query,
+/// (placing Google calls: the same window plus `CallsSpikePlaceTools`); step 3 is `listen` (incoming Google calls:
+/// `CallsSpikeListenWindowController`, two listener web views). L2: the log says hosts, counts, sizes and states only, never a URL, path, query,
 /// meeting code, account, page title or text.
 enum CallsSpike {
     static let logger = Logger(subsystem: "dev.mmtvl.launcher", category: "Calls")
 
-    private static var controller: CallsSpikeWindowController?
+    private static var controller: NSWindowController?
     private static var keepAwakeTimer: Timer?
 
     /// Called once at the end of launch. Without `-callsSpike` it does nothing.
@@ -19,12 +20,21 @@ enum CallsSpike {
             logger.notice("Spike: -callsSpike needs -windowed YES; not started")
             return
         }
-        let controller: CallsSpikeWindowController
+        let controller: NSWindowController
+        let show: () -> Void
         switch name {
         case "meet":
-            controller = CallsSpikeWindowController(spikeName: "meet", startURL: CallsSpikeConfig.meetStartURL)
+            let spike = CallsSpikeWindowController(spikeName: "meet", startURL: CallsSpikeConfig.meetStartURL)
+            controller = spike
+            show = { spike.showAndLoad() }
         case "place":
-            controller = CallsSpikeWindowController(spikeName: "place", startURL: CallsSpikePlaceScripts.meetCallingURL)
+            let spike = CallsSpikeWindowController(spikeName: "place", startURL: CallsSpikePlaceScripts.meetCallingURL)
+            controller = spike
+            show = { spike.showAndLoad() }
+        case "listen":
+            let spike = CallsSpikeListenWindowController()
+            controller = spike
+            show = { spike.showAndLoad() }
         default:
             logger.notice("Spike: unknown -callsSpike name; not started")
             return
@@ -48,9 +58,9 @@ enum CallsSpike {
 
         // After the launcher window has shown.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-            controller.showAndLoad()
+            show()
         }
-        let started = name == "place" ? "place" : "meet"
+        let started = ["place", "listen"].contains(name) ? name : "meet"
         logger.notice("Spike: started \(started, privacy: .public)")
     }
 }

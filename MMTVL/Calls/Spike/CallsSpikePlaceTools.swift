@@ -46,16 +46,28 @@ final class CallsSpikePlaceTools: NSObject, WKScriptMessageHandler {
     private static let clickModes = ["index", "css", "label"]
     private static let clickMethods = ["events", "click", "native"]
 
-    init(webView: WKWebView) {
+    /// The listener's name in the listen spike ("meet", "chat"); nil in the place spike. Tags the log lines.
+    let viewName: String?
+    private var viewTag: String { viewName.map { " [\($0)]" } ?? "" }
+
+    /// `viewName`, `makesRunner` false and `watchFromStart` true for the listen spike's listeners.
+    init(webView: WKWebView, viewName: String? = nil, makesRunner: Bool = true, watchFromStart: Bool = false) {
         self.webView = webView
+        self.viewName = viewName
         dumpDirectory = Self.dumpDirectory()
         super.init()
+        if watchFromStart { watch.state = .on }
         let controller = webView.configuration.userContentController
         controller.add(self, contentWorld: .page, name: CallsSpikePlaceScripts.watchHandlerName)
         controller.addUserScript(WKUserScript(source: CallsSpikePlaceScripts.frameHello, injectionTime: .atDocumentStart,
                                               forMainFrameOnly: false, in: world))
         controller.add(self, contentWorld: world, name: CallsSpikePlaceScripts.frameHelloHandlerName)
-        runner = CallsSpikeCommandRunner.makeIfAsked(tools: self)
+        controller.add(self, contentWorld: .page, name: CallsSpikePlaceScripts.notifyHandlerName)
+        if makesRunner {
+            runner = CallsSpikeCommandRunner.makeIfAsked(views: ["main": self], defaultView: "main") { [weak self] text in
+                self?.show(text)
+            }
+        }
     }
 
     /// Whether the spike window shows (the command runner waits for it).
@@ -150,13 +162,13 @@ final class CallsSpikePlaceTools: NSObject, WKScriptMessageHandler {
                                     in: .page) { result in
             MainActor.assumeIsolated {
                 guard case .success(let value) = result, let facts = value as? [String: Any] else {
-                    CallsSpike.logger.notice("Spike: Notification on \(host, privacy: .public): script failed")
+                    CallsSpike.logger.notice("Spike: Notification\(self.viewTag, privacy: .public) on \(host, privacy: .public): script failed")
                     return
                 }
                 let type = CallsSpikePlaceScripts.word(facts["t"], from: ["function", "object", "undefined"])
                 let permission = CallsSpikePlaceScripts.word(facts["p"], from: ["default", "granted", "denied", "none"])
                 let worker = (facts["sw"] as? NSNumber)?.boolValue == true ? "yes" : "no"
-                CallsSpike.logger.notice("Spike: Notification on \(host, privacy: .public): typeof \(type, privacy: .public), permission \(permission, privacy: .public), serviceWorker \(worker, privacy: .public)")
+                CallsSpike.logger.notice("Spike: Notification\(self.viewTag, privacy: .public) on \(host, privacy: .public): typeof \(type, privacy: .public), permission \(permission, privacy: .public), serviceWorker \(worker, privacy: .public)")
             }
         }
         if UserDefaults.standard.bool(forKey: "callsSpikeAutoWatch"), !autoWatchDone {
@@ -222,7 +234,7 @@ final class CallsSpikePlaceTools: NSObject, WKScriptMessageHandler {
         }
         meetFrames.append(frame)
         if meetFrames.count > 10 { meetFrames.removeFirst(meetFrames.count - 10) }
-        CallsSpike.logger.notice("Spike: frame hello: meet.google.com subframe (\(self.meetFrames.count) known)")
+        CallsSpike.logger.notice("Spike: frame hello\(self.viewTag, privacy: .public): meet.google.com subframe (\(self.meetFrames.count) known)")
         if watch.state == .on {
             // After the frame's document has some content.
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
@@ -594,7 +606,7 @@ final class CallsSpikePlaceTools: NSObject, WKScriptMessageHandler {
             for frame in meetFrames {
                 webView?.callAsyncJavaScript(CallsSpikePlaceScripts.watchStop, arguments: [:], in: frame, in: .page)
             }
-            CallsSpike.logger.notice("Spike: watch off")
+            CallsSpike.logger.notice("Spike: watch off\(self.viewTag, privacy: .public)")
         }
     }
 
@@ -609,15 +621,16 @@ final class CallsSpikePlaceTools: NSObject, WKScriptMessageHandler {
         guard let webView else { return }
         let host = frame.map { $0.securityOrigin.host } ?? LogURL.host(webView.url)
         let tag = frame == nil ? "main" : "frame meet"
+        let viewTag = self.viewTag
         lastWatchLines[tag] = nil
         webView.callAsyncJavaScript(CallsSpikePlaceScripts.watchInstall,
                                     arguments: ["prefixes": CallsSpikePlaceScripts.labelPrefixes],
                                     in: frame, in: .page) { result in
             MainActor.assumeIsolated {
                 if case .success = result {
-                    CallsSpike.logger.notice("Spike: watch on, host \(host, privacy: .public) (\(tag, privacy: .public))")
+                    CallsSpike.logger.notice("Spike: watch on\(viewTag, privacy: .public), host \(host, privacy: .public) (\(tag, privacy: .public))")
                 } else {
-                    CallsSpike.logger.notice("Spike: watch failed to start on \(host, privacy: .public) (\(tag, privacy: .public))")
+                    CallsSpike.logger.notice("Spike: watch failed to start\(viewTag, privacy: .public) on \(host, privacy: .public) (\(tag, privacy: .public))")
                 }
             }
         }
@@ -631,7 +644,6 @@ final class CallsSpikePlaceTools: NSObject, WKScriptMessageHandler {
             frameHello(message.frameInfo)
             return
         }
-        guard message.name == CallsSpikePlaceScripts.watchHandlerName, watch.state == .on else { return }
         let frame = message.frameInfo
         let tag: String
         if frame.isMainFrame {
@@ -641,13 +653,67 @@ final class CallsSpikePlaceTools: NSObject, WKScriptMessageHandler {
         } else {
             return
         }
+        if message.name == CallsSpikePlaceScripts.notifyHandlerName {
+            notificationUsed(message.body, frameTag: tag)
+            return
+        }
+        guard message.name == CallsSpikePlaceScripts.watchHandlerName, watch.state == .on else { return }
         guard let line = CallsSpikePlaceScripts.watchLine(message.body), line != lastWatchLines[tag] else { return }
         lastWatchLines[tag] = line
         if tag == "main" {
-            CallsSpike.logger.notice("Spike watch (\(LogURL.host(self.webView?.url), privacy: .public)): \(line, privacy: .public)")
+            CallsSpike.logger.notice("Spike watch\(self.viewTag, privacy: .public) (\(LogURL.host(self.webView?.url), privacy: .public)): \(line, privacy: .public)")
         } else {
-            CallsSpike.logger.notice("Spike watch (\(frame.securityOrigin.host, privacy: .public), frame meet): \(line, privacy: .public)")
+            CallsSpike.logger.notice("Spike watch\(self.viewTag, privacy: .public) (\(frame.securityOrigin.host, privacy: .public), frame meet): \(line, privacy: .public)")
         }
+    }
+
+    /// The Notification wrapper's messages (page world, so any page script could post): a kind from a fixed list,
+    /// two lengths and two booleans; nothing else is read.
+    private func notificationUsed(_ body: Any, frameTag: String) {
+        guard let use = body as? [String: Any] else { return }
+        let kind = CallsSpikePlaceScripts.word(use["kind"], from: ["constructed", "requestPermission", "showNotification"])
+        let where_ = frameTag == "main" ? "" : ", frame meet"
+        if kind == "requestPermission" {
+            CallsSpike.logger.notice("Spike: notification\(self.viewTag, privacy: .public): requestPermission\(where_, privacy: .public)")
+            return
+        }
+        func yes(_ key: String) -> String { (use[key] as? NSNumber)?.boolValue == true ? "yes" : "no" }
+        let title = CallsSpikePlaceScripts.count(use, "title")
+        let bodyLength = CallsSpikePlaceScripts.count(use, "body")
+        CallsSpike.logger.notice("Spike: notification\(self.viewTag, privacy: .public): \(kind, privacy: .public), title \(title) chars, body \(bodyLength) chars, tag \(yes("tag"), privacy: .public), requireInteraction \(yes("requireInteraction"), privacy: .public)\(where_, privacy: .public)")
+    }
+
+    // MARK: - Heartbeat (listen)
+
+    /// One heartbeat line: the real visibility and focus (the content world, past `alwaysVisible`), the page
+    /// timer's drift and ticks since the last heartbeat, open peer connections (main frame and meet frames), and
+    /// the web content process's pid and physical footprint.
+    func heartbeat() async {
+        let page = await runJS(CallsSpikePlaceScripts.heartbeatRead, world: .page)
+        let real = await runJS(CallsSpikePlaceScripts.realVisibility, world: world)
+        var connections = 0
+        var timers = "unknown"
+        if case .success(let value) = page, let hb = value as? [String: Any] {
+            connections = CallsSpikePlaceScripts.count(hb, "pcs")
+            if (hb["hooked"] as? NSNumber)?.boolValue == true {
+                let ticks = CallsSpikePlaceScripts.count(hb, "ticks")
+                let drift = max((hb["maxDrift"] as? NSNumber)?.intValue ?? 0,
+                                ((hb["sinceLast"] as? NSNumber)?.intValue ?? 0) - 1000, 0)
+                timers = "\(drift < 1000 && ticks > 0 ? "ok" : "throttled") (drift \(drift) ms, \(ticks) ticks)"
+            }
+        }
+        for frame in meetFrames {
+            if case .success(let value) = await runJS(CallsSpikePlaceScripts.peerConnectionCount, world: .page, frame: frame) {
+                connections += min(max((value as? NSNumber)?.intValue ?? 0, 0), 999)
+            }
+        }
+        var visibility = "unknown", focus = "unknown"
+        if case .success(let value) = real, let facts = value as? [String: Any] {
+            visibility = CallsSpikePlaceScripts.word(facts["v"], from: ["visible", "hidden", "prerender"])
+            focus = (facts["f"] as? NSNumber)?.boolValue == true ? "yes" : "no"
+        }
+        let process = webView.map(CallsSpikeProcess.describe) ?? "no web view"
+        CallsSpike.logger.notice("Spike: heartbeat\(self.viewTag, privacy: .public): page \(visibility, privacy: .public), focus \(focus, privacy: .public), timers \(timers, privacy: .public), connections \(connections), \(process, privacy: .public)")
     }
 }
 #endif
