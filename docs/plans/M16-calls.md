@@ -453,3 +453,18 @@ needed for sign-in and to ring from a second device.
   only web view besides the spike's. Suite re-run by the orchestrator: "Test run with 2206 tests in 192 suites
   failed … with 1 issue", the TileArt baseline only. Not run in a live page (optional check: `getUserMedia` from
   Safari's inspector on the YouTube page is rejected with no sheet).
+- **2026-11-29, step 1, crash on the dev Mac (not from M16):** MMTVL died seconds after launch and whenever it
+  stopped being the active app; `qa-deep` reproduced it with `-windowed YES` alone (no spike, no WebKit). Cause:
+  a use-after-free in mpv 0.41.0's `ao_coreaudio` (MPVKit 1.0.0). On macOS 27 its `init()` registers a CoreAudio
+  device listener, then fails (`unable to set the input channel layout on the audio unit`, -50) without removing
+  it; mpv frees the `ao` and falls back to `ao_avfoundation`; the next audio device change calls `hotplug_cb` on
+  freed memory (`mp_msg` with a NULL log). Reports: `MMTVL-2026-11-29-{154810,155421,155551,160133}.ips`
+  (and likely `154754`, an AudioQueue SIGBUS). The trigger here is an external display whose audio device drops
+  out and returns 12–14 times a minute since 15:40; stopping the home preview on deactivation frees memory and
+  makes the stale pointer fatal. Fixed upstream in mpv 0.42.0 (af067b5ea8, c5d391adba, 3dae21b1ed); no MPVKit
+  release ships it yet. **Older than M16 and in the production build:** the mini (macOS 27.2.1) logged the same
+  coreaudio failure on 4 of 29 stream starts today, no crash reports there; a crash on an HDMI hot-plug there is
+  inferred, not seen. Options: `ao=avfoundation` in `MPVOptions` (changes the audio output on the mini for the
+  starts where coreaudio works today: needs a check there), or mpv ≥ 0.42.0 (a custom MPVKit build). For the
+  spikes: `homeLivePreview: false` on the dev Mac (unverified) and stopping the display flap. **Needed from the
+  user:** where the real fix goes (its own plan/branch off `master`, or here), and the workaround for phase 0.
