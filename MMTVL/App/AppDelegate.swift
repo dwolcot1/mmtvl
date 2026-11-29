@@ -275,6 +275,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         showToastDemo()
         showSettingsDemo()
         showPowerMenuDemo()
+        // M16 phase 0 spike (deleted in step 7): `-callsSpike meet` with `-windowed YES`.
+        CallsSpike.startIfAsked(inputRouter: inputRouter, router: router)
         #endif
     }
 

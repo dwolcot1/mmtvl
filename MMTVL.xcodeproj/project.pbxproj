@@ -274,14 +274,18 @@
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
+				ENABLE_RESOURCE_ACCESS_AUDIO_INPUT = YES;
+				ENABLE_RESOURCE_ACCESS_CAMERA = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Config/Updater-Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = MMTVL;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.entertainment";
 				INFOPLIST_KEY_NSAppleEventsUsageDescription = "MMTVL asks macOS to sleep or restart the Mac mini from its power menu.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "MMTVL uses the camera for video calls on the TV.";
 				INFOPLIST_KEY_NSDesktopFolderUsageDescription = "MMTVL lists pictures here so you can use one as tile art.";
 				INFOPLIST_KEY_NSDownloadsFolderUsageDescription = "MMTVL lists pictures here so you can use one as tile art.";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "MMTVL connects to your Plex Media Server and HDHomeRun tuners, and lets phones on this network find it for casting.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "MMTVL uses the microphone for video calls on the TV.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -310,14 +314,18 @@
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
+				ENABLE_RESOURCE_ACCESS_AUDIO_INPUT = YES;
+				ENABLE_RESOURCE_ACCESS_CAMERA = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Config/Updater-Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = MMTVL;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.entertainment";
 				INFOPLIST_KEY_NSAppleEventsUsageDescription = "MMTVL asks macOS to sleep or restart the Mac mini from its power menu.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "MMTVL uses the camera for video calls on the TV.";
 				INFOPLIST_KEY_NSDesktopFolderUsageDescription = "MMTVL lists pictures here so you can use one as tile art.";
 				INFOPLIST_KEY_NSDownloadsFolderUsageDescription = "MMTVL lists pictures here so you can use one as tile art.";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "MMTVL connects to your Plex Media Server and HDHomeRun tuners, and lets phones on this network find it for casting.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "MMTVL uses the microphone for video calls on the TV.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",

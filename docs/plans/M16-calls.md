@@ -277,9 +277,12 @@ needed for sign-in and to ring from a second device.
   - Files: `project.pbxproj` (`INFOPLIST_KEY_NSCameraUsageDescription`, `INFOPLIST_KEY_NSMicrophoneUsageDescription`,
     `ENABLE_RESOURCE_ACCESS_CAMERA`, `ENABLE_RESOURCE_ACCESS_AUDIO_INPUT`, Debug and Release),
     `scripts/release-checks.zsh:6` (`app_entitlements` gains `com.apple.security.device.camera=True`,
-    `com.apple.security.device.audio-input=True`), delete `MMTVL/Calls/Spike/`.
+    `com.apple.security.device.audio-input=True`), `scripts/test-build.sh` (run the same exact-entitlement check
+    on the built app and fail on anything outside the list; user, 2026-11-29, from step 1's security review),
+    delete `MMTVL/Calls/Spike/`.
   - Done when: the Debug build's `codesign -d --entitlements -` lists exactly the three; the full test suite
-    passes; `zsh -n scripts/release-checks.zsh`.
+    passes; `zsh -n scripts/release-checks.zsh`; `scripts/test-build.sh`'s check refuses an app with an entitlement
+    outside the list (shown without spending a build number).
 - [ ] **8. People and recents** `[implementer]`
   - Files: `Calls/CallModels.swift`, `Calls/CallsStore.swift`; tests `MMTVLTests/CallsStoreTests.swift`.
   - `calls.json` through `JSONConfigFile` (missing → empty; corrupt → `.bak`), unknown services kept and
@@ -418,3 +421,30 @@ needed for sign-in and to ring from a second device.
 - **2026-11-29, planning:** the plan was first numbered M14 from the `m12-phase1` copy of the master plan;
   `master` already has M14 (Roku versioning) and M15 (software updates), so this is **M16**, with D59, D60 and
   Q36–Q40.
+- **2026-11-29, step 1 (harness):** the spike needed a launch hook outside the step's file list: two lines in the
+  existing `#if DEBUG` block of `App/AppDelegate.swift` (`CallsSpike.startIfAsked`). While the spike window is key
+  it holds the launcher's key bindings off (typing) and the still-screen dim off; a document-start
+  `RTCPeerConnection` hook gives Report the sent and received sizes (`-callsSpikeNoRTCStats YES` turns it off).
+  All Debug-only, all removed in step 7.
+- **2026-11-29, step 1 (build):** the first signed build failed with `errSecInternalComponent`: the login keychain
+  was locked to the Claude Code shell. The user unlocked it (`security unlock-keychain`).
+- **2026-11-29, step 1, security review (medium 1):** with the camera and audio-input entitlements in the app,
+  the **YouTube** web view could ask for the camera or microphone: `YouTubeWebDelegate` has no
+  `decideMediaCapturePermissionsFor`, so WebKit would show its own prompt, which a Select could accept. Against
+  L4. Fix now, not in step 7 (the entitlements stay): the YouTube delegate denies every capture request, with a
+  test. Outside step 1's file list (`YouTube/YouTubeController.swift`).
+- **2026-11-29, step 1, security review (medium 2):** `scripts/test-build.sh` runs no entitlement check, so a
+  test build from this branch would carry the two new entitlements unchecked (`release.sh` fails on them until
+  step 7, as intended). The MM takes notarized builds only, so nothing ships this way today. **Decided (user,
+  2026-11-29):** add the entitlement check to `test-build.sh` in step 7 (step 7 updated).
+- **2026-11-29, step 1, security review (lows, for phase 3):** the real web view's allow-list must be narrower
+  than `*.google.com` (sites.google.com, open redirectors) and must limit subframes (the spike doesn't); capture
+  only while a call is placed, answered or connected (the spike grants `meet.google.com` at any time); compare
+  hosts as WebKit parses them; the spike view is inspectable from Safari (Debug only).
+- **2026-11-29, step 1, QA (harness): PASS.** Signed Debug build; `codesign` lists apple-events, audio-input,
+  camera (and Debug's get-task-allow); both usage descriptions in the built Info.plist; the spike window opens
+  and loads a Google page (signed out, Meet's start page redirects to `workspace.google.com`); without
+  `-callsSpike` no Calls log lines. Suite: "Test run with 2205 tests in 191 suites failed … with 1 issue":
+  `TileArtTests.plainIconsGetGlyphArtOnTheirBackground()` (`TileArtTests.swift:160`), which fails the same way on
+  an untouched `git archive HEAD` copy on this Mac (macOS 27.2), so it predates M16. **Open:** not looked into;
+  not this milestone's unless the user says so. Not verified: a Release compile without the spike files.
