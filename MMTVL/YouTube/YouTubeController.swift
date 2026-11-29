@@ -292,6 +292,21 @@ private final class YouTubeWebDelegate: NSObject, WKNavigationDelegate, WKUIDele
         return nil
     }
 
+    /// Without this WebKit would show its own camera/microphone prompt (M16 step 1 security review).
+    func webView(
+        _ webView: WKWebView,
+        decideMediaCapturePermissionsFor origin: WKSecurityOrigin,
+        initiatedBy frame: WKFrameInfo,
+        type: WKMediaCaptureType
+    ) async -> WKPermissionDecision {
+        let decision = YouTubeConfig.mediaCaptureDecision(scheme: origin.protocol, host: origin.host,
+                                                          isMainFrame: frame.isMainFrame, type: type)
+        if decision == .deny {
+            YouTubeController.logger.notice("Denied camera/microphone request from \(origin.host, privacy: .public)")
+        }
+        return decision
+    }
+
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         let origin = message.frameInfo.securityOrigin
         controller?.receiveMessage(name: message.name, body: message.body, isMainFrame: message.frameInfo.isMainFrame,

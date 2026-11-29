@@ -448,3 +448,8 @@ needed for sign-in and to ring from a second device.
   `TileArtTests.plainIconsGetGlyphArtOnTheirBackground()` (`TileArtTests.swift:160`), which fails the same way on
   an untouched `git archive HEAD` copy on this Mac (macOS 27.2), so it predates M16. **Open:** not looked into;
   not this milestone's unless the user says so. Not verified: a Release compile without the spike files.
+- **2026-11-29, step 1, review fix (medium 1): done.** `YouTubeConfig.mediaCaptureDecision` always denies, the
+  YouTube delegate uses it and logs the origin's host; `YouTubeMediaCaptureTests` pins it. YouTube's is the app's
+  only web view besides the spike's. Suite re-run by the orchestrator: "Test run with 2206 tests in 192 suites
+  failed … with 1 issue", the TileArt baseline only. Not run in a live page (optional check: `getUserMedia` from
+  Safari's inspector on the YouTube page is rejected with no sheet).

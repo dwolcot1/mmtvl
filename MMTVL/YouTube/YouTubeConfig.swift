@@ -1,4 +1,5 @@
 import Foundation
+import WebKit
 
 /// Fixed settings for the built-in YouTube TV experience (D5, D21).
 nonisolated enum YouTubeConfig {
@@ -38,6 +39,14 @@ nonisolated enum YouTubeConfig {
     /// are the frame's security origin.
     static func acceptsMessage(isMainFrame: Bool, scheme: String, host: String) -> Bool {
         isMainFrame && scheme.lowercased() == "https" && isAllowedHost(host)
+    }
+
+    /// M16 security review (step 1, medium 1): the app has the camera and microphone entitlements for calls, but the
+    /// YouTube view never gets them. Every capture request is denied without WebKit's prompt, whatever the origin,
+    /// frame or type, so a Select on the TV can't grant one.
+    static func mediaCaptureDecision(scheme: String, host: String, isMainFrame: Bool,
+                                     type: WKMediaCaptureType) -> WKPermissionDecision {
+        .deny
     }
 
     private static func isAllowedHost(_ host: String) -> Bool {
