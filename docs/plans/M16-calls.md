@@ -638,3 +638,17 @@ needed for sign-in and to ring from a second device.
     in any case.
   - **Tooling:** `log stream` into a pipe buffers, so a background watcher on it fires late; poll `log show`
     or the command runner's `state` instead.
+- **2026-11-29 (21:28–21:31), step 3, Meet 1:1 incoming: it doesn't ring in the web view, with Meet's own option
+  on.** Meet's calling page → `Settings` → **Calls** → **General** has a switch **Desktop notifications** ("Meet
+  can show desktop notifications to let you answer incoming video calls"; `role=switch`, same `aria-label`). It
+  was off. Turned on in the web view as it is, the page calls `Notification.requestPermission`, which `WKWebView`
+  answers `denied` (the switch still reads on). The spike was then relaunched with
+  `-callsSpikeNotification granted` (the 18:04 run ended here): the switch read on after the relaunch
+  (permission `granted` to the page) and the calling page was reloaded. A Meet 1:1 call to the account then
+  produced **nothing in the Meet page for 30+ s**: no `Notification` constructed, no dialog, no connection, no
+  audio (third try in all; the Chat listener stayed quiet too). So incoming Meet 1:1 calls can't ring through a
+  listener page; the cause (web push, which `WKWebView` doesn't have: no `PushManager`) stays **unverified**.
+  **For step 6:** incoming Google calls on the TV are **Chat calls only**; Meet 1:1 rings the user's phone.
+  The switch (an account or site setting; which, unverified) was left **on**; no ring ever came of it.
+  - Meet's settings open with a "Do you want people to see and hear you" dialog first when capture is refused
+    (`Continue without microphone and camera`).
