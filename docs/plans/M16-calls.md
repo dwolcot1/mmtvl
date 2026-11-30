@@ -9,17 +9,10 @@
 
 ## Next session starts here
 
-- Branch `m16-calls`, worktree `.claude/worktrees/m16-calls`. **Phase 0 in progress** (paused by the user,
-  2026-11-29 evening): steps 1 and 2 done, **step 3 half done**, steps 4–6 not started. Results are under
-  *Deviations & questions*; read those entries before anything else.
-- **Step 3, still to do** (spike: `-callsSpike listen`, launch line in the step 3 harness entry; rings come from
-  the user's third account's device for Chat; the Pixel on adb is the test account):
-  1. a Chat ring with the camera refused from launch (`-callsSpikeCaptureMode deny`): does the ring card still
-     show, and does the page ask again on Answer (switch to `rule` with a `capture` step, then click
-     `Answer call`)? The first try was void: the page kept an earlier grant and the user answered in Brave;
-  2. the long run: Chat rings at 30 min, 3 h and after display sleep, heartbeats in between;
-  3. Meet 1:1: look in Meet's settings page for a ringing option; decide whether incoming Meet is phone-only;
-  4. which camera the page picks (it used the OBS Virtual Camera once) and how to choose one.
+- Branch `m16-calls`, worktree `.claude/worktrees/m16-calls`. **Phase 0 in progress:** steps 1–3 done (results
+  under *Deviations & questions*; read the "step 3 done" entry first), steps 4–6 not started.
+- The listen spike may still be running on the dev Mac (`-callsSpike listen … -callsSpikeNotification granted`);
+  quit it before building.
 - Then step 4 (FaceTime outgoing), 5 (FaceTime incoming), 6 (decide, revise phases 1–5).
 - **Dev Mac state to undo when phase 0 ends:** `homeLivePreview` is `false` in `settings.json` (was `true`);
   dumps and command files in the session scratch folder hold names and addresses: delete them.
@@ -255,7 +248,7 @@ needed for sign-in and to ring from a second device.
   - Record: per route, the steps that worked, whether the far side rang, and how the page shows ringing,
     connected and ended.
   - Done when: U3 is answered for both services.
-- [ ] **3. Spike: incoming Google calls** `[implementer]` `[human]`
+- [x] **3. Spike: incoming Google calls** `[implementer]` `[human]`
   - Listener pages for Meet and Chat, off screen but in the window. Ring from the second device: at once, after
     30 minutes, after 3 hours, after display sleep.
   - Record: how the ring surfaces (wrap `window.Notification`, a `MutationObserver` on dialogs), whether the
@@ -659,3 +652,19 @@ needed for sign-in and to ring from a second device.
   normal night); an overnight run with a morning ring would settle it. With the 21:27 call the user confirmed
   ("yes") that the far side saw and heard the Mac after the two "problem" buttons were clicked; taken as
   confirmed unless corrected.
+- **2026-11-29, step 3, camera choice:** with capture allowed, `enumerateDevices` in the Meet page lists 2 video
+  inputs here (the webcam and the OBS Virtual Camera) and 1 microphone, with labels. Meet's `Settings` → Calls →
+  **Video** tab has one button, `aria-label` "Camera: <device name>" (`aria-haspopup=menu`), reading the webcam
+  now; **Audio** has Microphone and Speaker the same way. So two ways for the build: drive that menu once from
+  Settings → Calls, or wrap `getUserMedia` at document start to pin a `deviceId` chosen in MMTVL's settings
+  (works for Chat's embedded frame too, where no settings page exists). **Unverified:** whether Meet's choice
+  carries into Chat's embedded `meet.google.com` frame (same origin, so likely), and why one earlier call took
+  the virtual camera. The mini should have no virtual camera installed.
+- **2026-11-29, step 3 done (U4, Q38's Google half).** Incoming: **Chat rings** in a hidden listener (at once,
+  after 3 h 20 min hidden with throttled timers, with the display asleep) and is answered, declined-by-caller
+  and ended by script; **Meet 1:1 never rings** in the web view. No caller video before answering (the ring
+  card shows only the Mac's own camera, and only if capture is allowed): L10 = the person's picture. No audible
+  ringtone: L14 = MMTVL's own ring. A ring doesn't wake the display. Listener cost: Chat about 460–750 MB,
+  Meet about 195–265 MB (and the Meet listener is useless for rings, so the build needs only Chat's). Left
+  open, small: a display asleep for hours; `Decline` by script (the label is there; never clicked); a ring
+  while a call is connected (L13).
