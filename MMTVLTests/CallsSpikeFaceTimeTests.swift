@@ -33,6 +33,51 @@ struct CallsSpikeFaceTimeTests {
         #expect(CallsSpikeFaceTimeSteps.faceTimeURL(handle: "a@b:80/x")?.absoluteString == "facetime://a@b%3A80%2Fx")
     }
 
+    @Test func plainFormDropsTheSlashes() {
+        typealias S = CallsSpikeFaceTimeSteps
+        #expect(S.faceTimeURL(handle: "+1 555 010 0199", form: "plain")?.absoluteString == "facetime:+15550100199")
+        #expect(S.faceTimeURL(handle: "a@b:80/x", form: "plain")?.absoluteString == "facetime:a@b%3A80%2Fx")
+        #expect(S.faceTimeURL(handle: "a@example.com", form: "slashes")?.absoluteString == "facetime://a@example.com")
+        #expect(S.faceTimeURL(handle: "a@example.com", form: "audio") == nil)
+        #expect(S.faceTimeURL(handle: "a@example.com", form: 1) == nil)
+        #expect(S.faceTimeURL(handle: "12", form: "plain") == nil)
+    }
+
+    // MARK: setvalue
+
+    @Test func setValueText() {
+        typealias S = CallsSpikeFaceTimeSteps
+        #expect(S.setValueText("someone@example.com") == "someone@example.com")
+        #expect(S.setValueText(String(repeating: "a", count: 200)) != nil)
+        #expect(S.setValueText(String(repeating: "a", count: 201)) == nil)
+        #expect(S.setValueText("") == nil)
+        #expect(S.setValueText("a\nb") == nil)
+        #expect(S.setValueText("a\tb") == nil)
+        #expect(S.setValueText("a\u{7F}") == nil)
+        #expect(S.setValueText(42) == nil)
+    }
+
+    @Test func setValueOptions() {
+        typealias S = CallsSpikeFaceTimeSteps
+        #expect(S.setValueOptions(["value": "x"]) == .init(value: "x", method: .ax, confirm: false, pressReturn: false))
+        #expect(S.setValueOptions(["value": "x", "confirm": true])?.confirm == true)
+        #expect(S.setValueOptions(["value": "x", "method": "keys", "return": true])
+            == .init(value: "x", method: .keys, confirm: false, pressReturn: true))
+        #expect(S.setValueOptions(["value": "x", "method": "paste"]) == nil)
+        #expect(S.setValueOptions(["value": "x", "confirm": 1]) == nil)
+        #expect(S.setValueOptions(["value": "x", "return": true]) == nil)
+        #expect(S.setValueOptions(["value": "x", "method": "keys", "confirm": true]) == nil)
+        #expect(S.setValueOptions(["method": "ax"]) == nil)
+        #expect(S.kinds.contains("setvalue"))
+    }
+
+    @Test func roleAloneIsAQuery() {
+        let query = AXMatchQuery.from(step: ["role": "AXTextField", "value": "x"])
+        #expect(query == AXMatchQuery(role: "AXTextField"))
+        #expect(query?.matches(AXNodeInfo(role: "AXTextField")) == true)
+        #expect(query?.matches(AXNodeInfo(role: "AXButton")) == false)
+    }
+
     // MARK: security review M1, Q1, L-1
 
     @Test func folderMustBeMineAndClosed() throws {

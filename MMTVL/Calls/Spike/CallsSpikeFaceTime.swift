@@ -1,6 +1,7 @@
 #if DEBUG
 import AppKit
 import ApplicationServices
+import Carbon.HIToolbox
 import Darwin
 
 /// M16 step 4 spike (throwaway, Debug only; deleted in step 7): `-callsSpike facetime`. A small status window and a
@@ -16,7 +17,8 @@ import Darwin
 /// link, at most 64 KB), at most 100 steps, waits capped at 30 s; results and dumps are new files, mode 0600.
 ///
 /// Steps (`"do"`):
-/// - `{"do":"open","handle":"+15551234567"}` (or an Apple ID address): `NSWorkspace.open` of `facetime://<handle>`,
+/// - `{"do":"open","handle":"+15551234567"}` (or an Apple ID address): `NSWorkspace.open` of `facetime://<handle>`
+///   (`"form":"plain"`: `facetime:<handle>`),
 ///   then up to `"waitMs"` (default 2000) for FaceTime to run. → `opened`, `running`, `pid`, `bundleID`.
 /// - `{"do":"windows"}`, `{"do":"windows","all":true}`: on-screen windows (every layer) of FaceTime, and with `all`
 ///   of every process: pid, bundle id (else process name), layer, bounds, alpha, onScreen, window number, name
@@ -30,6 +32,11 @@ import Darwin
 ///   `"path":"0.3.1"` (a dump's node path); optional `"index"` (among the matches, 0-based), `"action"` (default
 ///   `AXPress`), `"bundleID"` / `"pid"` (default FaceTime; only `CallsSpikeFaceTimeSteps.pressAllowList`, else
 ///   `refused`). → ok / notFound / ambiguous (`matches`, `paths`) / failed (`axError`).
+/// - `{"do":"setvalue","role":"AXTextField","value":"…"}` (found like `press`, same allow-list and outcomes):
+///   AXFocused true, then AXValue (`"method":"ax"`, the default; `"confirm": true` adds AXConfirm) or the text as
+///   unicode key events to the app's pid only (`"method":"keys"`, marked `SyntheticInput.marker`; `"return": true`
+///   adds Return). `value`: 1…200 characters, no control characters. → `settable`, `focusAXError`,
+///   `valueAXError` / `confirmAXError` or `eventsPosted`, `readBackLength` (never the text).
 /// - `{"do":"fullscreen"}` (`WindowFullScreener`, `"timeoutMs"` default 5000) or `{"do":"fullscreen","off":true}`
 ///   (AXFullScreen false on every FaceTime window).
 /// - `{"do":"state"}`: FaceTime running, pid, the frontmost app's bundle id, Accessibility trusted, FaceTime's
@@ -211,6 +218,7 @@ final class CallsSpikeFaceTimeRunner {
         case "windows": return windows(all: (step["all"] as? Bool) == true)
         case "axdump": return axDump(step)
         case "press": return press(step)
+        case "setvalue": return await setValue(step)
         case "fullscreen": return await fullScreen(step)
         case "state": return state()
         case "quit": return await quit()
@@ -233,7 +241,7 @@ final class CallsSpikeFaceTimeRunner {
     }
 
     private func open(_ step: [String: Any]) async -> [String: Any] {
-        guard let url = Steps.faceTimeURL(handle: step["handle"]) else { return ["outcome": "badStep"] }
+        guard let url = Steps.faceTimeURL(handle: step["handle"], form: step["form"]) else { return ["outcome": "badStep"] }
         let opened = NSWorkspace.shared.open(url)
         let waitMs = Steps.milliseconds(step["waitMs"], default: 2000)
         let deadline = ContinuousClock.now + .milliseconds(waitMs)
@@ -383,65 +391,148 @@ final class CallsSpikeFaceTimeRunner {
                 "truncated": walk.truncated?.rawValue ?? NSNull(), "bundleID": bundleID ?? NSNull(), "pid": Int(pid)]
     }
 
-    private func press(_ step: [String: Any]) -> [String: Any] {
-        guard AccessibilityPermission.isTrusted else { return ["outcome": "notTrusted"] }
+    /// One element found the way `press` and `setvalue` find it, or the result to return.
+    private struct Found {
+        var element: AXUIElement
+        var pid: pid_t
+        var bundleID: String
+        var path: [Int]
+    }
+
+    private enum Lookup {
+        case found(Found, [String: Any])
+        case done([String: Any])
+    }
+
+    /// Target (allow-listed), then `"path"`, or `"identifier"` | `"role"` (+ prefixes) with an optional `"index"`.
+    private static func findElement(_ step: [String: Any]) -> Lookup {
+        guard AccessibilityPermission.isTrusted else { return .done(["outcome": "notTrusted"]) }
         let target = Self.target(step)
         guard case .process(let pid, let bundleID) = target else {
-            if case .outcome(let word) = target { return ["outcome": word] }
-            return ["outcome": "failed"]
+            if case .outcome(let word) = target { return .done(["outcome": word]) }
+            return .done(["outcome": "failed"])
         }
-        guard let bundleID, Steps.pressAllowList.contains(bundleID) else { return ["outcome": "refused"] }
-        let action = step["action"] as? String ?? (kAXPressAction as String)
-        guard action.hasPrefix("AX"), action.count <= 64, action.allSatisfy({ $0.isASCII && $0.isLetter }) else {
-            return ["outcome": "badStep"]
-        }
+        guard let bundleID, Steps.pressAllowList.contains(bundleID) else { return .done(["outcome": "refused"]) }
         var index: Int?
         if let value = step["index"] {
-            guard let number = (value as? NSNumber)?.intValue, number >= 0 else { return ["outcome": "badStep"] }
+            guard let number = (value as? NSNumber)?.intValue, number >= 0 else { return .done(["outcome": "badStep"]) }
             index = number
         }
         let app = CallsSpikeAXLive.application(pid: pid)
         let windows = CallsSpikeAXLive.windows(of: app)
-        let element: AXUIElement
-        var path: [Int]
-        var result: [String: Any] = ["bundleID": bundleID, "action": action]
+        var result: [String: Any] = ["bundleID": bundleID]
         if step["path"] != nil {
             guard ["identifier", "role", "descriptionPrefix", "titlePrefix", "index"].allSatisfy({ step[$0] == nil }),
-                  let parsed = AXTreeFormat.parsePath(step["path"]) else { return ["outcome": "badStep"] }
+                  let parsed = AXTreeFormat.parsePath(step["path"]) else { return .done(["outcome": "badStep"]) }
             guard let found = CallsSpikeAXLive.element(at: parsed, windows: windows) else {
-                return ["outcome": "notFound", "bundleID": bundleID]
+                return .done(["outcome": "notFound", "bundleID": bundleID])
             }
-            element = found
-            path = parsed
-        } else {
-            guard let query = AXMatchQuery.from(step: step) else { return ["outcome": "badStep"] }
-            let source = CallsSpikeAXLive(budget: .seconds(10))
-            let walk = AXTreeWalk<AXUIElement>.walk(roots: windows, source: source,
-                                       limits: AXTreeLimits(depth: AXTreeLimits.maxDepth, nodes: AXTreeLimits.maxNodes))
-            let matches = walk.nodes.filter { query.matches($0.info) }
-            result["matches"] = matches.count
-            result["paths"] = matches.prefix(20).map { AXTreeFormat.pathString($0.path) }
-            if let truncated = walk.truncated { result["truncated"] = truncated.rawValue }
-            let chosen: AXTreeWalk<AXUIElement>.Node
-            if let index {
-                guard matches.indices.contains(index) else { result["outcome"] = "notFound"; return result }
-                chosen = matches[index]
-            } else {
-                guard !matches.isEmpty else { result["outcome"] = "notFound"; return result }
-                guard matches.count == 1 else { result["outcome"] = "ambiguous"; return result }
-                chosen = matches[0]
-            }
-            element = chosen.element
-            path = chosen.path
+            return .found(Found(element: found, pid: pid, bundleID: bundleID, path: parsed), result)
         }
-        let info = CallsSpikeAXLive(budget: .seconds(2)).info(of: element)
-        result["path"] = AXTreeFormat.pathString(path)
+        guard let query = AXMatchQuery.from(step: step) else { return .done(["outcome": "badStep"]) }
+        let source = CallsSpikeAXLive(budget: .seconds(10))
+        let walk = AXTreeWalk<AXUIElement>.walk(roots: windows, source: source,
+                                                limits: AXTreeLimits(depth: AXTreeLimits.maxDepth, nodes: AXTreeLimits.maxNodes))
+        let matches = walk.nodes.filter { query.matches($0.info) }
+        result["matches"] = matches.count
+        result["paths"] = matches.prefix(20).map { AXTreeFormat.pathString($0.path) }
+        if let truncated = walk.truncated { result["truncated"] = truncated.rawValue }
+        let chosen: AXTreeWalk<AXUIElement>.Node
+        if let index {
+            guard matches.indices.contains(index) else { result["outcome"] = "notFound"; return .done(result) }
+            chosen = matches[index]
+        } else {
+            guard !matches.isEmpty else { result["outcome"] = "notFound"; return .done(result) }
+            guard matches.count == 1 else { result["outcome"] = "ambiguous"; return .done(result) }
+            chosen = matches[0]
+        }
+        return .found(Found(element: chosen.element, pid: pid, bundleID: bundleID, path: chosen.path), result)
+    }
+
+    private func press(_ step: [String: Any]) -> [String: Any] {
+        let action = step["action"] as? String ?? (kAXPressAction as String)
+        guard action.hasPrefix("AX"), action.count <= 64, action.allSatisfy({ $0.isASCII && $0.isLetter }) else {
+            return ["outcome": "badStep"]
+        }
+        let lookup = Self.findElement(step)
+        guard case .found(let found, var result) = lookup else {
+            if case .done(let result) = lookup { return result }
+            return ["outcome": "failed"]
+        }
+        let info = CallsSpikeAXLive(budget: .seconds(2)).info(of: found.element)
+        result["action"] = action
+        result["path"] = AXTreeFormat.pathString(found.path)
         result["role"] = info.role.map { $0 as Any } ?? NSNull()
         result["listed"] = info.actions.contains(action)
-        let error = AXUIElementPerformAction(element, action as CFString)
+        let error = AXUIElementPerformAction(found.element, action as CFString)
         result["axError"] = Int(error.rawValue)
         result["outcome"] = error == .success ? "ok" : "failed"
-        CallsSpike.logger.notice("Spike: press \(action, privacy: .public) in \(bundleID, privacy: .public): AXError \(error.rawValue)")
+        CallsSpike.logger.notice("Spike: press \(action, privacy: .public) in \(found.bundleID, privacy: .public): AXError \(error.rawValue)")
+        return result
+    }
+
+    /// The element's AXValue length (a string's characters), never its text.
+    private static func valueLength(_ element: AXUIElement) -> Any {
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, kAXValueAttribute as CFString, &value) == .success,
+              let text = value as? String else { return NSNull() }
+        return text.count
+    }
+
+    /// `setvalue`: focus, then AXValue (method ax, optionally AXConfirm) or unicode key events to the app's pid
+    /// (method keys, optionally Return). L2: the log gets codes and lengths only.
+    private func setValue(_ step: [String: Any]) async -> [String: Any] {
+        guard let options = Steps.setValueOptions(step) else { return ["outcome": "badStep"] }
+        let lookup = Self.findElement(step)
+        guard case .found(let found, var result) = lookup else {
+            if case .done(let result) = lookup { return result }
+            return ["outcome": "failed"]
+        }
+        let element = found.element
+        AXUIElementSetMessagingTimeout(element, CallsSpikeAXLive.messagingTimeout)
+        let info = CallsSpikeAXLive(budget: .seconds(2)).info(of: element)
+        result["path"] = AXTreeFormat.pathString(found.path)
+        result["role"] = info.role.map { $0 as Any } ?? NSNull()
+        result["method"] = options.method.rawValue
+        result["valueLength"] = options.value.count
+        var settable: DarwinBoolean = false
+        let settableError = AXUIElementIsAttributeSettable(element, kAXValueAttribute as CFString, &settable)
+        result["settable"] = settableError == .success ? settable.boolValue : NSNull()
+        result["settableAXError"] = Int(settableError.rawValue)
+        let focusError = AXUIElementSetAttributeValue(element, kAXFocusedAttribute as CFString, true as CFBoolean)
+        result["focusAXError"] = Int(focusError.rawValue)
+        var ok = true
+        var codes = "focus \(focusError.rawValue)"
+        switch options.method {
+        case .ax:
+            let valueError = AXUIElementSetAttributeValue(element, kAXValueAttribute as CFString,
+                                                          options.value as CFString)
+            result["valueAXError"] = Int(valueError.rawValue)
+            codes += ", value \(valueError.rawValue)"
+            ok = valueError == .success
+            if options.confirm {
+                let confirmError = AXUIElementPerformAction(element, "AXConfirm" as CFString)
+                result["confirmAXError"] = Int(confirmError.rawValue)
+                codes += ", confirm \(confirmError.rawValue)"
+                ok = ok && confirmError == .success
+            }
+        case .keys:
+            try? await Task.sleep(for: .milliseconds(150))
+            let posted = CallsSpikeKeyPoster.type(options.value, toPid: found.pid)
+            result["eventsPosted"] = posted
+            codes += ", \(posted) key events"
+            ok = posted > 0
+            if options.pressReturn {
+                try? await Task.sleep(for: .milliseconds(100))
+                SyntheticInput.postKey(CGKeyCode(kVK_Return), flags: [], toPid: found.pid)
+                result["returnPosted"] = true
+                codes += ", return"
+            }
+            try? await Task.sleep(for: .milliseconds(300))
+        }
+        result["readBackLength"] = Self.valueLength(element)
+        result["outcome"] = ok ? "ok" : "failed"
+        CallsSpike.logger.notice("Spike: setvalue \(options.method.rawValue, privacy: .public) in \(found.bundleID, privacy: .public): \(codes, privacy: .public); \(options.value.count) characters")
         return result
     }
 
