@@ -704,3 +704,18 @@ needed for sign-in and to ring from a second device.
     `CreateLinkButton`, Cancel (by description) and the call button **`video.fill`** (description "FaceTime",
     disabled until a recipient is entered). Cancel by AXPress closes it. So outgoing FaceTime is: press New,
     enter the handle, press `video.fill`. The spike couldn't enter text; a `setvalue` step is being added.
+- **2026-11-29 (22:03–22:08), step 4, second run: the dev Mac's FaceTime account isn't working yet, so the
+  "link places no call" result above is not settled.**
+  - **Entering a recipient:** setting the sheet field's `AXValue` (settable, with `AXConfirm`) puts the text in
+    but FaceTime doesn't take it as a recipient. **Typing it as unicode key events to FaceTime's pid plus Return
+    works** with FaceTime not frontmost: the text becomes an `AXPopUpButton` chip (description: the contact's
+    name and handle) and the field's value drops to 1 character.
+  - **The call button stayed disabled** (`video.fill`, `AXEnabled` false; on screen gray with a spinner by the
+    chip, for minutes). The same handle works from the user's iPad on the same Apple Account. The Mac's log
+    in those minutes: `callservicesd` "Can't perform join call action since queries did not return any
+    destinations" (3 times, one per `facetime://` open) and identityservices "Could not find valid account".
+    So **the link did try to start a call each time** and failed for lack of a working FaceTime registration on
+    this Mac (signed in minutes earlier). To redo once FaceTime on the Mac can place a call by hand.
+  - **For the build:** `AXEnabled` on `video.fill` matches what the screen shows, so the engine can wait on it
+    (with a timeout and a "can't reach this person on FaceTime" message); and a failed link start is silent
+    (FaceTime just shows its main window), so the engine needs its own "the call didn't start" check.
