@@ -80,15 +80,15 @@ final class CallsSpikePlaceTools: NSObject, WKScriptMessageHandler {
     /// Whether a page has finished loading at least once (the command runner waits for it).
     var hasLoadedPage: Bool { pageLoads > 0 }
 
-    /// `-callsSpikeDumpDir`: an absolute path to an existing folder, else nil (Dump then refuses).
+    /// `-callsSpikeDumpDir`: an absolute path to an existing folder of this user's with no group or other access
+    /// (security review M1), else nil (Dump then refuses).
     private static func dumpDirectory() -> URL? {
         guard let path = UserDefaults.standard.string(forKey: "callsSpikeDumpDir"), path.hasPrefix("/") else { return nil }
-        var isDirectory: ObjCBool = false
-        guard FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory), isDirectory.boolValue else {
-            CallsSpike.logger.notice("Spike: -callsSpikeDumpDir isn't an existing folder; Dump is off")
+        guard let folder = CallsSpikeFolderCheck.privateFolder(path) else {
+            CallsSpike.logger.notice("Spike: -callsSpikeDumpDir isn't an existing folder of this user's with mode 0700; Dump is off")
             return nil
         }
-        return URL(filePath: path, directoryHint: .isDirectory)
+        return folder
     }
 
     // MARK: - Rows

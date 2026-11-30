@@ -668,3 +668,23 @@ needed for sign-in and to ring from a second device.
   Meet about 195–265 MB (and the Meet listener is useless for rings, so the build needs only Chat's). Left
   open, small: a display asleep for hours; `Decline` by script (the label is there; never clicked); a ring
   while a call is connected (L13).
+- **2026-11-29, step 4 (harness):** `-callsSpike facetime` (no web view; a small status window that never takes
+  the keys), driven by command files like the other spikes: `open` (`facetime://<handle>`), `windows` (FaceTime's
+  and, with `all`, every on-screen window: owner, layer, size; names as lengths), `axdump` (a bounded
+  Accessibility tree to the dump folder), `press` (one AX action, only in FaceTime, `notificationcenterui` and
+  `UserNotificationCenter`), `fullscreen` (and off), `state`, `quit`, `wait`. Syntax in the header of
+  `Calls/Spike/CallsSpikeFaceTime.swift`. All Debug-only, removed in step 7.
+  - **QA: PASS** (no blocker or major; minor: a hung element can overrun a dump's time budget). Not exercised
+    by anyone: `open` with a real handle, a real `press`, full screen and quit on a running FaceTime.
+  - **Security review: one medium, fixed.** The command folder was a remote control for MMTVL's Accessibility
+    grant with no check on who wrote the files. Now, in both spike runners: the command and dump folders must
+    be the user's own with mode 0700, and a command file must be the user's (`CallsSpikeFolderCheck`, tested).
+    **The step 2–3 scratch folders are 0755: `chmod 700` them before another `place`/`listen` run.** Also
+    (privacy): `axdump` writes text and AX identifiers only for apps on `textAllowList` (the press list for
+    now; add step 5's alert owner when found); other apps get lengths.
+  - **Review's rules for phases 1–4:** no file- or IPC-driven free-form press or dump in `FaceTimeEngine`
+    (fixed actions from MMTVL's own input path only); identify FaceTime and alert owners by **code signature**
+    (audit token, Apple anchor), not bundle id or pid, above all for the kiosk guard (L7); AX work off the main
+    thread with a hard deadline; treat AX identifiers as text in logs; no security switches read from defaults.
+  - Suite, re-run by the orchestrator after the fixes: "Test run with 2221 tests in 193 suites passed"; the
+    TileArt baseline failure didn't show in today's later runs (flaky, still not looked into).

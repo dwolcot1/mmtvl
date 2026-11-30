@@ -55,13 +55,11 @@ final class CallsSpikeCommandRunner {
             CallsSpike.logger.notice("Spike: command runner off (no -callsSpikeCommandDir)")
             return nil
         }
-        var isDirectory: ObjCBool = false
-        guard path.hasPrefix("/"), FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory),
-              isDirectory.boolValue else {
-            CallsSpike.logger.notice("Spike: command runner off (-callsSpikeCommandDir isn't an absolute existing folder)")
+        // Security review M1: owned by this user, no group or other access.
+        guard let folder = CallsSpikeFolderCheck.privateFolder(path) else {
+            CallsSpike.logger.notice("Spike: command runner off (-callsSpikeCommandDir isn't an absolute existing folder of this user's with mode 0700)")
             return nil
         }
-        let folder = URL(filePath: path, directoryHint: .isDirectory).resolvingSymlinksInPath()
         let runner = CallsSpikeCommandRunner(folder: folder, views: views, defaultView: defaultView, status: status)
         CallsSpike.logger.notice("Spike: command runner on")
         return runner
@@ -108,6 +106,7 @@ final class CallsSpikeCommandRunner {
         defer { close(fd) }
         var info = stat()
         guard fstat(fd, &info) == 0, (info.st_mode & S_IFMT) == S_IFREG, info.st_nlink == 1,
+              CallsSpikeFolderCheck.isOwnedByMe(info),
               info.st_size <= Self.maxFileSize else { return nil }
         var data = Data()
         var buffer = [UInt8](repeating: 0, count: 16 * 1024)
