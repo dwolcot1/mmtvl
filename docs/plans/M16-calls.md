@@ -688,3 +688,19 @@ needed for sign-in and to ring from a second device.
     thread with a hard deadline; treat AX identifiers as text in logs; no security switches read from defaults.
   - Suite, re-run by the orchestrator after the fixes: "Test run with 2221 tests in 193 suites passed"; the
     TileArt baseline failure didn't show in today's later runs (flaky, still not looked into).
+- **2026-11-29 (21:57–22:00), step 4, first run (U5 so far):**
+  - **Not signed in:** `facetime://<address>` opened FaceTime, which showed only its sign-in dialog (an
+    `AXDialog` window at window layer 8; controls with generic `_NS:<n>` identifiers, meaning only in titles).
+    The build must detect "not signed in" and say so.
+  - **Signed in: the link places no call.** Opened twice (an Apple ID address as the handle): FaceTime came
+    forward with its main window (980 × 612, `AXIdentifier` `SceneWindow`, an iOS-style app: `iOSContentGroup`),
+    **no call, no confirm prompt, no new window in any process** (checked every on-screen window). The user saw
+    the same. Untried: a phone-number handle, the `facetime:` spelling without slashes.
+  - **The main window has identifiers:** `NewFaceTimeCall` (button), `FTRecentsView`,
+    `FaceTime.RecentsList.Section<n>.Row<n>` (each row's button has named custom actions `Call` and `Details`),
+    and SF Symbol names as identifiers on icon buttons. Titles are mostly empty; descriptions carry the words.
+  - **`NewFaceTimeCall` by AXPress works:** it opens an `AXSheet` (440 × 367; it also shows as a second
+    on-screen FaceTime window) with a focused `AXTextField` (no identifier), `ComposeRecipientAddButton`,
+    `CreateLinkButton`, Cancel (by description) and the call button **`video.fill`** (description "FaceTime",
+    disabled until a recipient is entered). Cancel by AXPress closes it. So outgoing FaceTime is: press New,
+    enter the handle, press `video.fill`. The spike couldn't enter text; a `setvalue` step is being added.
