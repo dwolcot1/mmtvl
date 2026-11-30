@@ -652,3 +652,10 @@ needed for sign-in and to ring from a second device.
   The switch (an account or site setting; which, unverified) was left **on**; no ring ever came of it.
   - Meet's settings open with a "Do you want people to see and hear you" dialog first when capture is refused
     (`Continue without microphone and camera`).
+- **2026-11-29 (21:37–21:39), step 3, display asleep (short):** `pmset displaysleepnow` at 21:37:24; a Chat call
+  at 21:38:43 (the user didn't wait the 5 minutes) **rang in the listener within a second**, card and capture
+  request as before (denied), and the display **stayed asleep**: a ring doesn't wake the screen, so the build
+  must wake the display itself to show the banner. **Not covered:** a display asleep for hours (the mini's
+  normal night); an overnight run with a morning ring would settle it. With the 21:27 call the user confirmed
+  ("yes") that the far side saw and heard the Mac after the two "problem" buttons were clicked; taken as
+  confirmed unless corrected.
