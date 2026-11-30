@@ -9,13 +9,39 @@
 
 ## Next session starts here
 
-- Branch `m16-calls`, worktree `.claude/worktrees/m16-calls`. **Phase 0 in progress:** steps 1–3 done (results
-  under *Deviations & questions*; read the "step 3 done" entry first), steps 4–6 not started.
-- The listen spike may still be running on the dev Mac (`-callsSpike listen … -callsSpikeNotification granted`);
-  quit it before building.
-- Then step 4 (FaceTime outgoing), 5 (FaceTime incoming), 6 (decide, revise phases 1–5).
+- Branch `m16-calls`, worktree `.claude/worktrees/m16-calls`. **Phase 0 in progress** (paused by the user,
+  2026-11-29 night): steps 1–3 **done**; step 4 **blocked on the dev Mac's FaceTime**; steps 5–6 not started.
+  Results are under *Deviations & questions*: read the "step 3 done" entry and the step 4 entries first.
+- **Blocker (not MMTVL's):** FaceTime on the dev Mac asks to sign in at every launch and can't place calls.
+  Cause in the log (entry dated 2026-11-29, "FaceTime registration"): the identity service can't use its
+  registration key in the keychain. The user couldn't restart that night. To try, in order: restart the Mac
+  (then `ssh-add --apple-load-keychain`), sign in to FaceTime; else sign out of FaceTime and Messages, restart,
+  sign in. Check before any test call:
+  `/usr/bin/log show --last 5m --predicate 'process == "identityservicesd"' | grep -c 'csr: failed'` should be 0,
+  and a call placed by hand in FaceTime on the Mac should ring.
+- **Step 4, still to do** once FaceTime works (spike: `open build/Build/Products/Debug/MMTVL.app --args
+  -windowed YES -callsSpike facetime -callsSpikeCommandDir <dir> -callsSpikeDumpDir <dir>`; both folders the
+  user's own with mode 0700; step syntax in the header of `Calls/Spike/CallsSpikeFaceTime.swift`; **ask the user
+  before every call**, it rings a person with the camera live; the handle is never written in the repo or log):
+  1. `open` with the handle (`facetime://`, then `"form":"plain"`): does a call start, is there a confirm
+     prompt and who owns it;
+  2. the scripted route that already works up to the call button: `press` `NewFaceTimeCall` → `setvalue`
+     `"role":"AXTextField"`, `"method":"keys","return":true` → wait for `video.fill` to be enabled → `press` it;
+  3. `windows` (all) and `axdump` while ringing, connected and after; identifiers for End, Mute, camera;
+     `fullscreen` (and `"off":true` afterwards); End by `press`.
+- Then step 5 (FaceTime incoming, same spike: `windows` with `all`, `axdump` of the alert's owner; add the
+  owner to `textAllowList` when found) and step 6 (decide per service, revise phases 1–5). Step 6 can already
+  use: Google outgoing by Meet calling and Chat, incoming **Chat only**, picture previews, MMTVL's own ring
+  sound, the capture rule for Chat's embedded frame.
 - **Dev Mac state to undo when phase 0 ends:** `homeLivePreview` is `false` in `settings.json` (was `true`);
-  dumps and command files in the session scratch folder hold names and addresses: delete them.
+  FaceTime was signed in on the dev Mac for the spike (the user may sign out); Meet's "Desktop notifications"
+  switch was turned on for the test account (Meet → Settings → Calls → General); scratch folders hold names
+  and addresses, delete them: the two Claude Code session scratchpads used for the spikes, under the system
+  temp folder's `claude-<uid>/` (the one with `place-cmds` and `place-dumps`, steps 1–3: `chmod 700` those
+  before reusing; and the one with `ft-cmds`, `ft-dumps` and `ft-handle.txt`, the test handle, step 4).
+  A reboot may clear them, then nothing is left to delete.
+- **Small open items from step 3:** a Chat ring after the display has slept for hours; `Decline` by script; a
+  ring while a call is connected (L13).
 - **Separate, after phase 0:** plan the mpv CoreAudio hot-plug crash fix off `master` (entry dated 2026-11-29).
 - The MM takes notarized `scripts/release.sh` builds only, so every check before phase 6 is on the dev Mac in
   `-windowed YES`.
@@ -719,3 +745,13 @@ needed for sign-in and to ring from a second device.
   - **For the build:** `AXEnabled` on `video.fill` matches what the screen shows, so the engine can wait on it
     (with a timeout and a "can't reach this person on FaceTime" message); and a failed link start is silent
     (FaceTime just shows its main window), so the engine needs its own "the call didn't start" check.
+- **2026-11-29 (22:10), step 4 blocked: FaceTime registration on the dev Mac.** FaceTime asks to sign in at each
+  launch. In 25 minutes of log, 12 attempts all went the same way in `identityservicesd`: the Apple Account
+  authentication succeeds, then building the certificate request fails (`SecKeyCopyExternalRepresentation
+  failed … CSSMERR_CSP_INVALID_KEY_REFERENCE`, "csr: failed to encode public key", "missing csr"), then
+  `ids/authenticate/fail` (FTErrorDomain 5008) and the registration is removed. So a registration key in this
+  Mac's keychain is unusable. **Unverified:** why (the login keychain was locked earlier that day and unlocked by
+  hand), and that a restart fixes it. The same account places and receives calls on the user's iPad. Not an
+  MMTVL problem, but **for the build:** FaceTime not signed in or not registered is a state the Calls screen
+  must show ("FaceTime isn't signed in on this Mac"), detected from the sign-in dialog (`AXDialog` window) or a
+  call button that never enables.
