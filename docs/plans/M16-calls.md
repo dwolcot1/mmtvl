@@ -610,3 +610,31 @@ needed for sign-in and to ring from a second device.
     no virtual cameras.
   - **Meet 1:1 on the mini (user, early look):** a Meet call didn't ring the Brave Meet web app there either;
     the webcam setup is new and it isn't fully tested.
+- **2026-11-29 (21:20–21:28), step 3, the long run and the camera refused from launch.** The spike had run
+  untouched since 18:04 (`-callsSpikeCaptureMode deny`, listeners off screen, MMTVL not the active app, no
+  display sleep, no ring in between):
+  - **At 3 h 15 min:** both pages alive in their first web processes; heartbeats every 5 min reported
+    `page hidden` (with MMTVL inactive; the spike's always-visible script was off) and timers at 2–3 ticks per
+    5 min. Footprint flat: Chat 459–474 MB, Meet 195–196 MB. Both hidden `meet.google.com` frames still in the
+    Chat page.
+  - **Chat rings after 3 h 20 min hidden: yes, three in a row**, each seen within 1–2 s of the caller starting
+    (peer connection `connected`, 3 silent audio streams, then the card). So throttled timers and a hidden page
+    don't stop Chat rings; the 30-minute case is covered by this one. **Still open:** after display sleep.
+  - **Camera refused while ringing:** the first ring asked once for camera+microphone (denied); the card still
+    showed, with `Decline` and `Answer` only: no `Turn off camera` button, no video, no capture tracks. Later
+    rings in the same page **didn't ask again**. So L4 holds for ringing: refusing costs only the own-camera
+    preview, and the caller's video isn't shown before answering either way (L10: a picture).
+  - **Answer after a refusal:** with the rule switched to allow, a scripted click on `Answer call` connected the
+    call in about 2 s **without any capture request**: receive-only (the caller's 180 × 320 video playing, 3
+    audio streams), the controls reading `Microphone problem. Show more info` and `Camera problem. Show more
+    info`. A scripted click on each made the page ask (first `camera`, then `microphone`, each its own request,
+    subframe `meet.google.com` under `chat.google.com`; granted) and the labels became `Turn off camera` and
+    `Turn off microphone`. `Leave call` by script ended it. **Unverified:** that the far side then saw and heard
+    the Mac (the spike's capture-track count stayed 0 after these grants, which may be the hook missing tracks
+    opened this way); the user to say what the caller saw.
+  - **For the build:** either grant capture from the moment a ring is *answered* and click the two "problem"
+    buttons when they show, or (simpler, to test) reload the listener's Meet frame state by granting at Answer
+    time before the click: the refusal is remembered per page, so the engine must handle the "problem" labels
+    in any case.
+  - **Tooling:** `log stream` into a pipe buffers, so a background watcher on it fires late; poll `log show`
+    or the command runner's `state` instead.
