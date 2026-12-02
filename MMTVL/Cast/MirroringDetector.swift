@@ -11,10 +11,15 @@ nonisolated struct WindowSnapshot: Equatable, Sendable {
 
     /// The on-screen windows of `pid`, all layers (M7f L1; moved out of `ReflectorMonitor.poll()`).
     static func onScreen(pid: pid_t) -> [WindowSnapshot] {
+        onScreen().filter { $0.pid == pid }
+    }
+
+    /// Every on-screen window, all owners and layers (the menu bar is WindowServer's).
+    static func onScreen() -> [WindowSnapshot] {
         let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
             as? [[String: Any]] ?? []
         return list.compactMap { info -> WindowSnapshot? in
-            guard (info[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value == pid,
+            guard let pid = (info[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value,
                   let boundsInfo = info[kCGWindowBounds as String] as? NSDictionary,
                   let bounds = CGRect(dictionaryRepresentation: boundsInfo as CFDictionary)
             else { return nil }

@@ -156,6 +156,10 @@ final class AppLauncher {
     static let restartQuitWait: Duration = .seconds(5)
     static let restartForceWait: Duration = .seconds(1)
     static let restartPoll: Duration = .milliseconds(100)
+    /// macOS 27 menu bar over a full-screen app (`FullScreenMenuBar`): the wait between pointer moves, and after a
+    /// step before checking again.
+    static let menuBarMoveInterval: Duration = .milliseconds(50)
+    static let menuBarSettle: Duration = .seconds(1)
 
     private let workspace: LauncherWorkspace
     private let fullScreener = WindowFullScreener()
@@ -301,6 +305,7 @@ final class AppLauncher {
                 Task {
                     try? await Task.sleep(for: .seconds(2))
                     logWindows(bundleID: bundleID, pid: pid, wasRunning: wasRunning)
+                    await hideRevealedMenuBar(bundleID: bundleID, pid: pid)
                 }
             }
             if let webApp {
@@ -476,6 +481,44 @@ final class AppLauncher {
         let running = wasRunning ? "yes" : "no"
         let front = frontmost ? "yes" : "no"
         Self.logger.notice("\(bundleID, privacy: .public) opened (was running: \(running, privacy: .public)): frontmost \(front, privacy: .public), on-screen windows \(windows.count) [\(sizes, privacy: .public)], full screen \(fullScreen, privacy: .public)")
+    }
+
+    /// macOS 27 leaves the menu bar (and the app's full-screen title bar) showing over a freshly opened full-screen
+    /// app until the pointer moves (`FullScreenMenuBar`). While `pid` is frontmost and full screen, tries each step
+    /// until the menu bar hides; logs which step worked, or that none did. Needs post-event access (Accessibility).
+    private func hideRevealedMenuBar(bundleID: String, pid: pid_t) async {
+        guard SyntheticInput.canPost else { return }
+        let display = CGDisplayBounds(CGMainDisplayID())
+        let menuLevel = Int(CGWindowLevelForKey(.mainMenuWindow))
+        /// Nil while the fix applies (the app is in front and full screen, the menu bar showing); else why not.
+        func stopReason() -> String? {
+            if NSWorkspace.shared.frontmostApplication?.processIdentifier != pid { return "app no longer in front" }
+            if fullScreener.isFullScreen(pid: pid) != true { return "app not full screen" }
+            let windows = WindowSnapshot.onScreen()
+            if !FullScreenMenuBar.isRevealed(windows: windows, display: display, menuLevel: menuLevel) {
+                return "menu bar hidden"
+            }
+            return nil
+        }
+        guard stopReason() == nil else { return }
+        Self.logger.notice("Menu bar showing over full-screen \(bundleID, privacy: .public); moving the pointer")
+        for step in FullScreenMenuBar.Step.allCases {
+            var previous = SyntheticInput.pointerLocation
+            for point in FullScreenMenuBar.path(step, from: previous, display: display) {
+                // Home (or another app) mid-step: no more moves over what's in front now.
+                guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else { break }
+                let delta = CGVector(dx: point.x - previous.x, dy: point.y - previous.y)
+                SyntheticInput.movePointer(to: point, delta: delta)
+                previous = point
+                try? await Task.sleep(for: Self.menuBarMoveInterval)
+            }
+            try? await Task.sleep(for: Self.menuBarSettle)
+            if let reason = stopReason() {
+                Self.logger.notice("Menu bar check after \(step.rawValue, privacy: .public): \(reason, privacy: .public)")
+                return
+            }
+        }
+        Self.logger.error("Menu bar still showing over \(bundleID, privacy: .public) after every pointer move")
     }
 
     /// M7f L10: a web app that was already running reloads its page when its tile opens it again
