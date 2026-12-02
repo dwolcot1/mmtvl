@@ -169,8 +169,6 @@ final class AppLauncher {
     static let menuBarMoveInterval: Duration = .milliseconds(50)
     static let menuBarNudgeSettle: Duration = .milliseconds(250)
     static let menuBarSweepSettle: Duration = .seconds(1)
-    /// Build 49 experiment: how long after a freshly launched app comes to the front MMTVL nudges the pointer anyway.
-    static let menuBarPreNudge: Duration = .milliseconds(1500)
     /// At most this many times per launch does the menu bar get hidden (it may come back as the Space settles).
     static let menuBarMaxHides = 3
 
@@ -321,10 +319,7 @@ final class AppLauncher {
                 }
                 // From the launch on, so the menu bar is hidden as soon as it shows.
                 let launched = ContinuousClock.now
-                Task {
-                    await hideRevealedMenuBar(bundleID: bundleID, pid: pid, launched: launched,
-                                              preNudge: !wasRunning)
-                }
+                Task { await hideRevealedMenuBar(bundleID: bundleID, pid: pid, launched: launched) }
             }
             if let webApp {
                 webAppLaunches[pid] = (item, webApp, Date())
@@ -511,23 +506,14 @@ final class AppLauncher {
     /// Gated on Accessibility (`AXIsProcessTrusted`), not `SyntheticInput.canPost`: on the MM (macOS 27.2.1, build 46)
     /// `CGPreflightPostEventAccess` said no with MMTVL granted Accessibility, while its posted events (the Siri Remote's
     /// trackpad mode) still arrived.
-    ///
-    /// Experiment (build 49): with `preNudge` (a fresh launch; reopening a running app never showed the bar), a 1-point
-    /// nudge every `menuBarPoll` for `menuBarPreNudge` from the moment the app is in front, so the pointer is never left
-    /// hidden while macOS brings in the full-screen Space (build 48: the bar showed at 655 ms, a nudge hid it).
-    private func hideRevealedMenuBar(bundleID: String, pid: pid_t, launched: ContinuousClock.Instant,
-                                     preNudge: Bool) async {
+    private func hideRevealedMenuBar(bundleID: String, pid: pid_t, launched: ContinuousClock.Instant) async {
         guard !isHidingMenuBar else { return }
         guard AccessibilityPermission.isTrusted else {
             Self.logger.notice("Menu bar check for \(bundleID, privacy: .public) skipped: no Accessibility")
             return
         }
         isHidingMenuBar = true
-        var movedPointer = false
-        defer {
-            isHidingMenuBar = false
-            if movedPointer, hidesCursor?() == true { NSCursor.setHiddenUntilMouseMoves(true) }
-        }
+        defer { isHidingMenuBar = false }
         let menuLevel = Int(CGWindowLevelForKey(.mainMenuWindow))
         let deadline = launched + Self.menuBarWatch
         func isFront() -> Bool { NSWorkspace.shared.frontmostApplication?.processIdentifier == pid }
@@ -547,45 +533,26 @@ final class AppLauncher {
         }
         var wasFront = false
         var hides = 0
-        var firstFront: ContinuousClock.Instant?
-        var preNudges = 0
-        var preNudgesLogged = false
         while ContinuousClock.now < deadline, hides < Self.menuBarMaxHides {
             if isFront() {
                 wasFront = true
-                if firstFront == nil { firstFront = ContinuousClock.now }
             } else if wasFront {
                 break  // Home, or another app: the launch is over.
-            }
-            if preNudge, let firstFront {
-                if ContinuousClock.now - firstFront < Self.menuBarPreNudge {
-                    if isFront() {
-                        let here = SyntheticInput.pointerLocation
-                        SyntheticInput.movePointer(to: CGPoint(x: here.x + 1, y: here.y), delta: CGVector(dx: 1, dy: 0))
-                        SyntheticInput.movePointer(to: here, delta: CGVector(dx: -1, dy: 0))
-                        preNudges += 1
-                        movedPointer = true
-                    }
-                } else if !preNudgesLogged {
-                    preNudgesLogged = true
-                    Self.logger.notice("Pre-emptive nudges over \(bundleID, privacy: .public): \(preNudges), until \(sinceLaunch()) ms after the launch")
-                }
             }
             guard isRevealed() else {
                 try? await Task.sleep(for: Self.menuBarPoll)
                 continue
             }
-            movedPointer = true
-            Self.logger.notice("Menu bar showing over \(bundleID, privacy: .public) \(sinceLaunch()) ms after the launch; moving the pointer")
+            // The nudge would show a pointer hidden until it moves: hide it outright first (cursor auto-hide on, not in
+            // trackpad mode), until trackpad mode, the phone's pointer or MMTVL itself shows it again.
+            let pointerHidden = hidesCursor?() == true && BackgroundCursor.shared.hide()
+            Self.logger.notice("Menu bar showing over \(bundleID, privacy: .public) \(sinceLaunch()) ms after the launch; moving the pointer (\(pointerHidden ? "pointer hidden" : "pointer not hidden", privacy: .public))")
             guard let step = await hideMenuBarSteps(pid: pid, display: display(), isRevealed: isRevealed) else {
                 Self.logger.error("Menu bar still showing over \(bundleID, privacy: .public) after every pointer move")
                 return
             }
             hides += 1
             Self.logger.notice("Menu bar hidden over \(bundleID, privacy: .public) by \(step.rawValue, privacy: .public), \(sinceLaunch()) ms after the launch")
-        }
-        if preNudges > 0, !preNudgesLogged {
-            Self.logger.notice("Pre-emptive nudges over \(bundleID, privacy: .public): \(preNudges), cut short")
         }
         if hides == 0 {
             let why = wasFront ? "never showed" : "app never in front"
