@@ -161,13 +161,16 @@ final class AppLauncher {
     static let restartQuitWait: Duration = .seconds(5)
     static let restartForceWait: Duration = .seconds(1)
     static let restartPoll: Duration = .milliseconds(100)
-    /// macOS 27 menu bar over a full-screen app (`FullScreenMenuBar`): the wait between pointer moves, and after a
-    /// step before checking again.
+    /// macOS 27 menu bar over a full-screen app (`FullScreenMenuBar`): how long after a launch it's watched for, how
+    /// often, the wait between a path's pointer moves, and how long a step gets before the next look (a nudge is quick;
+    /// build 47 on the MM: one nudge hid it).
+    static let menuBarWatch: Duration = .seconds(8)
+    static let menuBarPoll: Duration = .milliseconds(100)
     static let menuBarMoveInterval: Duration = .milliseconds(50)
-    static let menuBarSettle: Duration = .seconds(1)
-    /// How many times (1 s apart) the first check looks for the menu bar before deciding it's hidden.
-    static let menuBarLooks = 4
-    static let menuBarLookInterval: Duration = .seconds(1)
+    static let menuBarNudgeSettle: Duration = .milliseconds(250)
+    static let menuBarSweepSettle: Duration = .seconds(1)
+    /// At most this many times per launch does the menu bar get hidden (it may come back as the Space settles).
+    static let menuBarMaxHides = 3
 
     private let workspace: LauncherWorkspace
     private let fullScreener = WindowFullScreener()
@@ -313,8 +316,10 @@ final class AppLauncher {
                 Task {
                     try? await Task.sleep(for: .seconds(2))
                     logWindows(bundleID: bundleID, pid: pid, wasRunning: wasRunning)
-                    await hideRevealedMenuBar(bundleID: bundleID, pid: pid)
                 }
+                // From the launch on, so the menu bar is hidden as soon as it shows.
+                let launched = ContinuousClock.now
+                Task { await hideRevealedMenuBar(bundleID: bundleID, pid: pid, launched: launched) }
             }
             if let webApp {
                 webAppLaunches[pid] = (item, webApp, Date())
@@ -492,13 +497,16 @@ final class AppLauncher {
     }
 
     /// macOS 27 leaves the menu bar (and the app's full-screen title bar) showing over a freshly opened full-screen
-    /// app until the pointer moves (`FullScreenMenuBar`). While `pid` is frontmost and full screen, tries each step
-    /// until the menu bar hides; logs which step worked, that none did, or why it didn't run.
+    /// app until the pointer moves (`FullScreenMenuBar`). From the launch, for `menuBarWatch`, looks every
+    /// `menuBarPoll`; whenever the menu bar shows while `pid` is frontmost, tries the steps until it hides (a nudge up to
+    /// three times, then the sweeps). Logs when it first showed, which step hid it, that none did, or why it didn't run.
     /// A step cut short (Home, another app) still puts the pointer back; afterwards cursor auto-hide hides it again.
+    /// No full-screen check (an AX call, up to 1 s): with the menu bar hidden automatically it never belongs over the
+    /// app MMTVL just opened.
     /// Gated on Accessibility (`AXIsProcessTrusted`), not `SyntheticInput.canPost`: on the MM (macOS 27.2.1, build 46)
     /// `CGPreflightPostEventAccess` said no with MMTVL granted Accessibility, while its posted events (the Siri Remote's
     /// trackpad mode) still arrived.
-    private func hideRevealedMenuBar(bundleID: String, pid: pid_t) async {
+    private func hideRevealedMenuBar(bundleID: String, pid: pid_t, launched: ContinuousClock.Instant) async {
         guard !isHidingMenuBar else { return }
         guard AccessibilityPermission.isTrusted else {
             Self.logger.notice("Menu bar check for \(bundleID, privacy: .public) skipped: no Accessibility")
@@ -510,33 +518,55 @@ final class AppLauncher {
             isHidingMenuBar = false
             if movedPointer, hidesCursor?() == true { NSCursor.setHiddenUntilMouseMoves(true) }
         }
-        let display = FullScreenMenuBar.display(appWindows: WindowSnapshot.onScreen(pid: pid),
-                                                displays: SyntheticInput.activeDisplayBounds())
-            ?? CGDisplayBounds(CGMainDisplayID())
         let menuLevel = Int(CGWindowLevelForKey(.mainMenuWindow))
-        /// Nil while the fix applies (the app is in front and full screen, the menu bar showing); else why not.
-        func stopReason() -> String? {
-            if NSWorkspace.shared.frontmostApplication?.processIdentifier != pid { return "app no longer in front" }
-            if fullScreener.isFullScreen(pid: pid) != true { return "app not full screen" }
-            let windows = WindowSnapshot.onScreen()
-            if !FullScreenMenuBar.isRevealed(windows: windows, display: display, menuLevel: menuLevel) {
-                return "menu bar hidden"
+        let deadline = launched + Self.menuBarWatch
+        func isFront() -> Bool { NSWorkspace.shared.frontmostApplication?.processIdentifier == pid }
+        /// The display the app's window is on (its windows come and go while it launches), else the main one.
+        func display() -> CGRect {
+            FullScreenMenuBar.display(appWindows: WindowSnapshot.onScreen(pid: pid),
+                                      displays: SyntheticInput.activeDisplayBounds())
+                ?? CGDisplayBounds(CGMainDisplayID())
+        }
+        func isRevealed() -> Bool {
+            isFront() && FullScreenMenuBar.isRevealed(windows: WindowSnapshot.onScreen(), display: display(),
+                                                       menuLevel: menuLevel)
+        }
+        func sinceLaunch() -> Int {
+            let elapsed = ContinuousClock.now - launched
+            return Int(elapsed.components.seconds * 1000 + elapsed.components.attoseconds / 1_000_000_000_000_000)
+        }
+        var wasFront = false
+        var hides = 0
+        while ContinuousClock.now < deadline, hides < Self.menuBarMaxHides {
+            if isFront() {
+                wasFront = true
+            } else if wasFront {
+                break  // Home, or another app: the launch is over.
             }
-            return nil
+            guard isRevealed() else {
+                try? await Task.sleep(for: Self.menuBarPoll)
+                continue
+            }
+            movedPointer = true
+            Self.logger.notice("Menu bar showing over \(bundleID, privacy: .public) \(sinceLaunch()) ms after the launch; moving the pointer")
+            guard let step = await hideMenuBarSteps(pid: pid, display: display(), isRevealed: isRevealed) else {
+                Self.logger.error("Menu bar still showing over \(bundleID, privacy: .public) after every pointer move")
+                return
+            }
+            hides += 1
+            Self.logger.notice("Menu bar hidden over \(bundleID, privacy: .public) by \(step.rawValue, privacy: .public), \(sinceLaunch()) ms after the launch")
         }
-        // The menu bar can settle after the 2 s mark (it slides in with the Space): look a few more times.
-        var reason = stopReason()
-        for _ in 1..<Self.menuBarLooks where reason == "menu bar hidden" {
-            try? await Task.sleep(for: Self.menuBarLookInterval)
-            reason = stopReason()
+        if hides == 0 {
+            let why = wasFront ? "never showed" : "app never in front"
+            Self.logger.notice("Menu bar check for \(bundleID, privacy: .public): \(why, privacy: .public)")
         }
-        if let reason {
-            Self.logger.notice("Menu bar check for \(bundleID, privacy: .public): \(reason, privacy: .public), nothing to do")
-            return
-        }
-        movedPointer = true
-        Self.logger.notice("Menu bar showing over full-screen \(bundleID, privacy: .public); moving the pointer")
-        for step in FullScreenMenuBar.Step.allCases {
+    }
+
+    /// The steps of the menu bar fix, cheapest first (a nudge up to three times, then the sweeps), until `isRevealed`
+    /// says no: the step that hid it, or nil when none did or the app left the front.
+    private func hideMenuBarSteps(pid: pid_t, display: CGRect, isRevealed: () -> Bool) async -> FullScreenMenuBar.Step? {
+        let steps: [FullScreenMenuBar.Step] = [.nudge, .nudge, .nudge, .nearTop, .topEdge]
+        for step in steps {
             let start = SyntheticInput.pointerLocation
             var previous = start
             func move(to point: CGPoint) {
@@ -547,18 +577,16 @@ final class AppLauncher {
                 // Home (or another app) mid-step: no more moves over what's in front now, except one back to the start.
                 guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else {
                     if previous != start { move(to: start) }
-                    break
+                    return nil
                 }
                 move(to: point)
                 try? await Task.sleep(for: Self.menuBarMoveInterval)
             }
-            try? await Task.sleep(for: Self.menuBarSettle)
-            if let reason = stopReason() {
-                Self.logger.notice("Menu bar check after \(step.rawValue, privacy: .public): \(reason, privacy: .public)")
-                return
-            }
+            try? await Task.sleep(for: step == .nudge ? Self.menuBarNudgeSettle : Self.menuBarSweepSettle)
+            guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else { return nil }
+            if !isRevealed() { return step }
         }
-        Self.logger.error("Menu bar still showing over \(bundleID, privacy: .public) after every pointer move")
+        return nil
     }
 
     /// M7f L10: a web app that was already running reloads its page when its tile opens it again
