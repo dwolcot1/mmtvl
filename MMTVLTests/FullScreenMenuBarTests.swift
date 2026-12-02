@@ -50,6 +50,16 @@ struct FullScreenMenuBarTests {
         #expect(!FullScreenMenuBar.isRevealed(windows: [bar], display: display, menuLevel: menuLevel))
     }
 
+    @Test func displayIsTheOneUnderTheAppsLargestWindow() {
+        let second = CGRect(x: 1920, y: -200, width: 2560, height: 1440)
+        let plex = [window(CGRect(x: 1920, y: -200, width: 2560, height: 44), layer: 0, pid: 24109),
+                    window(second, layer: 0, pid: 24109)]
+        #expect(FullScreenMenuBar.display(appWindows: plex, displays: [display, second]) == second)
+        #expect(FullScreenMenuBar.display(appWindows: plexWithMenuBar.filter { $0.pid == 24109 },
+                                          displays: [display, second]) == display)
+        #expect(FullScreenMenuBar.display(appWindows: [], displays: [display]) == nil)
+    }
+
     @Test func nudgeIsOnePointAndBack() {
         let start = CGPoint(x: 455, y: 216)
         #expect(FullScreenMenuBar.path(.nudge, from: start, display: display)

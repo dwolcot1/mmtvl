@@ -34,6 +34,15 @@ nonisolated enum FullScreenMenuBar {
         }
     }
 
+    /// The display the app is full screen on: the one holding the centre of its largest window; nil when none does.
+    static func display(appWindows: [WindowSnapshot], displays: [CGRect]) -> CGRect? {
+        guard let largest = appWindows.filter({ $0.layer == 0 })
+            .max(by: { $0.bounds.width * $0.bounds.height < $1.bounds.width * $1.bounds.height })
+        else { return nil }
+        let centre = CGPoint(x: largest.bounds.midX, y: largest.bounds.midY)
+        return displays.first { $0.contains(centre) }
+    }
+
     /// The pointer positions of `step`, from `start` (kept on `display`) and back to it. Every point is on `display`.
     static func path(_ step: Step, from start: CGPoint, display: CGRect) -> [CGPoint] {
         let home = clamp(start, to: display)

@@ -122,6 +122,11 @@ final class AppLauncher {
     var onLaunchFailed: ((String) -> Void)?
     /// M7c L8b: the bundle ids a launch may bring forward (the app, a web app's browser), before it opens.
     var onOpened: (([String]) -> Void)?
+    /// Whether cursor auto-hide is in force (the setting, not in trackpad mode): the menu bar fix hides the pointer
+    /// its moves revealed, as a remote press does.
+    var hidesCursor: (() -> Bool)?
+    /// The menu bar fix runs once at a time (two quick opens would interleave its moves).
+    private var isHidingMenuBar = false
 
     static let finderBundleID = "com.apple.finder"
     /// Item 20: macOS's full-screen exit animation takes about 0.7 s.
@@ -486,9 +491,12 @@ final class AppLauncher {
     /// macOS 27 leaves the menu bar (and the app's full-screen title bar) showing over a freshly opened full-screen
     /// app until the pointer moves (`FullScreenMenuBar`). While `pid` is frontmost and full screen, tries each step
     /// until the menu bar hides; logs which step worked, or that none did. Needs post-event access (Accessibility).
+    /// A step cut short (Home, another app) still puts the pointer back; afterwards cursor auto-hide hides it again.
     private func hideRevealedMenuBar(bundleID: String, pid: pid_t) async {
-        guard SyntheticInput.canPost else { return }
-        let display = CGDisplayBounds(CGMainDisplayID())
+        guard SyntheticInput.canPost, !isHidingMenuBar else { return }
+        let display = FullScreenMenuBar.display(appWindows: WindowSnapshot.onScreen(pid: pid),
+                                                displays: SyntheticInput.activeDisplayBounds())
+            ?? CGDisplayBounds(CGMainDisplayID())
         let menuLevel = Int(CGWindowLevelForKey(.mainMenuWindow))
         /// Nil while the fix applies (the app is in front and full screen, the menu bar showing); else why not.
         func stopReason() -> String? {
@@ -501,15 +509,26 @@ final class AppLauncher {
             return nil
         }
         guard stopReason() == nil else { return }
+        isHidingMenuBar = true
+        defer {
+            isHidingMenuBar = false
+            if hidesCursor?() == true { NSCursor.setHiddenUntilMouseMoves(true) }
+        }
         Self.logger.notice("Menu bar showing over full-screen \(bundleID, privacy: .public); moving the pointer")
         for step in FullScreenMenuBar.Step.allCases {
-            var previous = SyntheticInput.pointerLocation
-            for point in FullScreenMenuBar.path(step, from: previous, display: display) {
-                // Home (or another app) mid-step: no more moves over what's in front now.
-                guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else { break }
-                let delta = CGVector(dx: point.x - previous.x, dy: point.y - previous.y)
-                SyntheticInput.movePointer(to: point, delta: delta)
+            let start = SyntheticInput.pointerLocation
+            var previous = start
+            func move(to point: CGPoint) {
+                SyntheticInput.movePointer(to: point, delta: CGVector(dx: point.x - previous.x, dy: point.y - previous.y))
                 previous = point
+            }
+            for point in FullScreenMenuBar.path(step, from: start, display: display) {
+                // Home (or another app) mid-step: no more moves over what's in front now, except one back to the start.
+                guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else {
+                    if previous != start { move(to: start) }
+                    break
+                }
+                move(to: point)
                 try? await Task.sleep(for: Self.menuBarMoveInterval)
             }
             try? await Task.sleep(for: Self.menuBarSettle)
