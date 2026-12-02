@@ -165,6 +165,9 @@ final class AppLauncher {
     /// step before checking again.
     static let menuBarMoveInterval: Duration = .milliseconds(50)
     static let menuBarSettle: Duration = .seconds(1)
+    /// How many times (1 s apart) the first check looks for the menu bar before deciding it's hidden.
+    static let menuBarLooks = 4
+    static let menuBarLookInterval: Duration = .seconds(1)
 
     private let workspace: LauncherWorkspace
     private let fullScreener = WindowFullScreener()
@@ -490,10 +493,23 @@ final class AppLauncher {
 
     /// macOS 27 leaves the menu bar (and the app's full-screen title bar) showing over a freshly opened full-screen
     /// app until the pointer moves (`FullScreenMenuBar`). While `pid` is frontmost and full screen, tries each step
-    /// until the menu bar hides; logs which step worked, or that none did. Needs post-event access (Accessibility).
+    /// until the menu bar hides; logs which step worked, that none did, or why it didn't run.
     /// A step cut short (Home, another app) still puts the pointer back; afterwards cursor auto-hide hides it again.
+    /// Gated on Accessibility (`AXIsProcessTrusted`), not `SyntheticInput.canPost`: on the MM (macOS 27.2.1, build 46)
+    /// `CGPreflightPostEventAccess` said no with MMTVL granted Accessibility, while its posted events (the Siri Remote's
+    /// trackpad mode) still arrived.
     private func hideRevealedMenuBar(bundleID: String, pid: pid_t) async {
-        guard SyntheticInput.canPost, !isHidingMenuBar else { return }
+        guard !isHidingMenuBar else { return }
+        guard AccessibilityPermission.isTrusted else {
+            Self.logger.notice("Menu bar check for \(bundleID, privacy: .public) skipped: no Accessibility")
+            return
+        }
+        isHidingMenuBar = true
+        var movedPointer = false
+        defer {
+            isHidingMenuBar = false
+            if movedPointer, hidesCursor?() == true { NSCursor.setHiddenUntilMouseMoves(true) }
+        }
         let display = FullScreenMenuBar.display(appWindows: WindowSnapshot.onScreen(pid: pid),
                                                 displays: SyntheticInput.activeDisplayBounds())
             ?? CGDisplayBounds(CGMainDisplayID())
@@ -508,12 +524,17 @@ final class AppLauncher {
             }
             return nil
         }
-        guard stopReason() == nil else { return }
-        isHidingMenuBar = true
-        defer {
-            isHidingMenuBar = false
-            if hidesCursor?() == true { NSCursor.setHiddenUntilMouseMoves(true) }
+        // The menu bar can settle after the 2 s mark (it slides in with the Space): look a few more times.
+        var reason = stopReason()
+        for _ in 1..<Self.menuBarLooks where reason == "menu bar hidden" {
+            try? await Task.sleep(for: Self.menuBarLookInterval)
+            reason = stopReason()
         }
+        if let reason {
+            Self.logger.notice("Menu bar check for \(bundleID, privacy: .public): \(reason, privacy: .public), nothing to do")
+            return
+        }
+        movedPointer = true
         Self.logger.notice("Menu bar showing over full-screen \(bundleID, privacy: .public); moving the pointer")
         for step in FullScreenMenuBar.Step.allCases {
             let start = SyntheticInput.pointerLocation
