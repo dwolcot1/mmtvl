@@ -128,18 +128,30 @@ final class KioskWindowController {
     }
 
     func appDidBecomeActive() {
-        // MMTVL in front hides the pointer its own way (until it moves): undo the menu bar fix's outright hide, and
-        // hide it here too, since `show(reason:)`'s hide comes before MMTVL is active (at launch it didn't take).
-        BackgroundCursor.shared.show()
+        // At once too (the settled call below catches what shows it again meanwhile); the outright hide stays until then.
         if hidesCursor { NSCursor.setHiddenUntilMouseMoves(true) }
-        guard !windowed else { return }
+        guard !windowed else {
+            hideCursorAfterActivation()
+            return
+        }
         presentationTask?.cancel()
         presentationTask = Task { [weak self] in
             try? await Task.sleep(for: Self.presentationSettleDelay)
             guard !Task.isCancelled, let self, NSApp.isActive else { return }
             applyPresentationOptions()
+            hideCursorAfterActivation()
             Self.logger.notice("Active and settled; presentation options set")
         }
+    }
+
+    /// MMTVL in front hides the pointer its own way (until it moves), once its windows have settled: on the MM
+    /// (build 50) WindowServer showed the pointer again 30 ms after the launch's hide ("Taking cursor environment …
+    /// Showed cursor"), and Home showed it every time. Obscure it first, then undo the menu bar fix's outright hide
+    /// (`BackgroundCursor`), so it never shows in between.
+    private func hideCursorAfterActivation() {
+        if hidesCursor { NSCursor.setHiddenUntilMouseMoves(true) }
+        BackgroundCursor.shared.show()
+        if hidesCursor { NSCursor.setHiddenUntilMouseMoves(true) }
     }
 
 
