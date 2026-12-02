@@ -128,6 +128,10 @@ final class KioskWindowController {
     }
 
     func appDidBecomeActive() {
+        // MMTVL in front hides the pointer its own way (until it moves): undo the menu bar fix's outright hide, and
+        // hide it here too, since `show(reason:)`'s hide comes before MMTVL is active (at launch it didn't take).
+        BackgroundCursor.shared.show()
+        if hidesCursor { NSCursor.setHiddenUntilMouseMoves(true) }
         guard !windowed else { return }
         presentationTask?.cancel()
         presentationTask = Task { [weak self] in

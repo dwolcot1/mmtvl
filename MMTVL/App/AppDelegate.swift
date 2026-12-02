@@ -575,6 +575,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // front, it hides again when the mode ends (the double-press isn't a dispatched command).
         siriRemote.onTrackpadModeChange = { [weak self] isOn in
             guard let self else { return }
+            if isOn { BackgroundCursor.shared.show() }
             windowController?.hidesCursor = hidesCursor
             if let hidden = CursorAutoHide.hiddenUntilMouseMoves(trackpadModeOn: isOn, setting: settings.cursorAutoHide,
                                                                   isAppActive: NSApp.isActive) {

@@ -116,6 +116,8 @@ final class PhonePointer {
 
     /// `edgeInset`: the Siri Remote's kiosk edge inset (`PointerMath.remoteEdgeInset`); the phone passes 0.
     func perform(_ action: PointerAction, edgeInset: CGFloat = 0) {
+        // The menu bar fix may have hidden the pointer outright: someone is using it now.
+        BackgroundCursor.shared.show()
         switch action {
         case .move(let dx, let dy):
             let current = SyntheticInput.pointerLocation

@@ -513,11 +513,7 @@ final class AppLauncher {
             return
         }
         isHidingMenuBar = true
-        var movedPointer = false
-        defer {
-            isHidingMenuBar = false
-            if movedPointer, hidesCursor?() == true { NSCursor.setHiddenUntilMouseMoves(true) }
-        }
+        defer { isHidingMenuBar = false }
         let menuLevel = Int(CGWindowLevelForKey(.mainMenuWindow))
         let deadline = launched + Self.menuBarWatch
         func isFront() -> Bool { NSWorkspace.shared.frontmostApplication?.processIdentifier == pid }
@@ -547,8 +543,10 @@ final class AppLauncher {
                 try? await Task.sleep(for: Self.menuBarPoll)
                 continue
             }
-            movedPointer = true
-            Self.logger.notice("Menu bar showing over \(bundleID, privacy: .public) \(sinceLaunch()) ms after the launch; moving the pointer")
+            // The nudge would show a pointer hidden until it moves: hide it outright first (cursor auto-hide on, not in
+            // trackpad mode), until trackpad mode, the phone's pointer or MMTVL itself shows it again.
+            let pointerHidden = hidesCursor?() == true && BackgroundCursor.shared.hide()
+            Self.logger.notice("Menu bar showing over \(bundleID, privacy: .public) \(sinceLaunch()) ms after the launch; moving the pointer (\(pointerHidden ? "pointer hidden" : "pointer not hidden", privacy: .public))")
             guard let step = await hideMenuBarSteps(pid: pid, display: display(), isRevealed: isRevealed) else {
                 Self.logger.error("Menu bar still showing over \(bundleID, privacy: .public) after every pointer move")
                 return
