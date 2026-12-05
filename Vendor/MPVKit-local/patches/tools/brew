@@ -1,0 +1,5 @@
+#!/bin/bash
+# Shim: the build scripts may not install system-wide software. Record and fail.
+echo "BLOCKED: brew $*" >> "$HOME/Developer/mpvkit-build/logs/brew-blocked.log"
+echo "brew is blocked in this build (shim): brew $*" >&2
+exit 1

@@ -7,3 +7,8 @@ xcuserdata/
 roku/.env
 roku/out/
 roku/node_modules/
+# M17 step 1.1: the locally built libmpv package. Its xcframeworks are built or fetched by hand
+# (Vendor/MPVKit-local/BUILD.md) and checked against Vendor/MPVKit-local/checksums.txt; never committed.
+Vendor/MPVKit-local/Frameworks/
+Vendor/MPVKit-local/.build/
+Vendor/MPVKit-local/.swiftpm/
