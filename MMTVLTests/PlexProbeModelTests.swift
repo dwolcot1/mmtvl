@@ -18,6 +18,12 @@ final class StubProbePlayer: PlexProbePlaying {
 
     func stop() { stops += 1 }
 
+    var streams: [(url: URL, token: String, session: String)] = []
+    func playStream(url: URL, token: String, session: String) -> Bool {
+        streams.append((url, token, session))
+        return accepts
+    }
+
     var forgets = 0
     func forgetSecrets() { forgets += 1 }
 
@@ -48,6 +54,9 @@ final class StubProbePlayer: PlexProbePlaying {
         relativeSeeks.append(seconds)
         if let seekAnswer { onEvent?(.seeked(milliseconds: seekAnswer)) }
     }
+
+    var forgottenSeeks = 0
+    func forgetSeek() { forgottenSeeks += 1 }
 
     func seek(toFraction fraction: Double) {
         fractionSeeks.append(fraction)

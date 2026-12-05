@@ -85,5 +85,16 @@ struct PlexProbeLogTests {
     @Test func shortSecretsAreIgnored() {
         #expect(PlexProbeLog.redacted("a b c", secrets: ["", "a"]) == "a b c")
     }
+
+    /// Step 2.4: a transcode load's session id, third in the list, goes wherever it stands outside a URL too.
+    @Test func theTranscodeSessionIDNeverSurvives() {
+        let session = "0123456789abcdef0123456789abcdef"
+        let line = "[ffmpeg] hls: Failed to open segment of session/\(session)/base/00007.ts"
+        let result = PlexProbeLog.redacted(line, secrets: [Self.token, Self.host, session])
+        #expect(!result.contains(session))
+        #expect(result == "[ffmpeg] hls: Failed to open segment of session/<session>/base/00007.ts")
+        // With no host known, the id still goes (an empty host is ignored, the position is kept).
+        #expect(!PlexProbeLog.redacted("id \(session.uppercased())", secrets: [Self.token, "", session]).contains(session.uppercased()))
+    }
 }
 #endif

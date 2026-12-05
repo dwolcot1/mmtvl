@@ -143,7 +143,7 @@ struct PlexProbeView: View {
                     Text("Server: \(decision)")
                         .font(Theme.settingsDetailFont)
                         .foregroundStyle(Theme.secondaryText)
-                        .lineLimit(2)
+                        .lineLimit(4)
                 }
                 if case .failed(let text) = model.playback {
                     Text(text)
@@ -257,6 +257,8 @@ struct PlexProbeView: View {
             return ("Seek Test", "\(PlexProbeModel.seekTestFractions.count) seeks")
         case .speakerWalk:
             return ("Speaker Walk", PlexProbeSpeakerWalk.isAvailable ? "" : "Not in this build")
+        case .transcode(let request):
+            return (request.title, "HLS")
         }
     }
 

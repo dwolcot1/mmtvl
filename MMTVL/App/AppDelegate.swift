@@ -214,7 +214,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             makePlayer: { PlexProbePlayer() },
             // Step 2.3: the display mode toggle and `results.jsonl` (this build's own settings folder).
             displayModes: PlexProbeDisplayModes.Live(),
-            saveRecord: { try PlexProbeResults.Store.live.append($0) }))
+            saveRecord: { try PlexProbeResults.Store.live.append($0) },
+            // Step 2.4: a transcode session's stop when MMTVL quits (waited for, at most 2 s).
+            sendStopNow: { _ = PlexProbeNetwork.sendBlocking($0) }))
         #endif
         launcher.onReturnToLauncher = { [weak windowController] in windowController?.show(reason: "appQuit") }
         launcher.onOpened = { [weak self] in self?.kioskGuard.opened(bundleIDs: $0) }
@@ -550,7 +552,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         #if MMTVL_DEV || DEBUG
         // M17 step 2.3: the probe's record is saved and the display mode put back (macOS also reverts it, `.forAppOnly`).
-        router?.plexProbe?.close()
+        // Step 2.4: a transcode session is stopped, waiting for the request (at most 2 s).
+        router?.plexProbe?.close(blocking: true)
         #endif
         iptvRefreshTask?.cancel()
         teamsRefreshTask?.cancel()

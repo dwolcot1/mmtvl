@@ -23,6 +23,24 @@ nonisolated enum PlexProbeNetwork {
     }
 
     static let live = make()
+
+    /// Step 2.4: MMTVL quitting stops a transcode session before it exits: one request, waited for at most `timeout`
+    /// (the completion runs on URLSession's queue, never main). Redirects refused, like every probe request. Returns
+    /// false, sending nothing, for a URL that isn't https (security low: the token never travels unencrypted).
+    @discardableResult
+    static func sendBlocking(_ request: URLRequest, timeout: TimeInterval = 2) -> Bool {
+        guard request.url?.scheme?.lowercased() == "https" else {
+            PlexProbeLog.logger.error("Probe: a stop request that isn't https; not sent")
+            return false
+        }
+        let session = URLSession(configuration: .ephemeral, delegate: RefusesRedirects(), delegateQueue: nil)
+        let done = DispatchSemaphore(value: 0)
+        let task = session.dataTask(with: request) { _, _, _ in done.signal() }
+        task.resume()
+        if done.wait(timeout: .now() + timeout) == .timedOut { task.cancel() }
+        session.finishTasksAndInvalidate()
+        return true
+    }
 }
 
 /// What the probe screen does with a command.
@@ -78,6 +96,8 @@ final class PlexProbeModel {
         /// `options[index]`.
         case option(Int)
         case audioTrack, subtitleTrack, displayMode, seekTest, speakerWalk
+        /// Step 2.4: a canned transcode request on the file playing.
+        case transcode(PlexProbeTranscode.Request)
     }
 
     enum SeekTest: Equatable {
@@ -107,6 +127,18 @@ final class PlexProbeModel {
         /// A seek of the seek test that hasn't restarted by then counts as timed out.
         var seekTimeout: Duration = .seconds(15)
         var statsInterval: Duration = .seconds(1)
+        /// Step 2.4: sends a transcode session's stop and waits (MMTVL quitting; the app gives
+        /// `PlexProbeNetwork.sendBlocking`). Other exits send it through `network` without waiting.
+        var sendStopNow: (URLRequest) -> Void = { _ in }
+        var sleep: (Duration) async -> Void = { try? await Task.sleep(for: $0) }
+        var makeSessionID: () -> String = { PlexProbeTranscode.makeSessionID() }
+    }
+
+    /// Step 2.4: a transcode session the server may be running, until its stop is sent.
+    struct TranscodeSession {
+        var id: String
+        var server: URL
+        var token: String
     }
 
     static let startPercentForPlayPause = 40
@@ -170,6 +202,12 @@ final class PlexProbeModel {
     @ObservationIgnored private var pendingSeek: (token: Int, continuation: CheckedContinuation<Int?, Never>)?
     @ObservationIgnored private var seekToken = 0
     @ObservationIgnored private var messageTask: Task<Void, Never>?
+    /// Step 2.4: the session of the transcode check playing (or starting); its stop is sent on every exit.
+    @ObservationIgnored private(set) var transcodeSession: TranscodeSession?
+    /// Set while `close(blocking: true)` runs (MMTVL quitting): the stop is sent and waited for.
+    @ObservationIgnored private var stopsBlocking = false
+    /// QA Q1: the session whose `start.m3u8` is in flight (asked, not answered).
+    @ObservationIgnored private(set) var startInFlight: TranscodeSession?
 
     init(environment: Environment) {
         self.environment = environment
@@ -190,6 +228,7 @@ final class PlexProbeModel {
 
     var menuItems: [MenuItem] {
         options.indices.map(MenuItem.option) + [.audioTrack, .subtitleTrack, .displayMode, .seekTest, .speakerWalk]
+            + PlexProbeTranscode.Request.allCases.map(MenuItem.transcode)
     }
 
     var verdictItems: [VerdictItem] {
@@ -213,8 +252,15 @@ final class PlexProbeModel {
     }
 
     /// Home, Back from the list, MMTVL quitting: stops playback and any scan, saves the playback's record (no
-    /// verdict), and puts the display mode back. The report is kept for the next open.
-    func close() {
+    /// verdict), stops a transcode session (step 2.4; `blocking`: MMTVL quitting, waits for the stop), and puts the
+    /// display mode back. The report is kept for the next open.
+    func close(blocking: Bool = false) {
+        stopsBlocking = blocking
+        defer { stopsBlocking = false }
+        // QA Q1: quitting while `start.m3u8` is in flight: the first stop may reach the server before the start does,
+        // and the cancelled task's own stop would go out unwaited in an exiting process. So the stop is sent (and
+        // waited for) once more after the first; each is bounded (`PlexProbeNetwork.sendBlocking`, 2 s).
+        let quitDuringStart = blocking ? startInFlight : nil
         if playback != .none {
             finish("home")
         }
@@ -222,6 +268,7 @@ final class PlexProbeModel {
             saveRecord(verdict: nil)
         }
         endPlayback()
+        if let quitDuringStart { sendStop(quitDuringStart, again: true) }
         environment.displayModes.restore()
         displayCurrent = nil
         displayChoices = []
@@ -420,7 +467,19 @@ final class PlexProbeModel {
 
     private func play(startPercent: Int?) {
         guard files.indices.contains(fileIndex), let server else { return }
-        let entry = files[fileIndex]
+        begin(files[fileIndex], server: server, mode: "direct", startPercent: startPercent)
+    }
+
+    /// Step 2.4: a canned transcode request on the file playing; its direct playback ends (saved without a verdict).
+    private func playTranscode(_ request: PlexProbeTranscode.Request) {
+        guard let entry = playingEntry, let server else { return }
+        finish("transcode check")
+        begin(entry, server: server, mode: request.rawValue, startPercent: nil)
+    }
+
+    /// `mode`: "direct", or a `PlexProbeTranscode.Request`'s raw value.
+    private func begin(_ entry: PlexProbeCatalog.Entry, server: (url: URL, token: String), mode: String,
+                       startPercent: Int?) {
         if record != nil { saveRecord(verdict: nil) }
         endPlayback()
         playGeneration += 1
@@ -434,14 +493,19 @@ final class PlexProbeModel {
         record = PlexProbeResults.Record(
             date: playStartedAt ?? Date(), ratingKey: entry.ratingKey, mediaIndex: entry.mediaIndex,
             title: entry.item.displayTitle, classes: classes(of: entry), file: PlexProbeResults.FileFacts(entry.media),
-            mode: "direct", startPercent: startPercent, options: optionsInForce)
+            mode: mode, startPercent: startPercent, options: optionsInForce)
         PlexProbeLog.logger.notice("""
             Probe: playing \(entry.ratingKey, privacy: .public) version \(entry.mediaIndex) \
-            (\(entry.media.videoCodec ?? "?", privacy: .public)/\(entry.media.audioCodec ?? "?", privacy: .public))\
-            \(startPercent.map { " from \($0) %" } ?? "", privacy: .public)
+            (\(entry.media.videoCodec ?? "?", privacy: .public)/\(entry.media.audioCodec ?? "?", privacy: .public)), \
+            \(mode, privacy: .public)\(startPercent.map { " from \($0) %" } ?? "", privacy: .public)
             """)
+        let transcode = PlexProbeTranscode.Request(rawValue: mode)
         playTask = Task { [weak self] in
-            await self?.start(entry, server: server, startPercent: startPercent, generation: generation)
+            if let transcode {
+                await self?.startTranscode(entry, transcode, server: server, generation: generation)
+            } else {
+                await self?.start(entry, server: server, startPercent: startPercent, generation: generation)
+            }
         }
     }
 
@@ -526,6 +590,7 @@ final class PlexProbeModel {
             record?.ended = "failed"
             record?.error = text
             stopTimers()
+            stopTranscodeSession()
             overlay = .none
             playback = .failed(text)
         case .seeked:
@@ -565,12 +630,13 @@ final class PlexProbeModel {
         }
     }
 
-    /// Stops the player and the timers; the record stays (the verdict sheet may follow).
+    /// Stops the player, the timers and a transcode session; the record stays (the verdict sheet may follow).
     private func endPlayback() {
         playGeneration += 1
         playTask?.cancel()
         playTask = nil
         stopTimers()
+        stopTranscodeSession()
         if playback != .none { player?.stop() }
         playback = .none
         playingEntry = nil
@@ -677,7 +743,7 @@ final class PlexProbeModel {
         case .displayMode:
             guard !displayChoices.isEmpty else { return }
             displayPick = (displayPick + delta + displayChoices.count) % displayChoices.count
-        case .seekTest, .speakerWalk: break
+        case .seekTest, .speakerWalk, .transcode: break
         }
     }
 
@@ -688,6 +754,7 @@ final class PlexProbeModel {
         case .subtitleTrack: stepTrack(.subtitle, forward: true)
         case .displayMode: switchDisplayMode()
         case .seekTest: startSeekTest()
+        case .transcode(let request): playTranscode(request)
         case .speakerWalk:
             // Step 2.3: the walk needs mpv's lavfi input, which this build doesn't have (`PlexProbeSpeakerWalk`).
             PlexProbeLog.logger.notice("Probe: speaker walk skipped (no lavfi input in this mpv build)")
@@ -727,6 +794,171 @@ final class PlexProbeModel {
             noteChange("display", "\(mode.sizeText) \(mode.rateText)")
         } else {
             show(message: "macOS didn't switch the display mode.")
+        }
+    }
+
+    // MARK: Transcode check (step 2.4)
+
+    /// The decision (shown per stream), `start.m3u8`, then the session's media playlist, each playlist checked
+    /// against the server's origin (`PlexProbeTranscode`) before mpv gets anything.
+    private func startTranscode(_ entry: PlexProbeCatalog.Entry, _ request: PlexProbeTranscode.Request,
+                                server: (url: URL, token: String), generation: Int) async {
+        let session = TranscodeSession(id: environment.makeSessionID(), server: server.url, token: server.token)
+        guard let decisionRequest = PlexProbeTranscode.decisionRequest(
+                server: server.url, token: server.token, environment.client, request, ratingKey: entry.ratingKey,
+                mediaIndex: entry.mediaIndex, container: entry.media.container, session: session.id),
+              let startRequest = PlexProbeTranscode.startRequest(
+                server: server.url, token: server.token, environment.client, request, ratingKey: entry.ratingKey,
+                mediaIndex: entry.mediaIndex, container: entry.media.container, session: session.id)
+        else {
+            fail("This file can't be asked for a transcode.", generation: generation)
+            return
+        }
+        // 1. The decision (no session yet).
+        do {
+            let (data, code) = try await environment.network.send(decisionRequest)
+            guard generation == playGeneration else { return }
+            guard code != 401 else {
+                fail("Plex refused the sign-in. Sign in again in Settings → Plex.", generation: generation)
+                return
+            }
+            let decision = try? PlexProbeAPI.decodeDecision(data)
+            if let decision {
+                decisionText = PlexProbeTranscode.summary(decision)
+                record?.decision = PlexProbeResults.DecisionFacts(decision)
+                let streams = decision.streamDecisions.map { "\($0.streamType ?? 0):\($0.codec ?? "?"):\($0.decision ?? "?")" }
+                PlexProbeLog.logger.notice("""
+                    Probe: \(request.rawValue, privacy: .public) decision \(decision.generalDecisionCode ?? -1) direct \
+                    play \(decision.directPlayDecisionCode ?? -1) transcode \(decision.transcodeDecisionCode ?? -1) \
+                    parts \(decision.partDecisions.joined(separator: ","), privacy: .public) \
+                    streams \(streams.joined(separator: ","), privacy: .public)
+                    """)
+            }
+            guard (200..<300).contains(code) else {
+                PlexProbeLog.logger.error("Probe: \(request.rawValue, privacy: .public) decision answered \(code)")
+                fail("The server answered \(code) to the decision.", generation: generation)
+                return
+            }
+        } catch {
+            guard generation == playGeneration else { return }
+            PlexProbeLog.logger.error("Probe: the transcode decision failed: \((error as NSError).domain, privacy: .public) \((error as NSError).code)")
+            fail("The decision request failed.", generation: generation)
+            return
+        }
+        // 2. start.m3u8: from here the server may run a session, so its stop goes out on every exit.
+        transcodeSession = session
+        startInFlight = session
+        let master: (data: Data, code: Int)
+        do {
+            master = try await environment.network.send(startRequest)
+            if startInFlight?.id == session.id { startInFlight = nil }
+        } catch {
+            if startInFlight?.id == session.id { startInFlight = nil }
+            // Cancelled or failed, it may still have started the session.
+            if generation != playGeneration { sendStop(session) } else { stopTranscodeSession() }
+            guard generation == playGeneration else { return }
+            PlexProbeLog.logger.error("Probe: start.m3u8 failed: \((error as NSError).domain, privacy: .public) \((error as NSError).code)")
+            fail("The transcode didn't start (no answer).", generation: generation)
+            return
+        }
+        guard generation == playGeneration else {
+            // Left while it started: the stop sent at the exit may have gone first.
+            sendStop(session)
+            return
+        }
+        guard (200..<300).contains(master.code) else {
+            stopTranscodeSession()
+            PlexProbeLog.logger.error("Probe: start.m3u8 answered \(master.code)")
+            fail("The server answered \(master.code) to start.m3u8.", generation: generation)
+            return
+        }
+        guard let startURL = startRequest.url else { return }
+        let mediaURL: URL
+        do {
+            mediaURL = try PlexProbeTranscode.mediaPlaylistURL(master: String(decoding: master.data, as: UTF8.self),
+                                                               base: startURL, server: server.url)
+        } catch {
+            refusePlaylist(error, generation: generation)
+            return
+        }
+        guard mediaURL != startURL else {
+            // Loading start.m3u8 again would start a second session.
+            stopTranscodeSession()
+            fail("start.m3u8 answered a media playlist; not loaded.", generation: generation)
+            return
+        }
+        // 3. The media playlist: it may need a moment.
+        var lastCode = 0
+        for attempt in 1...PlexProbeTranscode.playlistAttempts {
+            do {
+                let (data, code) = try await environment.network.send(
+                    PlexProbeTranscode.playlistRequest(mediaURL, token: server.token, environment.client))
+                guard generation == playGeneration else { return }
+                lastCode = code
+                if (200..<300).contains(code) {
+                    do {
+                        _ = try PlexProbeTranscode.checkedURIs(in: String(decoding: data, as: UTF8.self), base: mediaURL,
+                                                               server: server.url)
+                        // 4. mpv loads the checked playlist; FFmpeg fetches the segments it names.
+                        let player = player ?? makePlayer()
+                        guard player.playStream(url: mediaURL, token: server.token, session: session.id) else {
+                            stopTranscodeSession()
+                            fail("mpv couldn't load the transcode (see the log).", generation: generation)
+                            return
+                        }
+                        return
+                    } catch PlexProbeTranscode.PlaylistError.otherOrigin {
+                        refusePlaylist(PlexProbeTranscode.PlaylistError.otherOrigin, generation: generation)
+                        return
+                    } catch {
+                        // Not a playlist yet: ask again.
+                    }
+                }
+            } catch {
+                guard generation == playGeneration else { return }
+            }
+            if attempt < PlexProbeTranscode.playlistAttempts { await environment.sleep(PlexProbeTranscode.playlistRetryDelay) }
+            guard generation == playGeneration else { return }
+        }
+        stopTranscodeSession()
+        PlexProbeLog.logger.error("Probe: the transcode playlist didn't come (last answer \(lastCode))")
+        fail("The transcode's playlist didn't come (the server answered \(lastCode)).", generation: generation)
+    }
+
+    private func refusePlaylist(_ error: Error, generation: Int) {
+        stopTranscodeSession()
+        if error as? PlexProbeTranscode.PlaylistError == .otherOrigin {
+            PlexProbeLog.logger.error("Probe: the transcode playlist names another origin; refused")
+            fail("The server's playlist names another address; not played.", generation: generation)
+        } else {
+            PlexProbeLog.logger.error("Probe: the transcode answer isn't a usable playlist")
+            fail("The server's answer isn't a usable playlist.", generation: generation)
+        }
+    }
+
+    /// Sends the stop of the session in use, once (every exit: the end, Back, Home, a new file, a failure, quitting).
+    private func stopTranscodeSession() {
+        guard let session = transcodeSession else { return }
+        transcodeSession = nil
+        sendStop(session)
+    }
+
+    private func sendStop(_ session: TranscodeSession, again: Bool = false) {
+        guard let request = PlexProbeTranscode.stopRequest(server: session.server, token: session.token,
+                                                           environment.client, session: session.id) else { return }
+        PlexProbeLog.logger.notice("Probe: stopping the transcode session\(self.stopsBlocking ? " (quitting)" : "", privacy: .public)\(again ? " again: its start was still in flight" : "", privacy: .public)")
+        if stopsBlocking {
+            environment.sendStopNow(request)
+            return
+        }
+        let network = environment.network
+        Task {
+            do {
+                let (_, code) = try await network.send(request)
+                PlexProbeLog.logger.notice("Probe: the transcode stop answered \(code)")
+            } catch {
+                PlexProbeLog.logger.error("Probe: the transcode stop failed: \((error as NSError).domain, privacy: .public) \((error as NSError).code)")
+            }
         }
     }
 
@@ -789,7 +1021,10 @@ final class PlexProbeModel {
             pendingSeek = (token, continuation)
             Task { [weak self] in
                 try? await Task.sleep(for: timeout)
-                self?.resolveSeek(token: token, milliseconds: nil)
+                guard let self, pendingSeek?.token == token else { return }
+                // QA Q3: timed out. Its restart, if it still comes, isn't this or the next seek's time.
+                player.forgetSeek()
+                resolveSeek(token: token, milliseconds: nil)
             }
             player.seek(toFraction: fraction)
         }

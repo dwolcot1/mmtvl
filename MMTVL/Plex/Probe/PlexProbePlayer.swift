@@ -13,6 +13,24 @@ nonisolated enum PlexProbePlayerEvent: Equatable, Sendable {
     case seeked(milliseconds: Int)
 }
 
+/// Step 2.3 (QA Q3): when the last seek command went out, so the `playbackRestart` that follows is reported as that
+/// seek's time. A seek the model gave up on (timed out) is forgotten, so a later unrelated restart isn't reported as a
+/// seek. Pure, so tests can drive it with their own instants.
+nonisolated struct PlexProbeSeekClock: Sendable {
+    private(set) var startedAt: ContinuousClock.Instant?
+
+    mutating func start(at instant: ContinuousClock.Instant = .now) { startedAt = instant }
+    mutating func forget() { startedAt = nil }
+
+    /// A restart: the milliseconds since the seek in flight (then none is), or nil when no seek is waiting.
+    mutating func restarted(at instant: ContinuousClock.Instant = .now) -> Int? {
+        guard let start = startedAt else { return nil }
+        startedAt = nil
+        let elapsed = start.duration(to: instant)
+        return Int(elapsed.components.seconds * 1000 + elapsed.components.attoseconds / 1_000_000_000_000_000)
+    }
+}
+
 /// Step 2.3: which track Channel Up/Down and the menu step through.
 nonisolated enum PlexProbeTrackKind: Sendable { case audio, subtitle }
 
@@ -71,6 +89,10 @@ protocol PlexProbePlaying: AnyObject {
     /// Loads a part URL (the server's own origin) with the token as this file's header (L15). `startPercent`:
     /// nil = from the start. Returns false when nothing was loaded (no core, or a token mpv can't be given).
     func play(url: URL, token: String, startPercent: Int?) -> Bool
+    /// Step 2.4: a transcode session's media playlist (HLS, checked by `PlexProbeTranscode` first), loaded with
+    /// `PlexProbeTranscode.loadCommand`. `session`: the transcode session's id, redacted from mpv's lines like the
+    /// token. Returns false when nothing was loaded.
+    func playStream(url: URL, token: String, session: String) -> Bool
     func stop()
     /// After `stop()`, when the probe closes (QA minor): drops the token and host kept for redaction. mpv lines that
     /// arrive afterwards are dropped, never logged, until the next `play`.
@@ -83,6 +105,8 @@ protocol PlexProbePlaying: AnyObject {
     func seek(by seconds: Double)
     /// To a fraction (0…1) of the file; `.seeked` follows when mpv restarts.
     func seek(toFraction fraction: Double)
+    /// QA Q3: the model gave up on the seek in flight (timed out): a restart that comes later isn't reported.
+    func forgetSeek()
     /// Sets mpv options at run time (L20's toggles; mpv keeps them for later files).
     func apply(_ assignments: [(name: String, value: String)])
     /// L20's renderer toggle: a new render context, then the file again from where it was. nil = the library's.
@@ -113,8 +137,8 @@ final class PlexProbePlayer: PlexProbePlaying {
     private var isLoading = false
     private var lastError: String?
     private var appliedDisplayRate: Double?
-    /// Step 2.3: when the last seek command was sent (nil: none waiting for its restart).
-    private var seekStartedAt: ContinuousClock.Instant?
+    /// Step 2.3: when the last seek command was sent (none: no seek waiting for its restart).
+    private var seekClock = PlexProbeSeekClock()
     /// Step 2.3: the file in use again, from a position (a renderer change replaces the render context, which turns
     /// mpv's video off until the next load). Holds the token; nil after `stop()` and `forgetSecrets()`.
     private var reloadCommand: ((Double?) -> [String]?)?
@@ -163,6 +187,20 @@ final class PlexProbePlayer: PlexProbePlaying {
         return true
     }
 
+    func playStream(url: URL, token: String, session: String) -> Bool {
+        prepare()
+        guard mpv != nil else { return false }
+        guard let command = PlexProbeTranscode.loadCommand(url: url, token: token) else {
+            PlexProbeLog.logger.error("Probe: the transcode playlist can't be given to mpv; nothing loaded")
+            return false
+        }
+        // `[token, host, session]` (`PlexProbeLog.redacted`'s order): the session id can stand in a segment's path.
+        load(command, secrets: [token, url.host() ?? "", session]) { seconds in
+            PlexProbeTranscode.loadCommand(url: url, token: token, startSeconds: seconds)
+        }
+        return true
+    }
+
     /// Starts a load: the secrets for the redaction, the timers, the sleep assertion, unpaused.
     private func load(_ command: [String], secrets: [String], reload: @escaping (Double?) -> [String]?) {
         guard let mpv else { return }
@@ -175,7 +213,7 @@ final class PlexProbePlayer: PlexProbePlaying {
         lastError = nil
         loadStartedAt = .now
         isLoading = true
-        seekStartedAt = nil
+        seekClock.forget()
         reloadCommand = reload
         renderTotals = PlexProbeResults.RenderTotals()
         _ = videoView?.videoLayer.takeRenderTimings(restart: true)
@@ -188,7 +226,7 @@ final class PlexProbePlayer: PlexProbePlaying {
     func stop() {
         isLoading = false
         loadStartedAt = nil
-        seekStartedAt = nil
+        seekClock.forget()
         reloadCommand = nil
         mpv?.command(["stop"])
         sleep.hold(false)
@@ -211,15 +249,17 @@ final class PlexProbePlayer: PlexProbePlaying {
 
     func seek(by seconds: Double) {
         guard let mpv else { return }
-        seekStartedAt = .now
+        seekClock.start()
         mpv.command(["seek", String(format: "%.3f", seconds), "relative"])
     }
 
     func seek(toFraction fraction: Double) {
         guard let mpv else { return }
-        seekStartedAt = .now
+        seekClock.start()
         mpv.command(["seek", String(format: "%.3f", min(max(fraction, 0), 1) * 100), "absolute-percent"])
     }
+
+    func forgetSeek() { seekClock.forget() }
 
     func apply(_ assignments: [(name: String, value: String)]) {
         guard let mpv else { return }
@@ -259,7 +299,7 @@ final class PlexProbePlayer: PlexProbePlaying {
         PlexProbeLog.logger.notice("Probe: new render context (\(self.videoView?.videoLayer.renderer ?? "default", privacy: .public)); loading the file again where it was")
         loadStartedAt = .now
         isLoading = true
-        seekStartedAt = nil
+        seekClock.forget()
         sleep.hold(true)
         mpv.command(command)
     }
@@ -280,9 +320,7 @@ final class PlexProbePlayer: PlexProbePlaying {
                 let milliseconds = Self.milliseconds(since: start)
                 PlexProbeLog.logger.notice("Probe: playing after \(milliseconds) ms")
                 onEvent?(.playing(milliseconds: milliseconds))
-            } else if let start = seekStartedAt {
-                seekStartedAt = nil
-                let milliseconds = Self.milliseconds(since: start)
+            } else if let milliseconds = seekClock.restarted() {
                 PlexProbeLog.logger.info("Probe: seek took \(milliseconds) ms")
                 onEvent?(.seeked(milliseconds: milliseconds))
             }

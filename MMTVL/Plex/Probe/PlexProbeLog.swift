@@ -12,7 +12,7 @@ nonisolated enum PlexProbeLog {
     /// Replaces, in order:
     /// 1. an `X-Plex-Token` header or query field and its value, whatever the token (a header echo, a URL query);
     /// 2. every secret (the token, the server's host) in its plain and percent-encoded forms (either case of hex);
-    ///    secrets shorter than 4 characters are ignored, so a stray empty or tiny value can't blank the line;
+    ///    a transcode session's id too (step 2.4); secrets shorter than 4 characters are ignored, so a stray empty or tiny value can't blank the line;
     /// 3. URLs (`MPVLogText.redacted`);
     /// 4. any `*.plex.direct` name left (with whatever path follows it).
     static func redacted(_ text: String, secrets: [String]) -> String {
@@ -29,9 +29,14 @@ nonisolated enum PlexProbeLog {
         return result
     }
 
-    /// The token is secrets' first element by convention (`PlexProbePlayer` passes `[token, host]`).
+    /// By position, the convention `PlexProbePlayer` keeps: `[token, host]`, and for a transcode load (step 2.4)
+    /// `[token, host, session id]`.
     private static func placeholder(for secret: String, in secrets: [String]) -> String {
-        secret == secrets.first ? "<token>" : "<server>"
+        switch secrets.firstIndex(of: secret) {
+        case 0: "<token>"
+        case 1: "<server>"
+        default: "<session>"
+        }
     }
 
     /// The secret as written, and percent-encoded the strict way (everything but letters and digits) and the URL

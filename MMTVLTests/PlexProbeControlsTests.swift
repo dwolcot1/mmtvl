@@ -216,6 +216,25 @@ struct PlexProbeControlsTests {
         #expect(setup.model.record?.seekTest?.count == 20)
         #expect(setup.model.record?.seekTest?.allSatisfy { $0.milliseconds == nil } == true)
         #expect(PlexProbeModel.seekSummary(setup.model.record?.seekTest ?? []) == "Seek test: 20 seeks · 20 timed out")
+        // QA Q3: each timed-out seek is forgotten by the player, so its late restart isn't reported as a seek.
+        #expect(setup.player.forgottenSeeks == 20)
+    }
+
+    /// QA Q3: the player's seek clock. A restart after a forgotten (timed-out) seek reports nothing; the next seek is
+    /// timed from its own command, not the forgotten one's.
+    @Test func aTimedOutSeekIsNotTheNextSeeksTime() {
+        let t0 = ContinuousClock.now
+        var clock = PlexProbeSeekClock()
+        clock.start(at: t0)
+        clock.forget()
+        #expect(clock.restarted(at: t0 + .milliseconds(15_000)) == nil, "an unrelated restart isn't a seek")
+        clock.start(at: t0 + .milliseconds(20_000))
+        #expect(clock.restarted(at: t0 + .milliseconds(20_250)) == 250)
+        #expect(clock.restarted(at: t0 + .milliseconds(21_000)) == nil, "one restart per seek")
+        // Without the forget (the old behaviour), the first restart would have been reported as a 15 s seek.
+        var unforgotten = PlexProbeSeekClock()
+        unforgotten.start(at: t0)
+        #expect(unforgotten.restarted(at: t0 + .milliseconds(15_000)) == 15_000)
     }
 
     @Test func backStopsTheSeekTest() async {

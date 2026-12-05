@@ -157,9 +157,23 @@ nonisolated enum PlexProbeAPI {
     private struct DecisionContainer: Decodable {
         var decision: PlexProbeModels.Decision
         init(from decoder: Decoder) throws {
+            struct StreamDecision: Decodable {
+                var value: PlexProbeModels.StreamDecision
+                init(from decoder: Decoder) throws {
+                    let f = try PlexProbeFields(decoder)
+                    value = PlexProbeModels.StreamDecision(streamType: f.int("streamType"),
+                                                           codec: f.string("codec")?.lowercased(),
+                                                           decision: f.string("decision")?.lowercased())
+                }
+            }
             struct PartDecision: Decodable {
                 var decision: String?
-                init(from decoder: Decoder) throws { decision = try PlexProbeFields(decoder).string("decision") }
+                var streams: [StreamDecision]
+                init(from decoder: Decoder) throws {
+                    let f = try PlexProbeFields(decoder)
+                    decision = f.string("decision")
+                    streams = f.array("Stream")
+                }
             }
             struct MediaDecision: Decodable {
                 var parts: [PartDecision]
@@ -178,7 +192,9 @@ nonisolated enum PlexProbeAPI {
                 directPlayDecisionText: f.string("directPlayDecisionText"),
                 transcodeDecisionCode: f.int("transcodeDecisionCode"),
                 transcodeDecisionText: f.string("transcodeDecisionText"),
-                partDecisions: items.flatMap { $0.media.flatMap { $0.parts.map { $0.decision ?? "" } } }
+                partDecisions: items.flatMap { $0.media.flatMap { $0.parts.map { $0.decision ?? "" } } },
+                streamDecisions: items.flatMap { $0.media.flatMap { $0.parts.flatMap { $0.streams.map(\.value) } } }
+                    .filter { $0.decision != nil }
             )
         }
     }

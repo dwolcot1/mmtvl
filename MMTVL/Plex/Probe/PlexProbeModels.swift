@@ -281,6 +281,15 @@ nonisolated enum PlexProbeModels {
         var transcodeDecisionText: String?
         /// Each Part's `decision` ("directplay", "copy", "transcode"), in order.
         var partDecisions: [String]
+        /// Step 2.4: each Part's Streams with a `decision` ("copy", "transcode", "burn"), in order.
+        var streamDecisions: [StreamDecision] = []
+    }
+
+    /// Step 2.4: one stream of the decision's answer: its type, the codec it will have, and what the server does.
+    struct StreamDecision: Equatable, Sendable {
+        var streamType: Int?
+        var codec: String?
+        var decision: String?
     }
 }
 
