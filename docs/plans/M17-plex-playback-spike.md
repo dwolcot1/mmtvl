@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress** · 5 / 22 steps done · Updated 2026-12-05
+**Overall: 🔵 In progress** · 7 / 22 steps done · Updated 2026-12-05
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -11,8 +11,8 @@
 | 0.3 | Dev icon | designer | ✅ Done | ✅ PASS | this commit; suite 2223 tests passed |
 | 0.4 | `-syncToDev`: production copies its setup to Dev | implementer, security | 🟡 Done, pending approval | ✅ PASS (round 2) | this commit; suite 2251 tests passed; security: 1 High fixed, re-review closed it; Pending approvals 8–9 |
 | 0.5 | Scripts: `release.sh --dev`, `deploy-mm.sh --dev` / `--switch` | implementer, security | 🟡 Done, pending approval | ✅ PASS (round 2) | this commit; security: 1 Medium fixed; Pending approvals 3–6 |
-| 0.6 | Security review of phase 0, PR, merge | security-reviewer, release | 🔵 In progress | – | review done (1 High, in 0.4, fixed; no Medium); PR next |
-| 0.7 | Docs for phase 0 | doc | ⬜ Not started | – | |
+| 0.6 | Security review of phase 0, PR, merge | security-reviewer, release | ✅ Done | ✅ PASS | PR #23, squash `bdeb85d` on `master` (read back MERGED; suite on master: 2251 tests passed); 1 High (in 0.4) fixed, no Medium open |
+| 0.7 | Docs for phase 0 | doc | ✅ Done | – | this commit |
 | 0.8 | Production release 1.4.1 (carries the sync) | human, release | ⬜ Not started | – | |
 | 0.9 | Dev build D1 on the mini: install, grants, sync, switch back | human, release | ⬜ Not started | – | |
 | 1.1 | Build our own libmpv (time-boxed, with a ladder) | implementer, security | 🔵 In progress | ✅ PASS | **rung A** built, staged in `~/Developer/mpvkit-build/MPVKit-local/`; security: 1 Medium (recipe), fix round running; Pending approvals 7 |
@@ -38,9 +38,10 @@ QA column: ✅ PASS · ❌ FAIL (round n) · – not run.
 
 This table is the source of truth for progress; the step checkboxes below mirror it.
 
-> **Next session starts here:** step 0.6, "Security review of phase 0, PR, merge" (the review is done; gitleaks, PR and merge remain), on the branch
-> `m17-dev-variant`. Read: `CLAUDE.md`, this
-> file's *Design → Phase 0* and step 0.6. Verify with:
+> **Next session starts here:** step 1.2, "Probe branch uses the local package", on the branch
+> `m17-probe` (worktree `.claude/worktrees/m17-probe`, cut from `master` after PR #23). Steps 0.8 and 0.9 wait for the user.
+> Earlier: Read: `CLAUDE.md`, this
+> file's *Design* and step 1.2. Verify with:
 > `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test`.
 > Every question under *Decisions needed from the user* is answered (2026-12-05). In flight: none. Step 1.1's
 > package is staged outside the repo (`~/Developer/mpvkit-build/MPVKit-local/`) until `m17-probe` exists.
@@ -671,7 +672,7 @@ Every step builds and passes the full suite:
        (shown by `grep -n`).
     4. Nothing was run against the mini.
 
-- [ ] **0.6 Security review of phase 0, PR, merge** `[security]` (security-reviewer, then `release`)
+- [x] **0.6 Security review of phase 0, PR, merge** `[security]` (security-reviewer, then `release`)
   - Scope: the sync (who can trigger it, what a planted "MMTVL Dev.app" gets, the access list, the
     result file and logs), the variant paths (production's data unreachable from Dev by accident),
     the scripts (quoting, the remote script, stopping the right process), Dev's Info.plist (no feed).
@@ -680,7 +681,7 @@ Every step builds and passes the full suite:
     range, squash-merge. No CI: "green" is QA PASS.
   - Done when: `gh pr view` shows it merged, and `master` builds and passes the suite.
 
-- [ ] **0.7 Docs for phase 0** `[doc]`: files: `CLAUDE.md`, `README.md`,
+- [x] **0.7 Docs for phase 0** `[doc]`: files: `CLAUDE.md`, `README.md`,
   `docs/plans/MASTER_PLAN.md` (D65 "as built")
   - `CLAUDE.md`: a "MMTVL Dev (M17, D65)" bullet under *Project setup notes* (the configuration,
     `AppVariant`, what differs, one at a time, the sync and what it changes, the result file, the
@@ -1086,6 +1087,10 @@ Run questions (2026-12-05):
   changed the keychain search list for about a second (restored, checked) and may have left a
   Keychain dialog on screen (Deny). **Unverified until step 0.9:** the strict requirement against a
   Developer ID-signed Dev, a first sync into an empty Dev Keychain on the mini, `open -W -g -n`.
+- **2026-12-05, step 0.6:** the commit scan before the push flagged one made-up fixture (`iptv.example`
+  with a made-up password, `scripts/test_variant.sh` in the branch's step 0.5 commit); reworded so the
+  allow-list judges it, and that one finding accepted for the branch push (the squash keeps it out of
+  `master`). `gh pr merge --delete-branch` didn't delete the local branch; done by hand.
 
 ## Pending approvals
 

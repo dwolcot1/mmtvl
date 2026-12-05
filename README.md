@@ -68,6 +68,8 @@ xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test
 
 Set your own team in the project's signing settings, or sign ad hoc with `CODE_SIGN_IDENTITY=-` (then Accessibility has to be granted again after each build).
 
+`-configuration Staging` builds **MMTVL Dev** (bundle id `dev.mmtvl.launcher.dev`), a second copy with its own settings and Keychain items that installs beside MMTVL for trying work in progress; it never updates itself, and only one of the two runs at a time.
+
 The `roku/` folder holds a separate, sideloaded Roku app for Live TV; see [roku/README.md](roku/README.md).
 
 ## License
