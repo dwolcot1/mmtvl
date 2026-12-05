@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress** · 15 / 22 steps done · Updated 2026-12-05
+**Overall: 🔵 In progress** · 16 / 22 steps done · Updated 2026-12-05
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -24,7 +24,7 @@
 | 3.1 | Poster measurements | implementer | 🟡 Done, pending approval, no real run yet | ✅ PASS | `344c328` on `m17-probe` (review fixes in `62bc982`); suite 2402 tests, 1 known failure (Pending approvals 1); QA: 2 majors (untested live fetch; cache folder permissions) and 3 minors fixed; **no run against a real server yet**; Pending approvals 14 |
 | 3.2 | Grid benchmarks | implementer | 🟡 Done, pending approval, not seen on screen | ✅ PASS | `62bc982` on `m17-probe`; suite 2402 tests, 1 known failure (Pending approvals 1); QA: 1 minor fixed; grids A/B draw a shadow and a spring that C doesn't (for the findings report); **no grid seen on screen yet**; Pending approvals 14 |
 | 4.1 | Dry run on the dev Mac | qa-deep | ⬜ Not started | – | |
-| 4.2 | Security review of the probe branch | security-reviewer | ⬜ Not started | – | |
+| 4.2 | Security review of the probe branch | security-reviewer | 🟡 Done, lows open | ✅ PASS | over `master...62bc982`: **nothing High or Medium**; 8 lows (7 new, 1 carried), none fixed yet; Pending approvals 15 |
 | 4.3 | Dev build D2 and the TV session | human, release | ⬜ Not started | – | |
 | 4.4 | Fixes or fallback pass (Dev build D3, only if needed) | implementer, human | ⬜ Not started | – | |
 | 4.5 | Findings report | doc | ⬜ Not started | – | |
@@ -1168,6 +1168,7 @@ Run questions (2026-12-05):
 | 12 | 2026-12-05 | 2.2 | Open lows on the probe player (account-token fallback, no response size cap, cache sizes, split-line redaction) | Not done now: Dev-only spike code | Require the server token; cap responses | A small implementer + QA round | |
 | 13 | 2026-12-05 | 2.4 | mpv fetches the transcode's media playlist itself, and reloads it, without the app's origin check (the app checks the copy it fetched). Only the server could abuse it, and it already holds the token | Left as is for the probe (security review: acceptable) | A loopback relay for transcode loads that re-checks every reload | A larger implementer + QA round | |
 | 14 | 2026-12-05 | 3.1, 3.2 | How to read four loose points of the plan | Cold passes at 1×, 1.5× and 2.25× the grid's size (4, 8, 16 at a time), each followed by a warm pass; only grid-size posters kept on disk; "then pages" = 10 s of Channel Down at the repeat rate; blank cells sampled per frame over the visible rows, the same rule for all three grids | Fresh sizes a few pixels apart so cold times compare across concurrencies; keep every size (2.5–3 GB); a fixed page count; per-grid draw hooks | A small implementer + QA round | |
+| 15 | 2026-12-05 | 4.2 | Eight lows from the security review of the probe branch: a poster path may name any path on the server (L17's read-only rule rests on the server's own metadata); `posters.json` names aren't checked before they are read; the poster folder's parent may be a link; posters are decoded whatever their real format; the poster cache is never cleaned; a SIGTERM (`--switch prod`) during a transcode check leaves the session to time out; `release.sh --dev` doesn't run `verify-checksums.sh`; the account-token fallback now also covers poster requests | Left open while the on-screen run is in progress; the cheap ones (poster path pattern, name pattern, JPEG-only decode, checksums in `release.sh --dev`) are to be fixed before the Dev build of this branch | Fix all eight; or accept all for a Dev-only spike | One implementer + QA round | |
 
 ## Closing
 
