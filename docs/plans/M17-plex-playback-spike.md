@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress** · 8 / 22 steps done · Updated 2026-12-05
+**Overall: 🔵 In progress** · 9 / 22 steps done · Updated 2026-12-05
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -16,7 +16,7 @@
 | 0.8 | Production release 1.4.1 (carries the sync) | human, release | ⬜ Not started | – | |
 | 0.9 | Dev build D1 on the mini: install, grants, sync, switch back | human, release | ⬜ Not started | – | |
 | 1.1 | Build our own libmpv (time-boxed, with a ladder) | implementer, security | 🟡 Done, pending approval | ✅ PASS | **rung A**; `3040521` on `m17-probe` (recipe, pins, patches, checksums; `verify-checksums.sh` OK, 29 xcframeworks); security: 1 Medium (recipe) fixed, lows fixed; Pending approvals 7 |
-| 1.2 | Probe branch uses the local package | implementer | ⬜ Not started | – | |
+| 1.2 | Probe branch uses the local package | implementer | 🟡 Done, playback unverified | ✅ PASS | `7c0846d` on `m17-probe`; suite 2251 tests passed, Staging builds; **Live TV playback not checked: this Mac's screen was locked** (Deviations) |
 | 2.1 | Probe API, models and the test matrix | implementer | ⬜ Not started | – | |
 | 2.2 | Probe player and screen | implementer, security | ⬜ Not started | – | |
 | 2.3 | Probe controls, measurements and verdicts | implementer | ⬜ Not started | – | |
@@ -38,10 +38,10 @@ QA column: ✅ PASS · ❌ FAIL (round n) · – not run.
 
 This table is the source of truth for progress; the step checkboxes below mirror it.
 
-> **Next session starts here:** step 1.2, "Probe branch uses the local package", on the branch
+> **Next session starts here:** step 2.1, "Probe API, models and the test matrix" (and, with this Mac unlocked, step 1.2's Live TV check), on the branch
 > `m17-probe` (worktree `.claude/worktrees/m17-probe`, cut from `master` after PR #23). Steps 0.8 and 0.9 wait for the user.
 > Read: `CLAUDE.md`, this
-> file's *Design* and step 1.2. Verify with:
+> file's *Design* and step 2.1. Verify with:
 > `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test`.
 > Every question under *Decisions needed from the user* is answered (2026-12-05). In flight: none. Step 1.1's
 > package is staged outside the repo (`~/Developer/mpvkit-build/MPVKit-local/`) until `m17-probe` exists.
@@ -732,7 +732,7 @@ Every step builds and passes the full suite:
     and what it bundles (mpv, FFmpeg, libplacebo, libass versions); or rung C is recorded with the
     errors that stopped A and B.
 
-- [ ] **1.2 Probe branch uses the local package** `[implementer]`: files: `project.pbxproj`,
+- [x] **1.2 Probe branch uses the local package** `[implementer]`: files: `project.pbxproj`,
   `Package.resolved`, `IPTV/Player/MPVVideoView.swift`, `Settings/ThirdPartyLicenses.swift`,
   `Licenses/THIRD_PARTY_NOTICES.md`
   - Replace the remote MPVKit reference with the local package on this branch only. Pass
@@ -1100,6 +1100,21 @@ Run questions (2026-12-05):
   the libplacebo log. The 19 GitHub-hosted dependency zips matched GitHub's digests (2026-12-05).
   The plan's `.gitignore` lines are in on `m17-probe`; a scan of the ignored `Frameworks/` flags
   gnutls headers only (generic rule, not committed).
+- **2026-12-05, step 1.2:** done except the playback check. The app links the local package (the
+  LGPL product only; `Package.resolved` loses the mpvkit pin), `MPVVideoLayer.renderer` passes
+  `MPV_RENDER_PARAM_RENDERER` only when set, the licenses list and notices name the new versions and
+  say which sources are modified. No mpv option MMTVL sets was renamed. **Deviations:** `ARCHS =
+  arm64` on the project-level Staging configuration of this branch (the xcframeworks are arm64 only;
+  a Release build on this branch wouldn't link, left so: Pending approvals 10); the parameter is
+  used directly, since Swift can't test a C `#define` (this branch wouldn't compile against MPVKit
+  1.0.0's header). **Not verified: "plays a Live TV channel".** This Mac's screen was locked
+  (`CGSSessionScreenIsLocked`), so MMTVL couldn't come to the front and the home preview never
+  started; QA didn't launch it. Evidence so far, from a throwaway test on a real core: `ao=coreaudio`
+  opened planar stereo with no error (the mpv #18384 case), and render contexts were created for the
+  default renderer, `gpu` and `gpu-next`; no video frame was drawn. **To check with the Mac
+  unlocked:** `open build/Build/Products/Debug/MMTVL.app --args -windowed YES -liveTVMuted YES` in
+  the worktree, then the MPV `log show` line for "Playing after", "Stats" and no "unable to set the
+  input channel layout". Steps 2.2–4.1 need the Mac unlocked for the same reason.
 
 ## Pending approvals
 
@@ -1114,6 +1129,7 @@ Run questions (2026-12-05):
 | 7 | 2026-12-05 | 1.1 | The local libmpv: libcurl on or off; which libplacebo | libcurl off; libplacebo master `bfdb8dec` + MR 962 from the contributor's fork, pinned by commit | libcurl on with `curl-enabled=no` set by the app; hand-port MR 962 onto 7.387.0 | A rebuild (about 8 min) and new checksums | |
 | 8 | 2026-12-05 | 0.4 | Should release builds accept only a Developer ID-signed MMTVL Dev for the sync (the plan's requirement accepted any certificate of the team) | Yes: non-DEBUG builds pin Developer ID; Debug keeps the team-only check | Team-only everywhere, as the plan wrote | One line in `DevSync.devRequirement` and its test | |
 | 9 | 2026-12-05 | 0.4 | Open lows on the sync (path-compared trusted apps, descriptor-relative writes, the extra-keychain tripwire, L6 signature check, `isTerminated` test) and production's `Keychain.set` naming no keychain | Not done now; `Keychain.set` left for a later milestone | Fix `Keychain.set` (confine to the login keychain) before 1.4.1; use the private requirement SPI | An implementer + QA + security round on `App/Keychain.swift` / `DevSync.swift` | |
+| 10 | 2026-12-05 | 1.2 | A Release build on `m17-probe` doesn't link (arm64-only libmpv) | Leave it: the branch is never merged and Dev builds use Staging, which is set to arm64 | `ARCHS = arm64` on Release too | One build setting | |
 
 ## Closing
 
