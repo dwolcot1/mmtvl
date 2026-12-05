@@ -2,20 +2,20 @@
 
 ## Status
 
-**Overall: 🔵 In progress** · 3 / 22 steps done · Updated 2026-12-05
+**Overall: 🔵 In progress** · 4 / 22 steps done · Updated 2026-12-05
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
 | 0.1 | `AppVariant` and variant-aware paths | implementer | ✅ Done | ✅ PASS | this commit; suite 2219 tests, 1 known failure (Pending approvals 1) |
 | 0.2 | `Staging` configuration: MMTVL Dev builds | implementer | 🟡 Done, pending approval | ✅ PASS | this commit; suite 2223 tests passed; Pending approvals 2 |
-| 0.3 | Dev icon | designer | 🔵 In progress | – | |
-| 0.4 | `-syncToDev`: production copies its setup to Dev | implementer, security | ⬜ Not started | – | |
+| 0.3 | Dev icon | designer | ✅ Done | ✅ PASS | this commit; suite 2223 tests passed |
+| 0.4 | `-syncToDev`: production copies its setup to Dev | implementer, security | 🔵 In progress | – | |
 | 0.5 | Scripts: `release.sh --dev`, `deploy-mm.sh --dev` / `--switch` | implementer, security | 🟡 Done, pending approval | ✅ PASS (round 2) | this commit; security: 1 Medium fixed; Pending approvals 3–6 |
 | 0.6 | Security review of phase 0, PR, merge | security-reviewer, release | ⬜ Not started | – | |
 | 0.7 | Docs for phase 0 | doc | ⬜ Not started | – | |
 | 0.8 | Production release 1.4.1 (carries the sync) | human, release | ⬜ Not started | – | |
 | 0.9 | Dev build D1 on the mini: install, grants, sync, switch back | human, release | ⬜ Not started | – | |
-| 1.1 | Build our own libmpv (time-boxed, with a ladder) | implementer, security | 🔵 In progress | – | in `~/Developer/mpvkit-build` |
+| 1.1 | Build our own libmpv (time-boxed, with a ladder) | implementer, security | 🔵 In progress | ✅ PASS | **rung A** built, staged in `~/Developer/mpvkit-build/MPVKit-local/`; security: 1 Medium (recipe), fix round running; Pending approvals 7 |
 | 1.2 | Probe branch uses the local package | implementer | ⬜ Not started | – | |
 | 2.1 | Probe API, models and the test matrix | implementer | ⬜ Not started | – | |
 | 2.2 | Probe player and screen | implementer, security | ⬜ Not started | – | |
@@ -38,11 +38,11 @@ QA column: ✅ PASS · ❌ FAIL (round n) · – not run.
 
 This table is the source of truth for progress; the step checkboxes below mirror it.
 
-> **Next session starts here:** step 0.3, "Dev icon", on the branch
+> **Next session starts here:** step 0.4, "`-syncToDev`", on the branch
 > `m17-dev-variant`. Read: `CLAUDE.md`, this
-> file's *Design → Phase 0* and step 0.3. Verify with:
+> file's *Design → Phase 0* and step 0.4. Verify with:
 > `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test`.
-> Every question under *Decisions needed from the user* is answered (2026-12-05). In flight: 0.3 (main
+> Every question under *Decisions needed from the user* is answered (2026-12-05). In flight: 0.4 (main
 > tree), 1.1 (the build outside the repo).
 
 | | |
@@ -623,7 +623,7 @@ Every step builds and passes the full suite:
        folder's files keep their modification times; Settings → About shows the Dev label and
        Software Update says Dev doesn't update itself. Quit it afterwards.
 
-- [ ] **0.3 Dev icon** `[designer]`: files: `scripts/gen-dev-icon.swift`,
+- [x] **0.3 Dev icon** `[designer]`: files: `scripts/gen-dev-icon.swift`,
   `MMTVL/Assets.xcassets/AppIconDev.appiconset/`, `project.pbxproj` (Staging's icon name)
   - L9. The band must read at 32 points in the Dock and in Finder's list.
   - Done when: `swift scripts/gen-dev-icon.swift` rewrites the set with no diff on a second run; the
@@ -1031,6 +1031,29 @@ Run questions (2026-12-05):
     `<unexpected value>`.
   - **Unverified until step 0.9 (the mini):** `open -W -g -n … -syncToDev YES` from SSH, `spctl`'s
     text for a stapled Dev app, the failure paths.
+- **2026-12-05, step 0.3, QA PASS.** An amber band with black "DEV" across the lower third, clipped
+  to the icon's shape (no pixel painted on the shadow or corners); the generator's output is
+  byte-identical on a second run; production's `Assets.car` doesn't contain the Dev icon. "DEV" reads
+  at 32 px; at 16 px the band is clear, the letters aren't. **Human check:** the icon in the Dock and
+  a Finder list.
+- **2026-12-05, step 1.1: rung A reached** (about 21 min of the 4-hour box). mpv master
+  `fada47d1580c5a3dce64c19ddeb5393b1757cd24` (client API 2.7, `MPV_RENDER_PARAM_RENDERER`), FFmpeg
+  n9.1 (LGPL v3+, no GPL), libplacebo 7.401.0 = master `bfdb8dec` + MR 962 (head `172aff82`; the MR
+  is **not merged** upstream and doesn't apply to 7.387.0), libass 0.17.5; 29 static arm64
+  xcframeworks, the same set as MPVKit 1.0.0's LGPL product; nothing installed system-wide. QA PASS
+  (all 29 hashes recomputed; a test program links and initializes). **Taken (Pending approvals 7):**
+  libcurl **off** in mpv and FFmpeg (mpv master would otherwise send all http(s) through libcurl,
+  past FFmpeg options such as the antenna's `max_redirects=0`); libplacebo from unreleased master
+  plus the MR, built from the contributor's fork branch. Findings D corrected: MPVKit's mpv patch
+  0003 does touch coreaudio files (iOS/tvOS guards only; skipped, it no longer applies); MPVKit
+  PR #89 as it stands doesn't build (a removed FFmpeg header). **Security review: no High; 1 Medium**
+  (the rebuild recipe fetched libplacebo by branch name and checked the commit after its build
+  scripts ran) and lows (symlinks not in the tree hash, no verify script, tools pinned by version
+  only): fix round running, recipe and checks only, no rebuild. **For steps 1.2–2.2:** never set
+  `load-unsafe-playlists=yes`; the binaries embed this Mac's build paths (the user name), so a Dev
+  build made from them must not be attached to a public release. **Unverified until playback (step
+  1.2 on):** `gpu-next` through the render API on GL 4.1 with VideoToolbox frames, and that MR 962
+  removes mpv #18903's shader errors.
 - **2026-12-05, step 0.1 (small):** `AppVariant` also has `productionBundleID`, `devBundleID` and
   `bundleID(isDev:)`; the logo cache path is built from two path parts (same path).
 
@@ -1044,6 +1067,7 @@ Run questions (2026-12-05):
 | 4 | 2026-12-05 | 0.5 | What a failed or timed-out sync does | Reopen production, exit 1; Dev installed, not opened | Open Dev anyway with a warning; leave both stopped | A few lines in `deploy-mm.sh`'s remote script | |
 | 5 | 2026-12-05 | 0.5 | Production script changes beyond L8 (the fetch and counter check in production `release.sh`; zip-name restriction, option checks in `deploy-mm.sh`; `.sha256` pruning) | Keep them | Limit the counter check to `--dev`; revert the deploy checks | The counter rule could again be bypassed from the production side | |
 | 6 | 2026-12-05 | 0.5 | Open minors and untaken lows: a test for `run_sync`'s failure returns; reopen production when Sparkle reappears during a failed sync; `spctl` and bundle-id checks on the **production** deploy path | Not done now (step 0.6's review may raise them again) | Fix in a small follow-up before the merge | One more implementer + QA round on `scripts/` | |
+| 7 | 2026-12-05 | 1.1 | The local libmpv: libcurl on or off; which libplacebo | libcurl off; libplacebo master `bfdb8dec` + MR 962 from the contributor's fork, pinned by commit | libcurl on with `curl-enabled=no` set by the app; hand-port MR 962 onto 7.387.0 | A rebuild (about 8 min) and new checksums | |
 
 ## Closing
 
