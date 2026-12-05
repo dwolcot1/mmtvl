@@ -20,6 +20,49 @@ final class StubProbePlayer: PlexProbePlaying {
 
     var forgets = 0
     func forgetSecrets() { forgets += 1 }
+
+    // Step 2.3.
+    var paused = false
+    var relativeSeeks: [Double] = []
+    var fractionSeeks: [Double] = []
+    /// When set, each seek answers at once with `.seeked(milliseconds:)`; nil: no answer (a seek that never restarts).
+    var seekAnswer: Int? = 7
+    var applied: [(name: String, value: String)] = []
+    var renderers: [String?] = []
+    var cycles: [(kind: PlexProbeTrackKind, forward: Bool)] = []
+    var trackAnswer = "2 · truehd"
+    var snapshotToReturn = PlexProbeSnapshot(
+        properties: ["hwdec-current": "videotoolbox", "video-format": "hevc", "video-params/w": "3840",
+                     "video-params/h": "2160", "video-params/gamma": "pq", "current-ao": "coreaudio",
+                     "audio-out-params/channel-count": "8", "frame-drop-count": "0", "time-pos": "12.5"],
+        render: PlexProbeResults.RenderTotals(draws: 300, updates: 301, slowDraws: 1, longestRenderMilliseconds: 4.5,
+                                              longestUpdateToDrawMilliseconds: 9, longestDrawGapMilliseconds: 33),
+        renderer: "default")
+
+    func togglePause() -> Bool {
+        paused.toggle()
+        return paused
+    }
+
+    func seek(by seconds: Double) {
+        relativeSeeks.append(seconds)
+        if let seekAnswer { onEvent?(.seeked(milliseconds: seekAnswer)) }
+    }
+
+    func seek(toFraction fraction: Double) {
+        fractionSeeks.append(fraction)
+        if let seekAnswer { onEvent?(.seeked(milliseconds: seekAnswer + fractionSeeks.count)) }
+    }
+
+    func apply(_ assignments: [(name: String, value: String)]) { applied += assignments }
+    func setRenderer(_ renderer: String?) { renderers.append(renderer) }
+
+    func cycleTrack(_ kind: PlexProbeTrackKind, forward: Bool) -> String {
+        cycles.append((kind, forward))
+        return trackAnswer
+    }
+
+    func snapshot() async -> PlexProbeSnapshot { snapshotToReturn }
 }
 
 /// M17 step 2.2: the probe screen's states and keys, with a fake server and a stub player (no mpv, no network).
@@ -124,11 +167,14 @@ struct PlexProbeModelTests {
         #expect(setup.model.isShowingVideo)
         setup.player.onEvent?(.playing(milliseconds: 420))
         #expect(setup.model.playback == .playing)
-        // Back: to the list, playback stopped; Back again leaves.
+        // Back: playback stopped, the verdict sheet (step 2.3); Back skips it (to the list); Back again leaves.
         #expect(setup.model.handle(.back) == .handled)
         #expect(setup.model.playback == .none)
+        #expect(setup.model.overlay == .verdict)
         #expect(setup.player.stops == 1)
         #expect(!setup.model.isShowingVideo)
+        #expect(setup.model.handle(.back) == .handled)
+        #expect(setup.model.overlay == .none)
         #expect(setup.model.handle(.back) == .leave)
     }
 
@@ -174,9 +220,12 @@ struct PlexProbeModelTests {
         _ = setup.model.handle(.back)
         _ = setup.model.handle(.select)
         await setup.model.playTask?.value
+        setup.player.onEvent?(.playing(milliseconds: 5))
         setup.player.onEvent?(.ended)
         #expect(setup.model.playback == .none)
         #expect(setup.model.notice == "Playback ended.")
+        // Step 2.3: the verdict sheet follows the end.
+        #expect(setup.model.overlay == .verdict)
     }
 
     @Test func aLoadMpvRefusesFails() async {

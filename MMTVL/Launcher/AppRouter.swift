@@ -1359,7 +1359,7 @@ final class AppRouter {
         closePINEntry()
         if screen == .settings { settings.screenDidClose() }
         #if MMTVL_DEV || DEBUG
-        // M17 step 2.2: stops playback and the scan (and, from step 2.3, puts the display mode back).
+        // M17 step 2.2, 2.3: stops playback and the scan, saves the playback's record, puts the display mode back.
         if screen == .plexProbe { plexProbe?.close() }
         #endif
         screen = .home

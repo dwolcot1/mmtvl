@@ -32,11 +32,15 @@ enum PlexProbeOutcome: Equatable {
     case leave
 }
 
-/// M17 L11, L14, L17: the probe screen. Opening connects to the chosen server and scans the libraries
+/// M17 L11, L14, L17, L19, L20: the probe screen. Opening connects to the chosen server and scans the libraries
 /// (`PlexProbeCatalog`), once per run; the list shows the classes on the left and their files on the right. Select
 /// plays a file from the start, Play/Pause from 40 %: the decision request (GET), then the part through
-/// `PlexProbePlaying` with the token as that file's header. Back goes from playback to the list, then leaves; Home
-/// (the router) leaves at once through `close()`. Logs rating keys, codes and counts, never titles, hosts or tokens.
+/// `PlexProbePlaying` with the token as that file's header. During playback (step 2.3): Select shows the stats panel,
+/// Left/Right seek ∓10 s, Rewind/Fast Forward ∓5 min, Menu opens the options (L20, the seek test, the speaker walk),
+/// Channel Up/Down step the audio tracks, Play/Pause pauses. When the file ends or Back is pressed, the verdict sheet
+/// shows (Back skips it); every playback leaves one record (`PlexProbeResults`). Home (the router) leaves at once
+/// through `close()`, which also puts the display mode back. Logs rating keys, codes and counts, never titles, hosts
+/// or tokens.
 @Observable
 final class PlexProbeModel {
     enum Phase: Equatable {
@@ -58,6 +62,36 @@ final class PlexProbeModel {
 
     enum Column: Equatable { case classes, files }
 
+    /// What shows over the video.
+    enum Overlay: Equatable {
+        case none
+        /// L19's facts, refreshed each second.
+        case stats
+        /// L20's options and the tests.
+        case menu
+        /// After playback: Good, or Problem with tags.
+        case verdict
+    }
+
+    /// The menu's rows.
+    enum MenuItem: Equatable {
+        /// `options[index]`.
+        case option(Int)
+        case audioTrack, subtitleTrack, displayMode, seekTest, speakerWalk
+    }
+
+    enum SeekTest: Equatable {
+        case running(done: Int, total: Int)
+        case finished(String)
+    }
+
+    /// The verdict sheet's rows.
+    enum VerdictItem: Equatable {
+        case good
+        case tag(PlexProbeResults.Tag)
+        case saveProblem
+    }
+
     struct Environment {
         /// `PlexAccount.probeServer()`.
         var server: () async -> (url: URL, token: String)?
@@ -65,11 +99,26 @@ final class PlexProbeModel {
         var network: PlexNetwork
         /// Called once, when the probe first plays.
         var makePlayer: () -> any PlexProbePlaying
+        /// Step 2.3: the display mode toggle (the app gives `PlexProbeDisplayModes.Live`; tests a stub).
+        var displayModes: any PlexProbeDisplaySwitching = PlexProbeDisplayModes.Unavailable()
+        /// Step 2.3: appends a record to `results.jsonl` (the app gives `PlexProbeResults.Store.live.append`).
+        var saveRecord: (PlexProbeResults.Record) throws -> Void = { _ in }
+        var now: () -> Date = { Date() }
+        /// A seek of the seek test that hasn't restarted by then counts as timed out.
+        var seekTimeout: Duration = .seconds(15)
+        var statsInterval: Duration = .seconds(1)
     }
 
     static let startPercentForPlayPause = 40
     /// Rows of each column shown at once (the window follows the focus).
     static let visibleRows = 12
+    /// Left/Right and Rewind/Fast Forward, in seconds.
+    static let shortSeek = 10.0
+    static let longSeek = 300.0
+    /// The seek test's 20 targets: fixed, alternating near and far jumps.
+    static let seekTestFractions: [Double] = [0.05, 0.50, 0.10, 0.90, 0.25, 0.75, 0.15, 0.60, 0.35, 0.85,
+                                              0.02, 0.45, 0.95, 0.20, 0.70, 0.30, 0.80, 0.40, 0.65, 0.55]
+    static let messageDuration: Duration = .seconds(4)
 
     private(set) var phase: Phase = .idle
     private(set) var report: PlexProbeCatalog.Report?
@@ -86,12 +135,41 @@ final class PlexProbeModel {
     /// The player, once made (the screen hosts its view).
     private(set) var player: (any PlexProbePlaying)?
 
+    // Step 2.3.
+    private(set) var overlay: Overlay = .none
+    /// mpv's last report while a file plays.
+    private(set) var snapshot: PlexProbeSnapshot?
+    private(set) var isPaused = false
+    /// L20's toggles; kept for the app's life, like the mpv options they set.
+    private(set) var options = PlexProbeOptionsMenu.initial()
+    private(set) var menuIndex = 0
+    private(set) var audioTrackText: String?
+    private(set) var subtitleTrackText: String?
+    /// The display modes offered (read when the menu opens), the one in force, and the one Left/Right picked.
+    private(set) var displayChoices: [PlexProbeDisplayModes.Mode] = []
+    private(set) var displayCurrent: PlexProbeDisplayModes.Mode?
+    private(set) var displayPick = 0
+    private(set) var seekTest: SeekTest?
+    /// A short line over the video (a track change, the speaker walk); cleared after `messageDuration`.
+    private(set) var message: String?
+    private(set) var verdictIndex = 0
+    private(set) var verdictTags: Set<PlexProbeResults.Tag> = []
+
     @ObservationIgnored private let environment: Environment
     @ObservationIgnored private var server: (url: URL, token: String)?
     @ObservationIgnored private(set) var loadTask: Task<Void, Never>?
     @ObservationIgnored private(set) var playTask: Task<Void, Never>?
     /// Bumped on every play and stop, so a late answer or event for an earlier file is dropped.
     @ObservationIgnored private var playGeneration = 0
+    /// Step 2.3: the playback's record, until it is saved (exactly once per playback).
+    @ObservationIgnored private(set) var record: PlexProbeResults.Record?
+    @ObservationIgnored private var playStartedAt: Date?
+    @ObservationIgnored private var reachedPlaying = false
+    @ObservationIgnored private var statsTask: Task<Void, Never>?
+    @ObservationIgnored private(set) var seekTestTask: Task<Void, Never>?
+    @ObservationIgnored private var pendingSeek: (token: Int, continuation: CheckedContinuation<Int?, Never>)?
+    @ObservationIgnored private var seekToken = 0
+    @ObservationIgnored private var messageTask: Task<Void, Never>?
 
     init(environment: Environment) {
         self.environment = environment
@@ -110,6 +188,14 @@ final class PlexProbeModel {
 
     var files: [PlexProbeCatalog.Entry] { focusedClass?.picks ?? [] }
 
+    var menuItems: [MenuItem] {
+        options.indices.map(MenuItem.option) + [.audioTrack, .subtitleTrack, .displayMode, .seekTest, .speakerWalk]
+    }
+
+    var verdictItems: [VerdictItem] {
+        [.good] + PlexProbeResults.Tag.allCases.map(VerdictItem.tag) + [.saveProblem]
+    }
+
     // MARK: Opening and closing
 
     /// Shows the list; connects and scans the first time (or after a failure).
@@ -126,10 +212,19 @@ final class PlexProbeModel {
         }
     }
 
-    /// Home: stops playback and any scan. The report and the server are kept for the next open.
-    /// (Step 2.3's display mode is put back here too.)
+    /// Home, Back from the list, MMTVL quitting: stops playback and any scan, saves the playback's record (no
+    /// verdict), and puts the display mode back. The report is kept for the next open.
     func close() {
-        stopPlayback()
+        if playback != .none {
+            finish("home")
+        }
+        if overlay == .verdict || record != nil {
+            saveRecord(verdict: nil)
+        }
+        endPlayback()
+        environment.displayModes.restore()
+        displayCurrent = nil
+        displayChoices = []
         loadTask?.cancel()
         loadTask = nil
         notice = nil
@@ -203,9 +298,12 @@ final class PlexProbeModel {
     // MARK: Commands
 
     func handle(_ command: RemoteCommand) -> PlexProbeOutcome {
+        if overlay == .verdict {
+            handleVerdict(command)
+            return .handled
+        }
         if playback != .none {
-            // Step 2.3 adds the controls; for now only Back, which goes to the list.
-            if command == .back { stopPlayback() }
+            handlePlayback(command)
             return .handled
         }
         guard phase == .ready else {
@@ -255,18 +353,88 @@ final class PlexProbeModel {
         }
     }
 
+    private func handlePlayback(_ command: RemoteCommand) {
+        guard playback == .playing else {
+            // Starting or failed: only Back, which ends it.
+            if command == .back { finish("back") }
+            return
+        }
+        if overlay == .menu {
+            handleMenu(command)
+            return
+        }
+        switch command {
+        case .select: overlay = overlay == .stats ? .none : .stats
+        case .left: seek(by: -Self.shortSeek)
+        case .right: seek(by: Self.shortSeek)
+        case .rewind: seek(by: -Self.longSeek)
+        case .fastForward: seek(by: Self.longSeek)
+        case .menu: openMenu()
+        case .channelUp: stepTrack(.audio, forward: true)
+        case .channelDown: stepTrack(.audio, forward: false)
+        case .playPause: togglePause()
+        case .back: finish("back")
+        default: break
+        }
+    }
+
+    private func handleMenu(_ command: RemoteCommand) {
+        if case .running = seekTest {
+            // While the seek test runs, Back or Menu stops it; nothing else.
+            if command == .back || command == .menu { cancelSeekTest() }
+            return
+        }
+        let items = menuItems
+        switch command {
+        case .up: menuIndex = max(menuIndex - 1, 0)
+        case .down: menuIndex = min(menuIndex + 1, items.count - 1)
+        case .left: adjust(items[menuIndex], by: -1)
+        case .right: adjust(items[menuIndex], by: 1)
+        case .select: activate(items[menuIndex])
+        case .playPause: togglePause()
+        case .back, .menu: overlay = .none
+        default: break
+        }
+    }
+
+    private func handleVerdict(_ command: RemoteCommand) {
+        let items = verdictItems
+        switch command {
+        case .up: verdictIndex = max(verdictIndex - 1, 0)
+        case .down: verdictIndex = min(verdictIndex + 1, items.count - 1)
+        case .select:
+            switch items[verdictIndex] {
+            case .good: saveRecord(verdict: .good)
+            case .tag(let tag):
+                if verdictTags.contains(tag) { verdictTags.remove(tag) } else { verdictTags.insert(tag) }
+            case .saveProblem: saveRecord(verdict: .problem(verdictTags))
+            }
+        case .back:
+            // Skips the verdict; the record is still saved.
+            saveRecord(verdict: nil)
+        default: break
+        }
+    }
+
     // MARK: Playback
 
     private func play(startPercent: Int?) {
         guard files.indices.contains(fileIndex), let server else { return }
         let entry = files[fileIndex]
-        stopPlayback()
+        if record != nil { saveRecord(verdict: nil) }
+        endPlayback()
         playGeneration += 1
         let generation = playGeneration
         playingEntry = entry
         decisionText = nil
         notice = nil
         playback = .starting
+        reachedPlaying = false
+        playStartedAt = environment.now()
+        record = PlexProbeResults.Record(
+            date: playStartedAt ?? Date(), ratingKey: entry.ratingKey, mediaIndex: entry.mediaIndex,
+            title: entry.item.displayTitle, classes: classes(of: entry), file: PlexProbeResults.FileFacts(entry.media),
+            mode: "direct", startPercent: startPercent, options: optionsInForce)
         PlexProbeLog.logger.notice("""
             Probe: playing \(entry.ratingKey, privacy: .public) version \(entry.mediaIndex) \
             (\(entry.media.videoCodec ?? "?", privacy: .public)/\(entry.media.audioCodec ?? "?", privacy: .public))\
@@ -275,6 +443,13 @@ final class PlexProbeModel {
         playTask = Task { [weak self] in
             await self?.start(entry, server: server, startPercent: startPercent, generation: generation)
         }
+    }
+
+    /// The classes the file was picked for (the record's `classes`).
+    private func classes(of entry: PlexProbeCatalog.Entry) -> [String] {
+        classes.filter { result in
+            result.picks.contains { $0.ratingKey == entry.ratingKey && $0.mediaIndex == entry.mediaIndex }
+        }.map(\.mediaClass.rawValue)
     }
 
     private func start(_ entry: PlexProbeCatalog.Entry, server: (url: URL, token: String), startPercent: Int?,
@@ -293,6 +468,7 @@ final class PlexProbeModel {
                 }
                 if (200..<300).contains(code), let decision = try? PlexProbeAPI.decodeDecision(data) {
                     decisionText = decision.generalDecisionText
+                    record?.decision = PlexProbeResults.DecisionFacts(decision)
                     PlexProbeLog.logger.notice("""
                         Probe: decision \(decision.generalDecisionCode ?? -1) direct play \
                         \(decision.directPlayDecisionCode ?? -1) transcode \(decision.transcodeDecisionCode ?? -1) \
@@ -326,33 +502,322 @@ final class PlexProbeModel {
     }
 
     private func playerEvent(_ event: PlexProbePlayerEvent) {
+        if case .seeked(let milliseconds) = event {
+            if let pending = pendingSeek {
+                resolveSeek(token: pending.token, milliseconds: milliseconds)
+            } else if playback == .playing {
+                record?.seekMilliseconds.append(milliseconds)
+            }
+            return
+        }
         guard playback == .starting || playback == .playing else { return }
         switch event {
-        case .playing:
+        case .playing(let milliseconds):
+            // Again after a renderer change (the file is loaded again): the first one counts.
+            if record?.firstFrameMilliseconds == nil { record?.firstFrameMilliseconds = milliseconds }
             playback = .playing
+            if !reachedPlaying {
+                reachedPlaying = true
+                startStats()
+            }
         case .ended:
-            stopPlayback()
-            notice = "Playback ended."
+            finish("eof")
         case .failed(let text):
+            record?.ended = "failed"
+            record?.error = text
+            stopTimers()
+            overlay = .none
             playback = .failed(text)
+        case .seeked:
+            break
         }
     }
 
     private func fail(_ text: String, generation: Int) {
         guard generation == playGeneration else { return }
+        record?.ended = "failed"
+        record?.error = text
         playback = .failed(text)
     }
 
-    /// Back during playback, Home, a new file, Power-off (`AppRouter.stopPlaybackForPowerOff`): stops what plays and
+    /// Power-off (`AppRouter.stopPlaybackForPowerOff`): stops what plays, saves its record without a verdict, and
     /// goes back to the list.
     func stopPlayback() {
+        if playback != .none { finish("stopped") }
+        if overlay == .verdict || record != nil { saveRecord(verdict: nil) }
+        endPlayback()
+    }
+
+    /// The playback ends: the verdict sheet for a file that showed a frame and ended or was left with Back (not one
+    /// that failed); else the record is saved at once.
+    private func finish(_ ended: String) {
+        let asksVerdict = reachedPlaying && record?.ended == nil && (ended == "back" || ended == "eof")
+        if record?.ended == nil { record?.ended = ended }
+        if ended == "eof" { notice = "Playback ended." }
+        PlexProbeLog.logger.notice("Probe: playback of \(self.record?.ratingKey ?? "?", privacy: .public) ended (\(self.record?.ended ?? ended, privacy: .public))")
+        endPlayback()
+        if asksVerdict {
+            verdictIndex = 0
+            verdictTags = []
+            overlay = .verdict
+        } else {
+            saveRecord(verdict: nil)
+        }
+    }
+
+    /// Stops the player and the timers; the record stays (the verdict sheet may follow).
+    private func endPlayback() {
         playGeneration += 1
         playTask?.cancel()
         playTask = nil
+        stopTimers()
         if playback != .none { player?.stop() }
         playback = .none
         playingEntry = nil
         decisionText = nil
+        if overlay != .verdict { overlay = .none }
+        isPaused = false
+        snapshot = nil
+        seekTest = nil
+        audioTrackText = nil
+        subtitleTrackText = nil
+        message = nil
+        messageTask?.cancel()
+        messageTask = nil
+    }
+
+    private func stopTimers() {
+        statsTask?.cancel()
+        statsTask = nil
+        cancelSeekTest()
+    }
+
+    /// Writes the playback's record (once) and leaves the verdict sheet.
+    private func saveRecord(verdict: PlexProbeResults.Verdict?) {
+        if overlay == .verdict { overlay = .none }
+        guard var record else { return }
+        self.record = nil
+        record.verdict = verdict
+        record.options = optionsInForce
+        let verdictText = verdict.map { $0.rating == .good ? "good" : "problem (\($0.tags.map(\.rawValue).joined(separator: ",")))" } ?? "none"
+        do {
+            try environment.saveRecord(record)
+            notice = record.ended == "eof" ? "Playback ended. Result saved to results.jsonl." : "Result saved to results.jsonl."
+            PlexProbeLog.logger.notice("Probe: result saved for \(record.ratingKey, privacy: .public) (\(record.ended ?? "?", privacy: .public), verdict \(verdictText, privacy: .public))")
+        } catch {
+            notice = "Couldn't save the result (see the log)."
+            PlexProbeLog.logger.error("Probe: saving the result failed: \(String(describing: error), privacy: .public)")
+        }
+    }
+
+    // MARK: Controls (step 2.3)
+
+    private func seek(by seconds: Double) {
+        player?.seek(by: seconds)
+    }
+
+    private func togglePause() {
+        guard let player else { return }
+        isPaused = player.togglePause()
+    }
+
+    private func stepTrack(_ kind: PlexProbeTrackKind, forward: Bool) {
+        guard let player else { return }
+        let text = player.cycleTrack(kind, forward: forward)
+        if kind == .audio {
+            audioTrackText = text
+            show(message: "Audio Track: \(text)")
+        } else {
+            subtitleTrackText = text
+            show(message: "Subtitles: \(text)")
+        }
+        noteChange(kind == .audio ? "aid" : "sid", text)
+    }
+
+    private func show(message text: String) {
+        message = text
+        messageTask?.cancel()
+        let duration = Self.messageDuration
+        messageTask = Task { [weak self] in
+            try? await Task.sleep(for: duration)
+            guard !Task.isCancelled else { return }
+            self?.message = nil
+        }
+    }
+
+    /// L20: each change is logged ("Probe: tone-mapping=hable") and recorded.
+    private func noteChange(_ name: String, _ value: String) {
+        PlexProbeLog.logger.notice("Probe: \(name, privacy: .public)=\(value, privacy: .public)")
+        let seconds = playStartedAt.map { environment.now().timeIntervalSince($0) } ?? 0
+        record?.optionChanges.append(PlexProbeResults.OptionChange(name: name, value: value, seconds: seconds))
+    }
+
+    /// The record's `options`: L20's toggles, the display mode and the tracks picked.
+    private var optionsInForce: [String: String] {
+        var values = PlexProbeOptionsMenu.inForce(options)
+        if let displayCurrent { values["display"] = "\(displayCurrent.sizeText) \(displayCurrent.rateText)" }
+        if let audioTrackText { values["aid"] = audioTrackText }
+        if let subtitleTrackText { values["sid"] = subtitleTrackText }
+        return values
+    }
+
+    private func openMenu() {
+        overlay = .menu
+        let (modes, current) = environment.displayModes.choices()
+        displayChoices = modes
+        displayCurrent = current
+        displayPick = current.flatMap { modes.firstIndex(of: $0) } ?? 0
+    }
+
+    private func adjust(_ item: MenuItem, by delta: Int) {
+        switch item {
+        case .option(let index): changeOption(index, by: delta)
+        case .audioTrack: stepTrack(.audio, forward: delta > 0)
+        case .subtitleTrack: stepTrack(.subtitle, forward: delta > 0)
+        case .displayMode:
+            guard !displayChoices.isEmpty else { return }
+            displayPick = (displayPick + delta + displayChoices.count) % displayChoices.count
+        case .seekTest, .speakerWalk: break
+        }
+    }
+
+    private func activate(_ item: MenuItem) {
+        switch item {
+        case .option(let index): changeOption(index, by: 1)
+        case .audioTrack: stepTrack(.audio, forward: true)
+        case .subtitleTrack: stepTrack(.subtitle, forward: true)
+        case .displayMode: switchDisplayMode()
+        case .seekTest: startSeekTest()
+        case .speakerWalk:
+            // Step 2.3: the walk needs mpv's lavfi input, which this build doesn't have (`PlexProbeSpeakerWalk`).
+            PlexProbeLog.logger.notice("Probe: speaker walk skipped (no lavfi input in this mpv build)")
+            show(message: PlexProbeSpeakerWalk.unavailableText)
+        }
+    }
+
+    private func changeOption(_ index: Int, by delta: Int) {
+        guard options.indices.contains(index), !options[index].values.isEmpty else { return }
+        let count = options[index].values.count
+        options[index].index = ((options[index].index + delta) % count + count) % count
+        let option = options[index]
+        if option.id == "renderer" {
+            player?.setRenderer(option.value == "default" ? nil : option.value)
+            noteChange(option.id, option.value)
+            let adjusted = PlexProbeOptionsMenu.adjusted(options, renderer: option.value)
+            options = adjusted.options
+            if adjusted.curveReset {
+                player?.apply(PlexProbeOptionsMenu.assignments(id: "tone-mapping", value: "auto"))
+                noteChange("tone-mapping", "auto")
+            }
+        } else {
+            player?.apply(PlexProbeOptionsMenu.assignments(id: option.id, value: option.value))
+            noteChange(option.id, option.value)
+        }
+    }
+
+    private func switchDisplayMode() {
+        guard displayChoices.indices.contains(displayPick) else {
+            show(message: "No display modes to choose from.")
+            return
+        }
+        let mode = displayChoices[displayPick]
+        guard mode != displayCurrent else { return }
+        if environment.displayModes.switchTo(mode) {
+            displayCurrent = mode
+            noteChange("display", "\(mode.sizeText) \(mode.rateText)")
+        } else {
+            show(message: "macOS didn't switch the display mode.")
+        }
+    }
+
+    // MARK: Stats
+
+    private func startStats() {
+        statsTask?.cancel()
+        let interval = environment.statsInterval
+        let generation = playGeneration
+        statsTask = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self, generation == playGeneration else { return }
+                await refreshStats()
+                try? await Task.sleep(for: interval)
+            }
+        }
+    }
+
+    /// One reading of mpv's properties into the stats panel and the record. Tests call it directly.
+    func refreshStats() async {
+        guard let player, playback == .playing else { return }
+        let generation = playGeneration
+        let snapshot = await player.snapshot()
+        guard generation == playGeneration, playback == .playing else { return }
+        self.snapshot = snapshot
+        record?.mpv = snapshot.properties
+        record?.render = snapshot.render
+    }
+
+    // MARK: Seek test
+
+    private func startSeekTest() {
+        guard seekTestTask == nil, let player, playback == .playing else { return }
+        let fractions = Self.seekTestFractions
+        let generation = playGeneration
+        seekTest = .running(done: 0, total: fractions.count)
+        record?.seekTest = []
+        PlexProbeLog.logger.notice("Probe: seek test started (\(fractions.count) seeks)")
+        seekTestTask = Task { [weak self] in
+            for (index, fraction) in fractions.enumerated() {
+                guard let self, !Task.isCancelled, generation == playGeneration else { return }
+                let milliseconds = await timedSeek(fraction, player: player)
+                guard !Task.isCancelled, generation == playGeneration else { return }
+                record?.seekTest?.append(PlexProbeResults.SeekSample(fraction: fraction, milliseconds: milliseconds))
+                seekTest = .running(done: index + 1, total: fractions.count)
+            }
+            guard let self, generation == playGeneration else { return }
+            let summary = Self.seekSummary(record?.seekTest ?? [])
+            seekTest = .finished(summary)
+            seekTestTask = nil
+            PlexProbeLog.logger.notice("Probe: \(summary, privacy: .public)")
+        }
+    }
+
+    private func timedSeek(_ fraction: Double, player: any PlexProbePlaying) async -> Int? {
+        seekToken += 1
+        let token = seekToken
+        let timeout = environment.seekTimeout
+        return await withCheckedContinuation { continuation in
+            pendingSeek = (token, continuation)
+            Task { [weak self] in
+                try? await Task.sleep(for: timeout)
+                self?.resolveSeek(token: token, milliseconds: nil)
+            }
+            player.seek(toFraction: fraction)
+        }
+    }
+
+    private func resolveSeek(token: Int, milliseconds: Int?) {
+        guard let pending = pendingSeek, pending.token == token else { return }
+        pendingSeek = nil
+        pending.continuation.resume(returning: milliseconds)
+    }
+
+    /// Back or Menu during the test, a new file, the end: the test stops; its samples so far stay in the record.
+    private func cancelSeekTest() {
+        seekTestTask?.cancel()
+        seekTestTask = nil
+        if let pending = pendingSeek { resolveSeek(token: pending.token, milliseconds: nil) }
+        if case .running(let done, _) = seekTest {
+            seekTest = .finished("Seek test stopped after \(done) seeks. " + Self.seekSummary(record?.seekTest ?? []))
+        }
+    }
+
+    /// "Seek test: 20 seeks · median 310 ms · slowest 1200 ms · 0 timed out". Numbers only.
+    static func seekSummary(_ samples: [PlexProbeResults.SeekSample]) -> String {
+        let times = samples.compactMap(\.milliseconds).sorted()
+        let timedOut = samples.count - times.count
+        guard !times.isEmpty else { return "Seek test: \(samples.count) seeks · \(timedOut) timed out" }
+        let median = times.count % 2 == 1 ? times[times.count / 2] : (times[times.count / 2 - 1] + times[times.count / 2]) / 2
+        return "Seek test: \(samples.count) seeks · median \(median) ms · slowest \(times.last ?? 0) ms · \(timedOut) timed out"
     }
 }
 #endif

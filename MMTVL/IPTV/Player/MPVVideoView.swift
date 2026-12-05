@@ -23,6 +23,8 @@ nonisolated final class MPVVideoLayer: CAOpenGLLayer, @unchecked Sendable {
     /// or `MPV_RENDER_RENDERER_GPU_NEXT`), read when the next render context is created. `nil`: the library's default
     /// (`gpu-next` when it initializes on OpenGL, else `gpu`).
     var renderer: String?
+    /// M17 step 2.3: set by `requestNewRenderContext()`, taken by the next draw (main thread).
+    private var wantsNewRenderContext = false
 
     init(mpv: MPVHandle) {
         self.mpv = mpv
@@ -95,6 +97,16 @@ nonisolated final class MPVVideoLayer: CAOpenGLLayer, @unchecked Sendable {
 
     override func draw(inCGLContext context: CGLContextObj, pixelFormat: CGLPixelFormatObj,
                        forLayerTime t: CFTimeInterval, displayTime ts: UnsafePointer<CVTimeStamp>?) {
+        if wantsNewRenderContext {
+            // M17 step 2.3: a renderer change. The GL context is current here; one render context per core.
+            wantsNewRenderContext = false
+            if let renderContext {
+                mpv_render_context_free(renderContext)
+                self.renderContext = nil
+                renderContextFreed = true
+            }
+            createRenderContext()
+        }
         guard let renderContext else {
             glClearColor(0, 0, 0, 1)
             glClear(GLbitfield(GL_COLOR_BUFFER_BIT))
@@ -122,6 +134,14 @@ nonisolated final class MPVVideoLayer: CAOpenGLLayer, @unchecked Sendable {
             }
         }
         glFlush()
+    }
+
+    /// M17 step 2.3 (the probe's renderer toggle): the next draw replaces the render context with one for `renderer`.
+    /// A replaced render context turns mpv's video off until the next loadfile, so `onReady` says `replacedContext`
+    /// and the owner loads the file again. Main thread. Live TV never calls it.
+    func requestNewRenderContext() {
+        wantsNewRenderContext = true
+        setNeedsDisplay()
     }
 
     /// M7n step 3a: the period's render timings, and starts a new period (`restart`: a new stats period).

@@ -211,7 +211,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             server: { [weak plex] in await plex?.probeServer() },
             client: plex.probeClient,
             network: PlexProbeNetwork.live,
-            makePlayer: { PlexProbePlayer() }))
+            makePlayer: { PlexProbePlayer() },
+            // Step 2.3: the display mode toggle and `results.jsonl` (this build's own settings folder).
+            displayModes: PlexProbeDisplayModes.Live(),
+            saveRecord: { try PlexProbeResults.Store.live.append($0) }))
         #endif
         launcher.onReturnToLauncher = { [weak windowController] in windowController?.show(reason: "appQuit") }
         launcher.onOpened = { [weak self] in self?.kioskGuard.opened(bundleIDs: $0) }
@@ -545,6 +548,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        #if MMTVL_DEV || DEBUG
+        // M17 step 2.3: the probe's record is saved and the display mode put back (macOS also reverts it, `.forAppOnly`).
+        router?.plexProbe?.close()
+        #endif
         iptvRefreshTask?.cancel()
         teamsRefreshTask?.cancel()
         remoteBatteryTask?.cancel()

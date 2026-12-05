@@ -9,6 +9,58 @@ nonisolated enum PlexProbePlayerEvent: Equatable, Sendable {
     case ended
     /// Redacted text for the screen and the log: mpv's last error line, else its error code's name.
     case failed(String)
+    /// Step 2.3: the `playbackRestart` after a seek, with the time since the seek command.
+    case seeked(milliseconds: Int)
+}
+
+/// Step 2.3: which track Channel Up/Down and the menu step through.
+nonisolated enum PlexProbeTrackKind: Sendable { case audio, subtitle }
+
+/// Step 2.3 (L19): what mpv reports, read once a second while a file plays (the stats panel) and kept for the record.
+nonisolated struct PlexProbeSnapshot: Equatable, Sendable {
+    /// By mpv property name; properties mpv doesn't have (now, or in this build) are left out.
+    var properties: [String: String]
+    /// The video layer's draws since the load.
+    var render: PlexProbeResults.RenderTotals
+    /// The render API's renderer asked for (`default`: the library's).
+    var renderer: String
+
+    static let empty = PlexProbeSnapshot(properties: [:], render: PlexProbeResults.RenderTotals(), renderer: "default")
+
+    /// L19: the decoder, the video and audio parameters in and out, the outputs, frame timing and the counters
+    /// (`PlaybackStats`' set), the tracks in use and the options under test. Never a title, path or URL
+    /// (`track-list`, `path`, `filename` and `media-title` aren't read).
+    static let propertyNames = [
+        "hwdec-current", "current-vo", "current-ao", "video-format", "video-codec", "audio-codec-name",
+        "video-params/pixelformat", "video-params/hw-pixelformat", "video-params/w", "video-params/h",
+        "video-params/colormatrix", "video-params/colorlevels", "video-params/primaries", "video-params/gamma",
+        "video-params/sig-peak", "video-params/light", "video-params/max-luma", "video-params/max-cll",
+        "video-params/max-fall",
+        "video-out-params/pixelformat", "video-out-params/w", "video-out-params/h", "video-out-params/colormatrix",
+        "video-out-params/colorlevels", "video-out-params/primaries", "video-out-params/gamma",
+        "video-out-params/sig-peak",
+        "audio-params/format", "audio-params/samplerate", "audio-params/channel-count", "audio-params/hr-channels",
+        "audio-out-params/format", "audio-out-params/samplerate", "audio-out-params/channel-count",
+        "audio-out-params/hr-channels",
+        "aid", "sid", "current-tracks/audio/codec", "current-tracks/audio/demux-channel-count",
+        "current-tracks/sub/codec",
+        "container-fps", "estimated-vf-fps", "display-fps", "estimated-display-fps", "vsync-ratio", "vsync-jitter",
+        "avsync", "frame-drop-count", "decoder-frame-drop-count", "vo-delayed-frame-count", "mistimed-frame-count",
+        "time-pos", "duration", "pause", "demuxer-cache-duration",
+        "hwdec", "tone-mapping", "hdr-compute-peak", "target-peak", "deband", "interpolation", "audio-channels",
+        "audio-spdif", "video-sync", "display-fps-override",
+    ]
+
+    /// Off the main actor: a property read waits for mpv's core.
+    static func read(_ mpv: MPVHandle) -> [String: String] {
+        var properties: [String: String] = [:]
+        for name in propertyNames {
+            if let value = mpv.string(name) { properties[name] = value }
+        }
+        return properties
+    }
+
+    func double(_ name: String) -> Double? { properties[name].flatMap(Double.init) }
 }
 
 /// The probe's player as its model sees it (tests use a stub).
@@ -23,6 +75,22 @@ protocol PlexProbePlaying: AnyObject {
     /// After `stop()`, when the probe closes (QA minor): drops the token and host kept for redaction. mpv lines that
     /// arrive afterwards are dropped, never logged, until the next `play`.
     func forgetSecrets()
+
+    // Step 2.3: the controls during playback.
+    /// Returns whether mpv is paused now.
+    func togglePause() -> Bool
+    /// Relative, in seconds; `.seeked` follows when mpv restarts.
+    func seek(by seconds: Double)
+    /// To a fraction (0…1) of the file; `.seeked` follows when mpv restarts.
+    func seek(toFraction fraction: Double)
+    /// Sets mpv options at run time (L20's toggles; mpv keeps them for later files).
+    func apply(_ assignments: [(name: String, value: String)])
+    /// L20's renderer toggle: a new render context, then the file again from where it was. nil = the library's.
+    func setRenderer(_ renderer: String?)
+    /// The next or previous track of a kind; returns what's in use now ("2 · truehd", or "no").
+    func cycleTrack(_ kind: PlexProbeTrackKind, forward: Bool) -> String
+    /// mpv's properties (L19) and the draws since the load.
+    func snapshot() async -> PlexProbeSnapshot
 }
 
 /// M17 L14: the probe's own player, beside Live TV's pool (not `MPVPlayerController`): one `MPVHandle` with
@@ -45,6 +113,13 @@ final class PlexProbePlayer: PlexProbePlaying {
     private var isLoading = false
     private var lastError: String?
     private var appliedDisplayRate: Double?
+    /// Step 2.3: when the last seek command was sent (nil: none waiting for its restart).
+    private var seekStartedAt: ContinuousClock.Instant?
+    /// Step 2.3: the file in use again, from a position (a renderer change replaces the render context, which turns
+    /// mpv's video off until the next load). Holds the token; nil after `stop()` and `forgetSecrets()`.
+    private var reloadCommand: ((Double?) -> [String]?)?
+    /// Step 2.3: the layer's draws since the load.
+    private var renderTotals = PlexProbeResults.RenderTotals()
     /// Step 2.2's TLS check: `-plexProbeCAFile <path>` (Debug builds, launch arguments only, `PlexProbeLaunch`) points
     /// `tls-ca-file` at another bundle (e.g. an empty file, which must make the load fail). nil = `/etc/ssl/cert.pem`.
     let caFile: String?
@@ -64,6 +139,9 @@ final class PlexProbePlayer: PlexProbePlaying {
             self.mpv = mpv
             let view = MPVVideoView(mpv: mpv)
             view.onDisplayRate = { [weak self] rate in self?.applyDisplayRate(rate) }
+            view.videoLayer.onReady = { [weak self] replaced in
+                Task { @MainActor in self?.renderContextReady(replaced: replaced) }
+            }
             videoView = view
             PlexProbeLog.logger.notice("Probe: mpv core created\(self.caFile == nil ? "" : " (another CA file)", privacy: .public)")
         } catch {
@@ -74,12 +152,21 @@ final class PlexProbePlayer: PlexProbePlaying {
 
     func play(url: URL, token: String, startPercent: Int?) -> Bool {
         prepare()
-        guard let mpv else { return false }
+        guard mpv != nil else { return false }
         guard let command = PlexProbeOptions.loadCommand(url: url, token: token, startPercent: startPercent) else {
             PlexProbeLog.logger.error("Probe: the token has characters mpv can't be given; nothing loaded")
             return false
         }
-        secrets = [token] + [url.host()].compactMap { $0 }
+        load(command, secrets: [token] + [url.host()].compactMap { $0 }) { seconds in
+            PlexProbeOptions.loadCommand(url: url, token: token, startSeconds: seconds)
+        }
+        return true
+    }
+
+    /// Starts a load: the secrets for the redaction, the timers, the sleep assertion, unpaused.
+    private func load(_ command: [String], secrets: [String], reload: @escaping (Double?) -> [String]?) {
+        guard let mpv else { return }
+        self.secrets = secrets
         dropsLines = false
         if caFile != nil {
             // Security low 1: every load says so while the system's bundle isn't in use (never the path).
@@ -88,14 +175,21 @@ final class PlexProbePlayer: PlexProbePlaying {
         lastError = nil
         loadStartedAt = .now
         isLoading = true
+        seekStartedAt = nil
+        reloadCommand = reload
+        renderTotals = PlexProbeResults.RenderTotals()
+        _ = videoView?.videoLayer.takeRenderTimings(restart: true)
         sleep.hold(true)
+        // mpv keeps `pause` across loads.
+        mpv.setString("pause", "no")
         mpv.command(command)
-        return true
     }
 
     func stop() {
         isLoading = false
         loadStartedAt = nil
+        seekStartedAt = nil
+        reloadCommand = nil
         mpv?.command(["stop"])
         sleep.hold(false)
     }
@@ -104,6 +198,70 @@ final class PlexProbePlayer: PlexProbePlaying {
         secrets = []
         lastError = nil
         dropsLines = true
+        reloadCommand = nil
+    }
+
+    // MARK: Controls (step 2.3)
+
+    func togglePause() -> Bool {
+        guard let mpv else { return false }
+        mpv.command(["cycle", "pause"])
+        return mpv.string("pause") == "yes"
+    }
+
+    func seek(by seconds: Double) {
+        guard let mpv else { return }
+        seekStartedAt = .now
+        mpv.command(["seek", String(format: "%.3f", seconds), "relative"])
+    }
+
+    func seek(toFraction fraction: Double) {
+        guard let mpv else { return }
+        seekStartedAt = .now
+        mpv.command(["seek", String(format: "%.3f", min(max(fraction, 0), 1) * 100), "absolute-percent"])
+    }
+
+    func apply(_ assignments: [(name: String, value: String)]) {
+        guard let mpv else { return }
+        for assignment in assignments { mpv.setString(assignment.name, assignment.value) }
+    }
+
+    func setRenderer(_ renderer: String?) {
+        guard let layer = videoView?.videoLayer else { return }
+        layer.renderer = renderer
+        layer.requestNewRenderContext()
+    }
+
+    func cycleTrack(_ kind: PlexProbeTrackKind, forward: Bool) -> String {
+        guard let mpv else { return "no" }
+        let property = kind == .audio ? "aid" : "sid"
+        mpv.command(["cycle", property, forward ? "up" : "down"])
+        let id = mpv.string(property) ?? "no"
+        guard id != "no", let codec = mpv.string(kind == .audio ? "current-tracks/audio/codec" : "current-tracks/sub/codec")
+        else { return id }
+        return "\(id) · \(codec)"
+    }
+
+    func snapshot() async -> PlexProbeSnapshot {
+        if let layer = videoView?.videoLayer { renderTotals.add(layer.takeRenderTimings(restart: false)) }
+        let renderer = videoView?.videoLayer.renderer ?? "default"
+        guard let mpv else { return PlexProbeSnapshot(properties: [:], render: renderTotals, renderer: renderer) }
+        let properties = await Task.detached { PlexProbeSnapshot.read(mpv) }.value
+        return PlexProbeSnapshot(properties: properties, render: renderTotals, renderer: renderer)
+    }
+
+    /// A render context was made. One that replaced another (a renderer change, or Core Animation's own) leaves mpv's
+    /// video off until the next load, so a file in use is loaded again where it was (M7h 13g).
+    private func renderContextReady(replaced: Bool) {
+        guard replaced, let mpv, let reloadCommand else { return }
+        let position = mpv.double("time-pos")
+        guard let command = reloadCommand(position) else { return }
+        PlexProbeLog.logger.notice("Probe: new render context (\(self.videoView?.videoLayer.renderer ?? "default", privacy: .public)); loading the file again where it was")
+        loadStartedAt = .now
+        isLoading = true
+        seekStartedAt = nil
+        sleep.hold(true)
+        mpv.command(command)
     }
 
     /// What a log line from mpv becomes in the probe's log: redacted, or nil (dropped) after `forgetSecrets()`.
@@ -117,12 +275,17 @@ final class PlexProbePlayer: PlexProbePlaying {
             PlexProbeLog.logger.info("Probe: file loaded")
         case .playbackRestart:
             // The first one of a load is its first frame; later ones are seeks.
-            guard isLoading, let start = loadStartedAt else { return }
-            isLoading = false
-            let elapsed = start.duration(to: .now)
-            let milliseconds = Int(elapsed.components.seconds * 1000 + elapsed.components.attoseconds / 1_000_000_000_000_000)
-            PlexProbeLog.logger.notice("Probe: playing after \(milliseconds) ms")
-            onEvent?(.playing(milliseconds: milliseconds))
+            if isLoading, let start = loadStartedAt {
+                isLoading = false
+                let milliseconds = Self.milliseconds(since: start)
+                PlexProbeLog.logger.notice("Probe: playing after \(milliseconds) ms")
+                onEvent?(.playing(milliseconds: milliseconds))
+            } else if let start = seekStartedAt {
+                seekStartedAt = nil
+                let milliseconds = Self.milliseconds(since: start)
+                PlexProbeLog.logger.info("Probe: seek took \(milliseconds) ms")
+                onEvent?(.seeked(milliseconds: milliseconds))
+            }
         case .endFile(let reason, let code):
             switch reason {
             case .stop, .redirect, .quit:
@@ -149,12 +312,34 @@ final class PlexProbePlayer: PlexProbePlaying {
         }
     }
 
+    private static func milliseconds(since start: ContinuousClock.Instant) -> Int {
+        let elapsed = start.duration(to: .now)
+        return Int(elapsed.components.seconds * 1000 + elapsed.components.attoseconds / 1_000_000_000_000_000)
+    }
+
     /// As `MPVPlayerController.applyDisplayRate` (M7n step 4a): `video-sync=display-resample` needs the screen's rate.
     private func applyDisplayRate(_ rate: Double?) {
         guard let mpv, rate != appliedDisplayRate else { return }
         appliedDisplayRate = rate
         mpv.setString("display-fps-override", DisplayRefresh.overrideValue(for: rate))
         PlexProbeLog.logger.notice("Probe: display rate \(rate.map { String(format: "%.2f Hz", $0) } ?? "unknown", privacy: .public)")
+    }
+}
+#endif
+
+#if MMTVL_DEV || DEBUG
+/// M17 step 2.3: the speaker walk (a tone on one channel at a time) through mpv's `lavfi` input.
+nonisolated enum PlexProbeSpeakerWalk {
+    /// Whether this libmpv's FFmpeg opens `av://lavfi:` inputs. `PlexProbeSpeakerWalkTests` checks it with a real core.
+    /// Step 2.3 (2026-12-05): no. This FFmpeg (n9.1, the probe's own build, as MPVKit's) leaves lavfi out of its
+    /// inputs: mpv says "[lavf] Unknown lavf format lavfi", "Failed to recognize file format".
+    static let isAvailable = false
+
+    /// What the screen says instead.
+    static let unavailableText = "Speaker walk skipped: this mpv build has no lavfi input."
+
+    static func toneSource(frequency: Int, seconds: Int) -> String {
+        "av://lavfi:sine=frequency=\(frequency):sample_rate=48000:duration=\(seconds)"
     }
 }
 #endif

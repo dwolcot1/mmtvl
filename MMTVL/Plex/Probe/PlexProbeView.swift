@@ -9,10 +9,13 @@ struct PlexProbeView: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            if model.playback == .none {
+            if model.overlay == .verdict {
+                verdictSheet
+            } else if model.playback == .none {
                 list
             } else {
                 playbackBanner
+                playbackOverlays
             }
         }
         .frame(width: Theme.canvasSize.width, height: Theme.canvasSize.height, alignment: .topLeading)
@@ -164,6 +167,167 @@ struct PlexProbeView: View {
         case .playing, .none:
             EmptyView()
         }
+    }
+
+    // MARK: Step 2.3: stats, menu, verdict
+
+    @ViewBuilder
+    private var playbackOverlays: some View {
+        if model.playback == .playing {
+            HStack(alignment: .top, spacing: Theme.settingsColumnGap) {
+                if model.overlay == .stats {
+                    panel(title: "Stats", lines: Self.statsLines(model.snapshot, firstFrame: model.record?.firstFrameMilliseconds,
+                                                                 decision: model.decisionText, paused: model.isPaused))
+                }
+                Spacer(minLength: 0)
+                if model.overlay == .menu {
+                    VStack(alignment: .leading, spacing: Theme.settingsRowSpacing) {
+                        column(rows: model.menuItems.map(menuRow), focused: model.menuIndex, isActive: true)
+                        if let status = seekStatus {
+                            Text(status)
+                                .font(Theme.settingsDetailFont)
+                                .foregroundStyle(Theme.primaryText)
+                                .lineLimit(2)
+                                .padding(Theme.menuPanelPadding)
+                                .frame(width: Theme.settingsColumnWidth, alignment: .leading)
+                                .glassPanel(role: .banner)
+                        }
+                        Text("Left/Right: change · Select: apply · Back: close")
+                            .font(Theme.settingsHintFont)
+                            .foregroundStyle(Theme.secondaryText)
+                    }
+                }
+            }
+            .padding(.horizontal, Theme.settingsSideMargin)
+            .padding(.vertical, Theme.settingsBandHeight)
+            if let message = model.message {
+                VStack {
+                    Spacer(minLength: 0)
+                    Text(message)
+                        .font(Theme.settingsDetailFont)
+                        .foregroundStyle(Theme.primaryText)
+                        .padding(Theme.menuPanelPadding)
+                        .glassPanel(role: .banner)
+                }
+                .frame(width: Theme.canvasSize.width, height: Theme.canvasSize.height - Theme.settingsBandHeight)
+            }
+        }
+    }
+
+    private var seekStatus: String? {
+        switch model.seekTest {
+        case .running(let done, let total): "Seek test: \(done) of \(total)… (Back stops it)"
+        case .finished(let summary): summary
+        case nil: nil
+        }
+    }
+
+    private func panel(title: String, lines: [String]) -> some View {
+        VStack(alignment: .leading, spacing: Theme.settingsRowSpacing) {
+            Text(title)
+                .font(Theme.settingsRowFont)
+                .foregroundStyle(Theme.primaryText)
+            ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                Text(line)
+                    .font(Theme.settingsDetailFont)
+                    .foregroundStyle(Theme.secondaryText)
+                    .lineLimit(1)
+            }
+        }
+        .padding(Theme.menuPanelPadding)
+        .frame(width: Theme.settingsColumnWidth, alignment: .leading)
+        .glassPanel(role: .banner)
+    }
+
+    private func menuRow(_ item: PlexProbeModel.MenuItem) -> (title: String, detail: String) {
+        switch item {
+        case .option(let index):
+            let option = model.options[index]
+            return (option.title, option.value)
+        case .audioTrack:
+            return ("Audio Track", model.audioTrackText ?? model.snapshot?.properties["aid"] ?? "–")
+        case .subtitleTrack:
+            return ("Subtitles", model.subtitleTrackText ?? model.snapshot?.properties["sid"] ?? "–")
+        case .displayMode:
+            guard model.displayChoices.indices.contains(model.displayPick) else { return ("Display Mode", "Not available") }
+            let pick = model.displayChoices[model.displayPick]
+            let text = "\(pick.sizeText) \(pick.rateText)"
+            return ("Display Mode", pick == model.displayCurrent ? text : "\(text) · Select")
+        case .seekTest:
+            return ("Seek Test", "\(PlexProbeModel.seekTestFractions.count) seeks")
+        case .speakerWalk:
+            return ("Speaker Walk", PlexProbeSpeakerWalk.isAvailable ? "" : "Not in this build")
+        }
+    }
+
+    private var verdictSheet: some View {
+        VStack(alignment: .leading, spacing: Theme.menuTitleSpacing) {
+            Text("How did it play?")
+                .font(Theme.settingsTitleFont)
+                .foregroundStyle(Theme.primaryText)
+            Text(model.record?.title ?? "")
+                .font(Theme.settingsDetailFont)
+                .foregroundStyle(Theme.secondaryText)
+                .lineLimit(1)
+            column(rows: model.verdictItems.map(verdictRow), focused: model.verdictIndex, isActive: true)
+            Text("Select: choose · Back: skip (the result is saved without a verdict)")
+                .font(Theme.settingsHintFont)
+                .foregroundStyle(Theme.secondaryText)
+        }
+        .padding(.horizontal, Theme.settingsSideMargin)
+        .padding(.vertical, Theme.settingsBandHeight)
+    }
+
+    private func verdictRow(_ item: PlexProbeModel.VerdictItem) -> (title: String, detail: String) {
+        switch item {
+        case .good: ("Good", "")
+        case .tag(let tag): (tag.title, model.verdictTags.contains(tag) ? "✓" : "")
+        case .saveProblem: ("Save as Problem", model.verdictTags.isEmpty ? "no tags" : "\(model.verdictTags.count) tags")
+        }
+    }
+
+    /// L19's facts, one line each. Numbers, codecs and colour names only.
+    static func statsLines(_ snapshot: PlexProbeSnapshot?, firstFrame: Int?, decision: String?, paused: Bool) -> [String] {
+        guard let snapshot else { return ["Reading mpv…"] }
+        let p = snapshot.properties
+        func join(_ parts: [String?]) -> String { parts.compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ") }
+        func size(_ prefix: String) -> String? {
+            guard let w = p["\(prefix)/w"], let h = p["\(prefix)/h"] else { return nil }
+            return "\(w)×\(h)"
+        }
+        func video(_ prefix: String) -> String {
+            join([size(prefix), p["\(prefix)/pixelformat"], p["\(prefix)/primaries"], p["\(prefix)/gamma"],
+                  p["\(prefix)/sig-peak"].map { "peak \($0)" }])
+        }
+        func audio(_ prefix: String) -> String {
+            join([p["\(prefix)/format"], p["\(prefix)/channel-count"].map { "\($0) ch" }, p["\(prefix)/hr-channels"],
+                  p["\(prefix)/samplerate"].map { "\($0) Hz" }])
+        }
+        func fps(_ name: String) -> String? { snapshot.double(name).map { String(format: "%.3f", $0) } }
+        func clock(_ seconds: Double?) -> String {
+            guard let seconds, seconds.isFinite else { return "–" }
+            let total = Int(seconds)
+            return String(format: "%d:%02d:%02d", total / 3600, total / 60 % 60, total % 60)
+        }
+        let render = snapshot.render
+        return [
+            "Decoder: " + join([p["hwdec-current"], p["video-format"]]),
+            "Video in: " + video("video-params"),
+            "Video out: " + video("video-out-params"),
+            "Renderer: " + join([snapshot.renderer, p["tone-mapping"].map { "tone-mapping \($0)" },
+                                 p["target-peak"].map { "target-peak \($0)" }]),
+            "Audio in: " + join([p["audio-codec-name"], audio("audio-params")]),
+            "Audio out: " + join([p["current-ao"], audio("audio-out-params"),
+                                  p["audio-spdif"].flatMap { $0.isEmpty ? nil : "spdif \($0)" }]),
+            "Rates: " + join([fps("container-fps").map { "file \($0)" }, fps("estimated-vf-fps").map { "filtered \($0)" },
+                              fps("display-fps").map { "display \($0)" }, p["avsync"].map { "avsync \($0)" }]),
+            "Dropped \(p["frame-drop-count"] ?? "?") · decoder \(p["decoder-frame-drop-count"] ?? "?") · delayed "
+                + "\(p["vo-delayed-frame-count"] ?? "?") · mistimed \(p["mistimed-frame-count"] ?? "?")",
+            String(format: "Draws %d · slow %d · longest render %.1f ms · longest gap %.1f ms", render.draws,
+                   render.slowDraws, render.longestRenderMilliseconds, render.longestDrawGapMilliseconds),
+            "Position \(clock(snapshot.double("time-pos"))) / \(clock(snapshot.double("duration")))"
+                + (paused ? " · paused" : "") + (firstFrame.map { " · first frame \($0) ms" } ?? ""),
+        ] + (decision.map { ["Server: \($0)"] } ?? [])
     }
 }
 #endif
