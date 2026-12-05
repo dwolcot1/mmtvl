@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress** · 9 / 22 steps done · Updated 2026-12-05
+**Overall: 🔵 In progress** · 10 / 22 steps done · Updated 2026-12-05
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -17,7 +17,7 @@
 | 0.9 | Dev build D1 on the mini: install, grants, sync, switch back | human, release | ⬜ Not started | – | |
 | 1.1 | Build our own libmpv (time-boxed, with a ladder) | implementer, security | 🟡 Done, pending approval | ✅ PASS | **rung A**; `3040521` on `m17-probe` (recipe, pins, patches, checksums; `verify-checksums.sh` OK, 29 xcframeworks); security: 1 Medium (recipe) fixed, lows fixed; Pending approvals 7 |
 | 1.2 | Probe branch uses the local package | implementer | 🟡 Done, playback unverified | ✅ PASS | `7c0846d` on `m17-probe`; suite 2251 tests passed, Staging builds; **Live TV playback not checked: this Mac's screen was locked** (Deviations) |
-| 2.1 | Probe API, models and the test matrix | implementer | ⬜ Not started | – | |
+| 2.1 | Probe API, models and the test matrix | implementer | 🟡 Done, pending approval | ✅ PASS | `e2d5bae` on `m17-probe`; suite 2281 tests passed; QA minors fixed; Pending approvals 11 |
 | 2.2 | Probe player and screen | implementer, security | ⬜ Not started | – | |
 | 2.3 | Probe controls, measurements and verdicts | implementer | ⬜ Not started | – | |
 | 2.4 | Transcode check | implementer | ⬜ Not started | – | |
@@ -38,10 +38,10 @@ QA column: ✅ PASS · ❌ FAIL (round n) · – not run.
 
 This table is the source of truth for progress; the step checkboxes below mirror it.
 
-> **Next session starts here:** step 2.1, "Probe API, models and the test matrix" (and, with this Mac unlocked, step 1.2's Live TV check), on the branch
+> **Next session starts here:** step 2.2, "Probe player and screen" (and, with this Mac unlocked, step 1.2's Live TV check), on the branch
 > `m17-probe` (worktree `.claude/worktrees/m17-probe`, cut from `master` after PR #23). Steps 0.8 and 0.9 wait for the user.
 > Read: `CLAUDE.md`, this
-> file's *Design* and step 2.1. Verify with:
+> file's *Design* and step 2.2. Verify with:
 > `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test`.
 > Every question under *Decisions needed from the user* is answered (2026-12-05). In flight: none. Step 1.1's
 > package is staged outside the repo (`~/Developer/mpvkit-build/MPVKit-local/`) until `m17-probe` exists.
@@ -746,7 +746,7 @@ Every step builds and passes the full suite:
 
 ### Phase 2: the playback probe (same branch)
 
-- [ ] **2.1 Probe API, models and the test matrix** `[implementer]`: files: `Plex/Probe/PlexProbeAPI.swift`,
+- [x] **2.1 Probe API, models and the test matrix** `[implementer]`: files: `Plex/Probe/PlexProbeAPI.swift`,
   `PlexProbeModels.swift`, `PlexProbeCatalog.swift`, `Plex/PlexAccount.swift`, tests and fixtures
   - `PlexAccount.probeServer() async -> (url: URL, token: String)?` (under L11's condition): `connect()`
     and the server token. `PlexProbeAPI` (`nonisolated enum`, pure, like `PlexAPI`): requests for
@@ -1115,6 +1115,20 @@ Run questions (2026-12-05):
   unlocked:** `open build/Build/Products/Debug/MMTVL.app --args -windowed YES -liveTVMuted YES` in
   the worktree, then the MPV `log show` line for "Playing after", "Stats" and no "unable to set the
   input channel layout". Steps 2.2–4.1 need the Mac unlocked for the same reason.
+- **2026-12-05, step 2.1:** built as L18. The token travels only in `PlexAPI.headers`, never in a URL;
+  `partURL` builds a URL only on the server's own scheme, host and port; a Part's `file` path is
+  never decoded; library and item keys must be plain digits; a scan stops a library whose pages
+  repeat, reads at most 100,000 items in all, and throws on cancellation. `probeServer()` falls back
+  to the user token when there is no server token (as `loadContinueWatching` does). **Taken (Pending
+  approvals 11):** stream details are read for at most 60 candidates per class, highest bitrate
+  first, and the Media list has no subtitle or HDR fields, so the subtitle classes all see the same
+  60 items and a class found only on low-bitrate files is reported as none: the findings report must
+  say so for each empty class. **Unverified until a real server answers (steps 2.2, 2.3):** the
+  decision request's parameters and `X-Plex-Client-Profile-Extra` syntax, and `Range` on parts.
+  **For step 2.2:** URLSession's default redirect handling would carry the token header to another
+  host; the probe's requests must refuse redirects. **This Mac's Debug build isn't signed in to
+  Plex** (no `plex-token` item), so steps 2.2–3.2's on-screen checks here also need a Plex sign-in
+  (Settings → Plex → Sign In), besides the unlocked screen.
 
 ## Pending approvals
 
@@ -1130,6 +1144,7 @@ Run questions (2026-12-05):
 | 8 | 2026-12-05 | 0.4 | Should release builds accept only a Developer ID-signed MMTVL Dev for the sync (the plan's requirement accepted any certificate of the team) | Yes: non-DEBUG builds pin Developer ID; Debug keeps the team-only check | Team-only everywhere, as the plan wrote | One line in `DevSync.devRequirement` and its test | |
 | 9 | 2026-12-05 | 0.4 | Open lows on the sync (path-compared trusted apps, descriptor-relative writes, the extra-keychain tripwire, L6 signature check, `isTerminated` test) and production's `Keychain.set` naming no keychain | Not done now; `Keychain.set` left for a later milestone | Fix `Keychain.set` (confine to the login keychain) before 1.4.1; use the private requirement SPI | An implementer + QA + security round on `App/Keychain.swift` / `DevSync.swift` | |
 | 10 | 2026-12-05 | 1.2 | A Release build on `m17-probe` doesn't link (arm64-only libmpv) | Leave it: the branch is never merged and Dev builds use Staging, which is set to arm64 | `ARCHS = arm64` on Release too | One build setting | |
+| 11 | 2026-12-05 | 2.1 | Which items the scan reads stream details for | At most 60 per class, highest bitrate first (L18's wording) | Separate sampling for the stream-only classes (subtitles, HDR kinds), e.g. lowest bitrate too | More metadata requests per scan; a change in `PlexProbeCatalog.candidateKeys` | |
 
 ## Closing
 
