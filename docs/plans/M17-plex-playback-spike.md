@@ -1,0 +1,972 @@
+# M17 — Spike: MMTVL Dev, then Plex playback on the mini
+
+## Status
+
+**Overall: ⬜ Planned** · 0 / 22 steps done · Updated 2026-12-05
+
+| # | Step | Role | Status | QA | Commit / note |
+|---|---|---|---|---|---|
+| 0.1 | `AppVariant` and variant-aware paths | implementer | ⬜ Not started | – | |
+| 0.2 | `Staging` configuration: MMTVL Dev builds | implementer | ⬜ Not started | – | |
+| 0.3 | Dev icon | designer | ⬜ Not started | – | |
+| 0.4 | `-syncToDev`: production copies its setup to Dev | implementer, security | ⬜ Not started | – | |
+| 0.5 | Scripts: `release.sh --dev`, `deploy-mm.sh --dev` / `--switch` | implementer, security | ⬜ Not started | – | |
+| 0.6 | Security review of phase 0, PR, merge | security-reviewer, release | ⬜ Not started | – | |
+| 0.7 | Docs for phase 0 | doc | ⬜ Not started | – | |
+| 0.8 | Production release 1.4.1 (carries the sync) | human, release | ⬜ Not started | – | |
+| 0.9 | Dev build D1 on the mini: install, grants, sync, switch back | human, release | ⬜ Not started | – | |
+| 1.1 | Build our own libmpv (time-boxed, with a ladder) | implementer, security | ⬜ Not started | – | |
+| 1.2 | Probe branch uses the local package | implementer | ⬜ Not started | – | |
+| 2.1 | Probe API, models and the test matrix | implementer | ⬜ Not started | – | |
+| 2.2 | Probe player and screen | implementer, security | ⬜ Not started | – | |
+| 2.3 | Probe controls, measurements and verdicts | implementer | ⬜ Not started | – | |
+| 2.4 | Transcode check | implementer | ⬜ Not started | – | |
+| 3.1 | Poster measurements | implementer | ⬜ Not started | – | |
+| 3.2 | Grid benchmarks | implementer | ⬜ Not started | – | |
+| 4.1 | Dry run on the dev Mac | qa-deep | ⬜ Not started | – | |
+| 4.2 | Security review of the probe branch | security-reviewer | ⬜ Not started | – | |
+| 4.3 | Dev build D2 and the TV session | human, release | ⬜ Not started | – | |
+| 4.4 | Fixes or fallback pass (Dev build D3, only if needed) | implementer, human | ⬜ Not started | – | |
+| 4.5 | Findings report | doc | ⬜ Not started | – | |
+| 4.6 | Go or no-go | human | ⬜ Not started | – | |
+| – | Final QA (phase 0 range; the probe branch) | qa | ⬜ Not started | – | |
+| – | Close-out & archive | orchestrator | ⬜ Not started | – | |
+
+Legend: ⬜ Not started · 🔵 In progress · ✅ Done · 🟡 Done, pending approval · 🔴 Blocked ·
+👤 Waiting on a person (hardware, device, visual check) · ⏭️ Skipped (reason in note).
+QA column: ✅ PASS · ❌ FAIL (round n) · – not run.
+
+This table is the source of truth for progress; the step checkboxes below mirror it.
+
+> **Next session starts here:** step 0.1, "`AppVariant` and variant-aware paths", on a new branch
+> `m17-dev-variant` (push `master` first if it is ahead of `origin/master`). Read: `CLAUDE.md`, this
+> file's *Design → Phase 0* and step 0.1. Verify with:
+> `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test`.
+> Ask every question under *Decisions needed from the user* before starting.
+
+| | |
+|---|---|
+| Sub plan of | `docs/plans/MASTER_PLAN.md` |
+| Depends on | M7n (frame timing), M15 (release and deploy scripts, Sparkle), M7 (Plex sign-in) |
+| Master plan decisions used | D8, D9, D20, D22, D28, D33, D58, D61, D62, D65; Q29, Q41, Q42, Q45, Q46 |
+| Planned | 2026-12-05 |
+
+## Goal
+
+Two things exist when this is done.
+
+**MMTVL Dev** (phase 0, D65): a second app, `/Applications/MMTVL Dev.app` (bundle id
+`dev.mmtvl.launcher.dev`), built from the same sources, notarized and deployed to the mini by the same
+scripts. It has its own settings folder, Keychain items, caches and permissions, never updates itself,
+and starts with production's whole setup copied over by one command, so nothing is entered twice. One
+of the two runs at a time; one command switches between them. The user's words (2026-12-05): "a
+separate test build … installed along side the current production MMTVL build so we can test a dev
+build separately"; "an option to sync settings from production MMTVL to MMTVL Dev so that settings
+dont need to be reconfigured"; "Dev can be notarized and has the same automated deployment".
+
+**An answer on Plex playback** (phases 1–4, D61): in MMTVL Dev, a **Plex Probe** screen plays the
+user's own files straight from the Plex Media Server through MMTVL's libmpv path, on the mini, the
+receiver and the plasma, and measures what D62 needs (poster fetch and decode times, three grid
+implementations). The user watches a fixed matrix of files (HDR10, Dolby Vision, lossless audio, 24 fps
+film, subtitles), rates each with the remote, and compares with Plex HTPC. It ends with a findings
+report, the numbers for D62, answers to Q41, Q42 and Q45, and the user's **go or no-go** for M18.
+
+## Out of scope
+
+- **Any Plex screen a user would keep.** No libraries, hubs, detail pages, watch state, Home users or
+  themes: M18. The probe never reports progress to the server (nothing is marked watched).
+- **`PlexKit`** (the package, D61): M18. The probe's API code is throwaway, on a branch.
+- **Changing production's mpv.** Production stays on MPVKit 1.0.0 (D22). Our own libmpv build lives
+  only on the probe branch and in MMTVL Dev (L12). Which mpv the Plex client ships with is Q47.
+- **Merging the probe.** The branch `m17-probe` is pushed and kept, never merged (L13). Phase 0 merges.
+- **Syncing YouTube's sign-in to Dev.** WebKit's data is per bundle id; Dev signs in to YouTube itself
+  if a test needs it.
+- **Dev → production sync, or a two-way sync.** One way only (D65).
+- **Running both apps at once.** Not supported (D65); the newcomer quits (L6).
+- **Bitstreaming TrueHD or DTS-HD MA.** No shipping macOS player does it (findings, D); the probe only
+  lists what the HDMI device offers. LPCM is the baseline.
+
+## Research & findings
+
+Researched 2026-12-05. **[V]** = read in a primary source or measured; **unverified** = not, with how
+to check. Line numbers are the repo's at `5420394`.
+
+### A. The current code: one fixed folder, service and name
+
+- **Build configurations:** only Debug and Release, no xcconfig. App target settings are identical in
+  both: `PRODUCT_BUNDLE_IDENTIFIER = dev.mmtvl.launcher` (`MMTVL.xcodeproj/project.pbxproj:290`,
+  `:326`), `PRODUCT_NAME = "$(TARGET_NAME)"` (`:291`, `:327`), `INFOPLIST_FILE =
+  Config/Updater-Info.plist` (`:278`, `:314`) merged with `GENERATE_INFOPLIST_FILE = YES`,
+  `ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon` (`:266`, `:302`), `CODE_SIGN_IDENTITY = "Apple
+  Development"`, `DEVELOPMENT_TEAM = H846CY8RB4`, hardened runtime on. `CURRENT_PROJECT_VERSION = 51`
+  appears 4 times (`:272`, `:308`, `:341`, `:360`); `MARKETING_VERSION = 1.4.0` (`:289`, `:325`, tests
+  `:344`, `:363`). The test target's `TEST_HOST` names `MMTVL.app/Contents/MacOS/MMTVL` (`:350`,
+  `:369`). One shared scheme, `MMTVL` (Archive: Release; Test and Launch: Debug).
+- **Settings folder:** one literal, `LaunchItemStore.defaultDirectory` =
+  `~/Library/Application Support/MMTVL` (`MMTVL/Launcher/LaunchItemStore.swift:7-9`). Everything hangs
+  off it: `AppDelegate.swift:98` (the root for `settings.json`, `key-bindings.json`, `plex.json`, the
+  IPTV files), `:126`, `:1523`, the update marker (`:425`, `:450`, `:817`), `TileArt.swift:33-34`,
+  `EPGStore.swift:35-37` (`guide.sqlite`).
+- **Keychain:** `Keychain.service = "dev.mmtvl.launcher"` (`MMTVL/App/Keychain.swift:7`); queries hold
+  only class, service and account (`:57-63`), no `kSecAttrAccess`. The seven accounts, all of them:
+  `launcher-pin` (`PIN/PINStore.swift:5`), `plex-token`, `plex-server-token`
+  (`Plex/PlexConfig.swift:39-40`), `iptv-playlist-url`, `iptv-guide-urls`, legacy `iptv-guide-url`
+  (`IPTV/Sources/IPTVSourceStore.swift:7-11`), `phone-remote-phones` (`RemoteServer/Pairing.swift:146`).
+  `IPTVSourceStore` (`:23`) and `PairedPhoneStore` (`Pairing.swift:153-155`) default to
+  `Keychain.service`; `PINStore` and `PlexTokenStore` always use it.
+- **Caches:** the logo cache path is a literal with the bundle id,
+  `dev.mmtvl.launcher/ChannelLogos` (`IPTV/ChannelLogoCache.swift:25-28`). The gunzip folder
+  `~/Library/Caches/MMTVL` (`IPTV/EPG/GuideImporter.swift:35`) holds unique temporary files: sharing it
+  is harmless, leave it.
+- **Updater:** `AppDelegate.setUpUpdater(kiosk:)` (`AppDelegate.swift:388-417`) asks
+  `SoftwareUpdater.offReason(debugBuild:windowed:)` (`Updates/SoftwareUpdater.swift:189-193`); with no
+  reason it creates `SparkleEngine()` (`AppDelegate.swift:404`,
+  `Updates/UpdaterEngine.swift:22-39`). Off-reason texts: `Updates/UpdateStatus.swift:41`. Sparkle's
+  keys come from `Config/Updater-Info.plist` (`SUFeedURL` = production's appcast,
+  `SUEnableAutomaticChecks`, `SUPublicEDKey`, …).
+- **Login item:** `LoginItem.apply(enabled:)` uses `SMAppService.mainApp` (`App/LoginItem.swift:12-29`),
+  called in kiosk mode with `settings.launchAtLogin` (`AppDelegate.swift:254-255`). Per bundle: a
+  synced `launchAtLogin: true` would register Dev at login.
+- **Names shown or sent:** version label `AppVersion.label` (`App/AppVersion.swift:22`), drawn under
+  the home clock (`AppDelegate.swift:233`, `:1487`; `Launcher/HomeView.swift:23`, `:116`) and in
+  Settings → About (`Settings/SettingsModel+Pages.swift:443-453`; the folder footer is `:451`); window
+  title (`App/KioskWindowController.swift:41`); DIAL `friendlyName: "MMTVL"` (`AppDelegate.swift:957`);
+  `X-Plex-Product` (`Plex/PlexAPI.swift:179`).
+- **Launch:** `AppDelegate.applicationDidFinishLaunching` (`AppDelegate.swift:95-280`) returns early
+  when hosting tests (`:96`); nothing creates a file, Keychain item or listener before `:98`. Launch
+  arguments are read from `UserDefaults.standard` (`App/AppEnvironment.swift:5`).
+- **What two copies would fight over if both ran:** the Siri Remote (seized,
+  `Input/SiriRemote/SiriRemoteHID.swift:212`), the event tap (`Input/GlobalEventTap.swift:150`), the
+  CEC tunnel and the serial port, the phone remote's ports 8765/8766 (`App/AppSettings.swift:16`), DIAL
+  8770 (falls back to a free port) and SSDP 1900 (shared). Kept apart by macOS per bundle id:
+  UserDefaults (Sparkle's `SU*` keys too), WebKit data, the login item, TCC grants, Sparkle's launchd
+  jobs (`<bundle id>-sparkle-updater`).
+- **Scripts:** `scripts/release.sh` hard-codes `MMTVL.xcarchive` (`:35`), `export/MMTVL.app` (`:36`),
+  the Autoupdate path (`:120`), the zip name (`:184`), `-configuration Release` (`:89-90`, `:104-105`);
+  it bumps every `CURRENT_PROJECT_VERSION` with one global `sed` (`:76-79`), so a new configuration
+  shares the counter (Q46) for free. `scripts/release-checks.zsh` is name-agnostic except `feed_url`
+  (`:8`) and `check_updater_keys` (`:119-144`). `scripts/deploy-mm.sh`: `app=/Applications/MMTVL.app`
+  (`:53`), `pgrep -x MMTVL` (`:64-72`, `:168-185`), Sparkle's job names (`:81`, `:86`), the relaunch
+  marker's path (`:151-156`), and the zip glob `MMTVL-*-build*.zip` (`:36`, `:210`, `:221`, `:244`),
+  **which would also match `MMTVL-Dev-…` zips**. Tests exist for `make-appcast.sh` and
+  `release-checks.zsh`; none for `deploy-mm.sh`. `scripts/ExportOptions.plist` has nothing per bundle.
+
+### B. The Keychain copy (measured on this Mac, macOS 27.2.1, throwaway items only)
+
+Two probe apps with different bundle ids, both signed Developer ID with the hardened runtime:
+
+| Test | Result |
+|---|---|
+| B reads A's item (default access) | **Blocks on a password prompt.** Same team isn't enough: the trusted-app list and the partition list are separate checks and both must pass ([Quinn, thread 845980](https://developer.apple.com/forums/thread/845980)) |
+| A adds an item with `SecAccessCreate` trusting A and B; B reads | **OSStatus 0, no prompt** |
+| B rebuilt (new hash, same designated requirement), or moved; reads the shared item | 0 |
+| `SecTrustedApplicationCreateFromPath` on a missing path | 100002; the item silently ends up A-only |
+| A `SecItemUpdate`s the data of an item B owns | 0; B reads the new value; the item stays B-only |
+| A `SecItemDelete`s an item B owns | −25244 `errSecInvalidOwnerEdit` |
+| `/usr/bin/security add-generic-password -T B.app`; B reads | Prompts (partition `apple-tool:`) |
+
+- So **production can write items Dev reads without a prompt**; Dev can't read production's. The
+  snippet that worked:
+  ```swift
+  var me: SecTrustedApplication?, dev: SecTrustedApplication?
+  SecTrustedApplicationCreateFromPath(nil, &me)
+  SecTrustedApplicationCreateFromPath("/Applications/MMTVL Dev.app", &dev)   // 100002 if missing
+  var access: SecAccess?
+  SecAccessCreate("MMTVL Dev" as CFString, [me!, dev!] as CFArray, &access)
+  SecItemAdd([kSecClass: kSecClassGenericPassword, kSecAttrService: "dev.mmtvl.launcher.dev",
+              kSecAttrAccount: account, kSecValueData: data, kSecAttrAccess: access!] as CFDictionary, nil)
+  ```
+- `SecAccessCreate` and `SecTrustedApplicationCreateFromPath` are deprecated but work on 27.2.1.
+  **Unverified** on a future macOS; Apple won't promise the file keychain's access rules stay
+  ([TN3137](https://developer.apple.com/documentation/technotes/tn3137-on-mac-keychains)). The fallback
+  is in *Risks*.
+- The data protection keychain with a shared access group needs a provisioning profile in both apps:
+  ruled out (`App/Keychain.swift:4-5`).
+- **Unverified:** the same with an **Apple Development** signed pair (Debug builds on the dev Mac).
+  Step 0.4 checks it; it only matters for testing.
+
+### C. A third build configuration
+
+- Per-configuration settings on the one app target cover everything Dev needs: `PRODUCT_NAME`,
+  `PRODUCT_BUNDLE_IDENTIFIER`, `ASSETCATALOG_COMPILER_APPICON_NAME`,
+  `SWIFT_ACTIVE_COMPILATION_CONDITIONS`, `INFOPLIST_FILE`. A second target would duplicate settings,
+  package links and a scheme. **Configuration, not target** (L1).
+- Swift packages map a custom configuration to Debug or Release by an undocumented name rule: names
+  containing "debug" or "development" build as Debug, everything else as Release
+  ([Swift Forums 36259](https://forums.swift.org/t/how-to-use-a-custom-build-configuration-in-a-swift-package/36259?page=2)).
+  "Dev" is too close; the configuration is named **`Staging`**. **Unverified** for this project: step
+  0.2 greps the build log for GRDB's optimisation flag and checks `build/Build/Products/Staging/`.
+- A product name with a space changes the default module name to `MMTVL_Dev`: pin
+  `PRODUCT_MODULE_NAME = MMTVL`.
+- Notarization takes no bundle id; the Keychain profile `mmtvl-notary` and `ExportOptions.plist` work
+  unchanged (`xcodebuild -help`: `provisioningProfiles` is for manual signing only).
+
+### D. mpv, as shipped and upstream
+
+- **MPVKit:** 1.0.0 (pinned) = mpv 0.41.0, FFmpeg n8.1.2, libplacebo 7.360.1. The only later release is
+  the prerelease [`1.1.0-n9.0.2`](https://github.com/mpvkit/MPVKit/releases/tag/1.1.0-n9.0.2)
+  (2026-10-07), still mpv 0.41.0. Open, unmerged: MPVKit PR #89 "mpv v0.42.0 && FFmpeg n9.1". mpv 0.42
+  needs libplacebo ≥ 7.387.0. The LGPL `MPVKit` product still exists. MPVKit patches mpv three times
+  (`Sources/BuildScripts/patch/libmpv/`), none in coreaudio. [V]
+- **CoreAudio on macOS 27** ([mpv #18384](https://github.com/mpv-player/mpv/issues/18384)): mpv 0.40
+  and 0.41 pass the wrong type to the audio unit's channel map; macOS 27 rejects it (`unable to set the
+  input channel layout on the audio unit (-50)`) for planar formats, and mpv falls back to
+  `ao=avfoundation`. Fixed in **0.42.0** (released 2026-11-05, PR #18679). The mini is on 27.2.1
+  (`ssh mm sw_vers`, 2026-12-05), so **0.41 can't answer Q42**. Still open in 0.42: `coreaudio_exclusive`
+  reload loop on macOS 27 (#18772), Audio MIDI Setup's L/R swap ignored (#18802). [V]
+- **HDR to SDR in the render API (mpv ≤ 0.42):** `vo=libmpv` always uses the old `gpu` renderer.
+  Defaults: `tone-mapping=auto` (→ bt.2390), `target-trc=auto`, `target-peak=auto` (203 nits),
+  `gamut-mapping-mode=auto`. Only the curves auto, clip, mobius, reinhard, hable, gamma, linear and
+  bt.2390 exist there (`video/out/gpu/video.c:2733-2747` at v0.41.0). `hdr-compute-peak` needs compute
+  shaders (GL 4.3); macOS stops at 4.1, so tone mapping uses static metadata only (**unverified** on
+  the M4: look for "Disabling HDR peak computation" in a verbose log). VideoToolbox frames reach GL
+  zero-copy, 10-bit as P010 (`video/out/hwdec/hwdec_mac_gl.c:92-138`). [V]
+- **Dolby Vision:** the `gpu` renderer ignores the RPU (`video.c:1004`). Profile 5 (no HDR10 fallback)
+  shows green and purple; profiles 7, 8.1 and 8.4 play as their HDR10/HLG base layer (inferred from the
+  code, **unverified** on a file). Correct DV needs `gpu-next`. [V]
+- **`gpu-next` in the render API:** merged to mpv **master** on 2026-11-22
+  ([PR #18845](https://github.com/mpv-player/mpv/pull/18845), merge `37d7b139`), for 0.43: client API
+  2.7, `MPV_RENDER_PARAM_RENDERER` = `gpu` | `gpu-next`, default `gpu-next`, over the same OpenGL
+  context (no Vulkan). Known macOS fault: shader errors with VideoToolbox frames
+  ([#18903](https://github.com/mpv-player/mpv/issues/18903)), fixed by
+  [libplacebo MR 962](https://code.videolan.org/videolan/libplacebo/-/merge_requests/962). **Unverified:**
+  whether MR 962 is merged, and whether libplacebo's peak detection works on GL 4.1. A contributor
+  reports DV profiles 5 and 8 rendering correctly through a render-API `gpu-next` on macOS 26 (closed
+  PR #18607; secondary). [V]
+- **Lossless audio:** FFmpeg decodes DTS-HD MA losslessly (`libavcodec/dcadec.c:217-275`) and TrueHD
+  to 7.1 PCM (Atmos objects dropped; **unverified**, `ffprobe` shows 7.1). `ao=coreaudio` picks its
+  layouts from the device's preferred layout, so **Audio MIDI Setup → Configure Speakers must say 5.1
+  or 7.1** or mpv downmixes (`audio/out/ao_coreaudio_chmap.c:487-503`). mpv's manual recommends an
+  explicit `--audio-channels=7.1,5.1,stereo` for HDMI. [V]
+- **Passthrough:** mpv 0.41/0.42 can pass only AC-3 and DTS core on macOS
+  (`audio/out/ao_coreaudio_utils.c:151-153`, `:185-193`; `ao_coreaudio_exclusive.c:305`: "HD formats
+  not supported"). Kodi's macOS sink advertises no TrueHD or DTS-HD MA either. A Plex developer said
+  Plex HTPC decodes HD audio to PCM on a Mac
+  ([forum](https://forums.plex.tv/t/mac-mini-m2-htpc-limitations-issues-and-tips/850823); secondary).
+  An open mpv PR (#18801) uses undocumented HDMI format ids for E-AC-3 and TrueHD; not merged, one
+  failed third-party test. So Plex HTPC's "lossless audio" is almost certainly **multichannel PCM**. [V]
+- **24 fps on 60 Hz:** `video-sync=display-resample` keeps 3:2 cadence; `interpolation=yes` smooths it
+  by blending and is wired into the render API (`libmpv_gpu.c:145`). Kodi and Plex Media Player switch
+  the display mode with public APIs (`CGDisplayCopyAllDisplayModes`, `CGDisplayModeGetRefreshRate`,
+  `CGDisplaySetDisplayMode`); Plex HTPC has "Enable Refresh Rate Switching". **Unverified:** whether
+  macOS lists 23.976/24 Hz modes for the plasma through the receiver; the probe lists them (step 2.3).
+  Expect an HDMI re-sync (hot-plug events, an audio device drop) on each switch. [V]
+- **Subtitles:** text (libass) and image (PGS) both render in the render API (`libmpv_gpu.c:143`),
+  drawn after tone mapping at normal SDR brightness; keep `blend-subtitles=no`. With `gpu-next`, PGS
+  can take the video's colour space ([#18286](https://github.com/mpv-player/mpv/issues/18286), open). [V]
+
+### E. The player and Plex code the probe builds on
+
+- **Options:** `MPVOptions.all` (`MMTVL/IPTV/Player/MPVOptions.swift:31-48`): `vo=libmpv`,
+  `hwdec=videotoolbox`, scripts off (`:24-28`), `video-sync=display-resample` (`:45`),
+  `video-timing-offset=0` last (`:47`; `MPVOptionsTests.swift:11-14` asserts it). Nothing sets `ao`,
+  `audio-channels`, `audio-spdif`, `aid`, `sid`, any `sub-*`, or any colour or tone-mapping option.
+- **Core:** `MPVHandle.init(options:logLevel:onEvent:)` (`IPTV/Player/MPVHandle.swift:27`) takes any
+  option list; API `command`, `string`, `double`, `int64`, `setString` (`:54-89`); no observe API
+  (properties are polled). Events: `fileLoaded`, `playbackRestart`, `endFile`, `log` (`:5`). Every log
+  line passes `MPVLogText.redacted` (`IPTV/Player/MPVLogText.swift:7-9`), which replaces
+  `scheme://…` up to whitespace. **It doesn't cover a token in `http-header-fields`.**
+- **Layer:** `MPVVideoLayer: CAOpenGLLayer` (`IPTV/Player/MPVVideoView.swift:7`), GL 3.2 core, default
+  8-bit format, no colour space (`:40-47`); `createRenderContext` (`:134`) passes API type and init
+  params only; `draw` (`:91`) passes FBO and FLIP_Y (`:108-111`), on the main thread. The view reports
+  the screen's rate (`:195`, `:213-230`; `IPTV/Player/DisplayRefresh.swift:20-25`).
+- **`MPVPlayerController`** (`IPTV/Player/LivePlayer.swift:49`) is Live TV's: its core is private
+  (`:74`), loads go through `StreamResolver` and `HLSRelay` (`:257-311`, `loadRoute` `:442`), seeking is
+  timeshift-only (`:184`), retries are live-stream rules (`:424`). **The probe doesn't use it.** Reuse:
+  `PlaybackStats` (`IPTV/Player/PlaybackStats.swift:143`, the properties read), `RenderRecorder`
+  (`:50`), `SleepAssertion` (`IPTV/Player/SleepAssertion.swift:7`).
+- **Screens:** `AppRouter.Screen` (`Launcher/AppRouter.swift:15-22`). A new case touches
+  `stillScreenName` (`:694`), `route` (`:913`), `screenBody` (`:1665`), `screenBackground` (`:1696`),
+  `content` (`:1740`), `updateLivePreview` (`:361`, returns early only for `.liveTV`) and
+  `ScreenVideoLayout.placements` (`Launcher/ScreenVideoLayout.swift:29`; `[]` for screens without Live
+  TV video, `:40`). `goHome()` is `:1318`. Debug demos to copy: `-powerMenuDemo`
+  (`AppDelegate.swift:335`). Debug-only Settings row pattern: `SettingsModel+Pages.swift:1401-1408`,
+  action in `SettingsModel.perform` (`Settings/SettingsModel.swift:403`, `:619`), side effects through
+  `SettingsEnvironment` closures.
+- **Plex:** `PlexAPI` (`Plex/PlexAPI.swift:5`) builds requests; the token goes in the `X-Plex-Token`
+  header (`:191-202`), never a URL (`:248`). `Metadata` (`:103`) has no Media, Part or Stream.
+  `imageURL(server:path:width:height:)` is `:249`. `PlexAccount` (`Plex/PlexAccount.swift:9`) keeps the
+  server URL, `serverToken` and `config` **private**; `connect()` (`:238`) picks the first https,
+  non-relay connection whose `/identity` matches. Network: `PlexNetwork` (`Plex/PlexNetwork.swift:4-10`),
+  URLSession, system trust.
+- **Lists and images today:** nothing uses `LazyVGrid`, `LazyVStack` or `NSCollectionView`. The home
+  grid is eager stacks with an offset (`Launcher/HomeView.swift:88-100`); the guide draws a window of
+  buffered rows (`IPTV/Guide/GuideView.swift:255-283`). Plex art: `ShelfImageLoader`
+  (`Launcher/ShelfImageLoader.swift:9`), memory only, 60 entries. Disk cache pattern:
+  `ChannelLogoCache` (`IPTV/ChannelLogoCache.swift:12`, off-main decode `:115`, `:130`).
+- **License test:** `ThirdPartyLicensesTests.everyEmbeddedFrameworkBelongsToExactlyOneComponent`
+  (`MMTVLTests/ThirdPartyLicensesTests.swift:33-47`) fails when the embedded frameworks differ from
+  `Settings/ThirdPartyLicenses.swift`'s list (`:55-227`).
+
+### F. The Plex Media Server API (from the spec at [developer.plex.tv/pms](https://developer.plex.tv/pms/), v1.2.5)
+
+- The token is expected in the `X-Plex-Token` header; `X-Plex-Client-Identifier` is required;
+  `Accept: application/json`. [V]
+- `GET /library/sections` lists libraries. `GET /library/sections/{id}/all?type=1` (movies; 4 =
+  episodes) lists items, paged with `X-Plex-Container-Start` / `-Size`. `GET /library/metadata/{id}`
+  returns the Media → Part → Stream tree. Stream fields: `streamType` (1 video, 2 audio, 3 subtitle),
+  `codec`, `profile`, `bitDepth`, `colorPrimaries`, `colorTrc`, `colorSpace`, `audioChannelLayout`,
+  `key`; the `DOVI*` fields (`DOVIPresent`, `DOVIProfile`, `DOVIBLCompatID`, …) aren't in the spec but
+  python-plexapi parses them (`plexapi/media.py:297-344`). [V] **Unverified:** server-side filters
+  such as `hdr=1` or `audioCodec=truehd`; the probe classifies in the client.
+- Direct play is the Part's `key` (`/library/parts/{id}/{stamp}/file.ext`). The spec warns that a part
+  asked for **without a decision** may get 503 and that "ad-hoc decisions … may be removed": call
+  `GET /video/:/transcode/universal/decision` first. Its parameters: `path`, `mediaIndex`, `partIndex`,
+  `directPlay`, `directStream`, `protocol`, `subtitles`, …; client abilities go in the
+  `X-Plex-Client-Profile-Extra` header (`add-direct-play-profile(type=videoProfile&container=…)`,
+  `add-limitation(…)`, joined with `+`). **Unverified:** byte ranges on parts (the spec doesn't say);
+  check with one `Range: bytes=0-1` request (step 2.1). [V]
+- Sidecar subtitles: `GET /library/streams/{id}.{ext}`. Images: `GET /photo/:/transcode` with `width`,
+  `height`, `minSize`, `upscale`, `format` (`jpg` or `png`), `quality`; no WebP or HEIC output. [V]
+- Sign-in: classic tokens still work; Plex recommends JWT (7-day tokens) since 2025-10, with no end
+  date found for the classic flow. A matter for M18, noted in the findings report. [V]
+
+## Design
+
+### Phase 0: MMTVL Dev
+
+**L1. A `Staging` build configuration, not a target** (findings C). Project, app and test target each
+get `Staging`, copied from Release. On the app target it differs in:
+
+| Setting | Staging |
+|---|---|
+| `PRODUCT_NAME` | `"MMTVL Dev"` |
+| `PRODUCT_MODULE_NAME` | `MMTVL` |
+| `PRODUCT_BUNDLE_IDENTIFIER` | `dev.mmtvl.launcher.dev` |
+| `INFOPLIST_FILE` | `Config/Dev-Info.plist` (no Sparkle keys) |
+| `INFOPLIST_KEY_CFBundleDisplayName` | `"MMTVL Dev"` |
+| `ASSETCATALOG_COMPILER_APPICON_NAME` | `AppIconDev` |
+| `SWIFT_ACTIVE_COMPILATION_CONDITIONS` | `"MMTVL_DEV $(inherited)"` |
+
+No new scheme: `xcodebuild -scheme MMTVL -configuration Staging …`. Debug builds stay production's
+variant (they share production's data on the dev Mac, as now). `Config/Dev-Info.plist` holds two keys
+filled from build settings the script passes: `MMTVLBuildBranch = $(MMTVL_BUILD_BRANCH)`,
+`MMTVLBuildCommit = $(MMTVL_BUILD_COMMIT)`.
+
+**L2. `AppVariant`** (`MMTVL/App/AppVariant.swift`, `nonisolated enum`): the only place that knows
+which app this is. Production's values are today's, byte for byte.
+
+```swift
+nonisolated enum AppVariant {
+    static let isDev: Bool                 // #if MMTVL_DEV
+    static let displayName: String         // "MMTVL" | "MMTVL Dev"
+    static let supportFolderName: String   // "MMTVL" | "MMTVL Dev"
+    static let keychainService: String     // "dev.mmtvl.launcher" | "dev.mmtvl.launcher.dev"
+    static let cacheFolderName: String     // "dev.mmtvl.launcher" | "dev.mmtvl.launcher.dev"
+    static let otherBundleID: String       // the other variant's bundle id
+    // The two variants' values, as functions of `isDev`, so tests can check both:
+    static func supportFolderName(isDev: Bool) -> String   // and the same for the others
+}
+```
+
+Used by `LaunchItemStore.defaultDirectory`, `Keychain.service`, `ChannelLogoCache`'s path, the
+Settings footer (`SettingsModel+Pages.swift:451`), the window title and DIAL's `friendlyName` (phones
+list "MMTVL Dev"). Unchanged: the log subsystem (D65), `X-Plex-Product`, the gunzip folder, power
+assertion names.
+
+**L3. Dev never updates itself.** `SoftwareUpdater.offReason` gains `devVariant:` and a case
+`.devVariant` ("MMTVL Dev doesn't update itself"), checked first; `Config/Dev-Info.plist` has no `SU*`
+key, and `release.sh --dev` fails if the exported app has one. Sparkle stays linked (one target).
+
+**L4. Dev is never a login item:** `LoginItem.apply(enabled: settings.launchAtLogin && !AppVariant.isDev)`.
+
+**L5. Version label.** Dev shows `Version 1.4.1 Build 53 · Dev · <branch> @ <7-char commit>` under the
+home clock and adds Branch and Commit rows to Settings → About. `AppVersion` reads the two Info.plist
+keys; empty ones (a build made by hand) show "Dev" alone.
+
+**L6. One at a time.** At launch (after the tests guard, before anything else), if an app with
+`AppVariant.otherBundleID` is running, log "The other MMTVL is running; quitting" (category
+`AppVariant`, notice) and `exit(0)`. The newcomer always yields. Not in `-windowed` mode (the dev Mac).
+
+**L7. The sync is done by production** (user, 2026-12-05; findings B), in a launch mode:
+`open -W -g -n "/Applications/MMTVL.app" --args -syncToDev YES`. In
+`applicationDidFinishLaunching`, right after the tests guard (`AppDelegate.swift:96`) and before L6's
+check, production runs `DevSync.run()` and calls `exit`. No window, no listener, no Keychain item of
+its own is touched. In Dev the argument does nothing.
+
+`MMTVL/App/DevSync.swift` (`nonisolated enum DevSync`), in this order:
+1. **Refuse** unless production isn't otherwise running and Dev isn't running (the script stops both).
+2. **Find Dev:** `MMTVL Dev.app` beside `Bundle.main.bundleURL`. **Check its signature** with
+   `SecStaticCodeCheckValidity` against the requirement `identifier "dev.mmtvl.launcher.dev" and
+   anchor apple generic and certificate leaf[subject.OU] = "H846CY8RB4"`. No Dev app, or a failed
+   check: stop, nothing copied.
+3. **Files**, from production's folder to `~/Library/Application Support/MMTVL Dev/` (created 0700):
+   `settings.json`, `launch-items.json`, `key-bindings.json`, `plex.json`, `iptv-state.json`,
+   `iptv-channels.json`, `epg-overrides.json`, `guide.sqlite` (with `-wal`, `-shm`), `tile-art/`. Each
+   is copied to a temporary name and renamed. A file production doesn't have is removed from Dev.
+   **Never copied:** `update-relaunch.json`, `*.bak`. **Changed on the way** (`settings.json`):
+   `launchAtLogin` → `false`; `castDeviceID` → Dev's existing value if it has one, else removed (Dev
+   makes its own at launch, so phones see two devices, not one that changes name). Everything else is
+   the same on purpose: `plex.json`'s `clientIdentifier` (the tokens belong to that device), the
+   paired phones and `phoneRemotePort` (a paired phone works with whichever runs).
+4. **Keychain**, for each of the seven accounts (findings A): read production's value. Present:
+   `SecItemUpdate` Dev's item (service `dev.mmtvl.launcher.dev`); on `errSecItemNotFound`, `SecItemAdd`
+   with an access that trusts production and the checked Dev app (findings B; every status checked, a
+   failed `SecTrustedApplicationCreateFromPath` stops that item). Absent in production: delete Dev's
+   item; `errSecInvalidOwnerEdit` (an item Dev made itself) is reported, not an error.
+5. **Result:** `~/Library/Application Support/MMTVL Dev/sync-result.json`: `date`, production's
+   `version` and `build`, `files` (names and copied/removed), `keychain` (account name → `copied` |
+   `removed` | `absent` | `kept` | `failed <OSStatus>`), `ok`. **Account names and status codes only:
+   never a value.** The same as log lines, category `DevSync`, notice level. Exit status 0 or 1.
+
+Debug builds only: `-syncToDevApp <path>` names the Dev app (the Staging build in `build/`), for the
+dev-Mac check.
+
+**L8. Scripts get a Dev mode; production's behaviour is unchanged.**
+- `scripts/variant.zsh` (new, sourced): given `prod` or `dev`, sets `app_name` ("MMTVL" | "MMTVL Dev"),
+  `bundle_id`, `configuration` (Release | Staging), `zip_prefix` ("MMTVL-" | "MMTVL-Dev-"),
+  `zip_glob` (**`MMTVL-[0-9]*-build*.zip`** | `MMTVL-Dev-*-build*.zip`, so production's glob no longer
+  matches Dev zips), `support_folder`.
+- `scripts/release.sh --dev`: any branch, clean tree; **refuses unless the branch's build number
+  equals `origin/master`'s** after a fetch (Q46: merge `master` first); bumps as now; passes
+  `-configuration Staging MMTVL_BUILD_BRANCH=… MMTVL_BUILD_COMMIT=…`; skips the tag check, the updater
+  key checks and the appcast; adds `check_no_updater_keys` (no `SU*` key in the exported plist) and a
+  bundle id check; everything else (Autoupdate re-sign, every code item's signature, hardened runtime
+  and entitlements, notarize, staple, `spctl`) as production. Output:
+  `build/release/MMTVL-Dev-<version>-build<N>.zip` and its SHA-256. It prints the two follow-ups: commit
+  the bump on the branch as "Build N (Dev)", and bring the same commit to `master`.
+- `scripts/deploy-mm.sh --dev [zip]` (newest `build/release/MMTVL-Dev-*.zip`, or the one given):
+  checks the zip's bundle id is Dev's, then on the mini: boots out production's Sparkle jobs (as a
+  production deploy does: a staged update would otherwise install and relaunch production the moment
+  it quits), stops **both** apps (SIGTERM, then SIGKILL after 10 s, as now), installs
+  `/Applications/MMTVL Dev.app`, runs the sync unless `--no-sync` (60 s limit; prints
+  `sync-result.json`; a production build without the sync prints "Production has no sync yet:
+  skipped" and goes on), opens Dev, and checks it stays up 5 s. `--dev --rollback` picks among Dev
+  zips only. Dev zips kept: 3, on the mini (`~/Downloads`) and in `build/release/`.
+- A production deploy now also stops Dev first.
+- `scripts/deploy-mm.sh --switch prod|dev`: stops the one running (Sparkle jobs booted out first when
+  that's production) and opens the other. No install, no sync. Used to give the TV back.
+- `scripts/deploy-mm.sh --dev --sync-only`: stops both, syncs, opens Dev.
+- Tests: `scripts/test_variant.sh` (names, globs: a Dev zip never matches production's glob and the
+  reverse) and new cases in `scripts/test_release_checks.sh` (`check_no_updater_keys`).
+  `scripts/test-build.sh` is left alone (the mini gets notarized builds only).
+
+**L9. Dev's icon:** `Assets.xcassets/AppIconDev.appiconset`, the app icon with a "DEV" band across the
+lower third, made by a committed generator (`scripts/gen-dev-icon.swift`, CoreGraphics, from the
+`AppIcon` PNGs), so it can be redone when the icon changes.
+
+**L10. Production release.** The sync ships in production, so phase 0 ends with a patch release,
+**1.4.1** (D58's checklist, the user's yes). The mini gets it through Sparkle or `deploy-mm.sh`.
+
+### Phases 1–4: the probe
+
+**L11. The probe is Dev-only code:** every probe file is wrapped in `#if MMTVL_DEV || DEBUG` and lives
+in `MMTVL/Plex/Probe/`. Opened from **Settings → System → Plex Probe** (the row exists only under that
+condition) or `-plexProbe YES`.
+
+**L12. Our own libmpv, first** (user, 2026-12-05: "3 the fall back to 1", read as: test on our own
+build of newer mpv; if it can't be built in the time box, do the two-pass plan, the baseline on
+MPVKit 1.0.0 now and the newer mpv when it builds or MPVKit ships it). Built from MPVKit's own build
+scripts, **LGPL configuration only**, in a clone outside the repo. The ladder, best first:
+
+| Rung | mpv | Answers |
+|---|---|---|
+| A | master at a pinned commit ≥ `37d7b139`, libplacebo with MR 962 | everything, DV through `gpu-next` |
+| B | 0.42.0 (MPVKit PR #89's changes) | audio (Q42), HDR10 on the old renderer; DV profile 5 not |
+| C | MPVKit 1.0.0 as pinned | HDR10 on the old renderer, subtitles, seeking, grids; audio only through the fallback output |
+
+The branch consumes the result as a **local Swift package**, `Vendor/MPVKit-local/` (a `Package.swift`
+with `binaryTarget(path:)` entries; the xcframeworks are gitignored, their build recipe and SHA-256s
+committed). `MPVVideoLayer.createRenderContext` passes `MPV_RENDER_PARAM_RENDERER` when the header has
+it.
+
+**L13. The probe branch is never merged.** `m17-probe`, in the worktree `.claude/worktrees/m17-probe`,
+cut from `master` after phase 0 merges; pushed. Plan and master-plan edits are committed on `master`
+in the main worktree. M18 rebuilds what it needs properly.
+
+**L14. The probe has its own player,** not `MPVPlayerController` (findings E):
+`PlexProbePlayer` owns an `MPVHandle` and an `MPVVideoView` that never changes host, with its own
+options (`PlexProbeOptions.base`): `MPVOptions`' `vo`, `hwdec`, scripts-off, input, `idle`,
+`video-sync=display-resample`, `msg-level`, `video-timing-offset=0` (last), plus
+`demuxer-max-bytes=512MiB`, `demuxer-max-back-bytes=256MiB`, `audio-channels=7.1,5.1,stereo`,
+`tls-verify=yes`, `tls-ca-file=/etc/ssl/cert.pem`, `sub-auto=no`, `blend-subtitles=no`. A sixth core
+beside Live TV's pool; Live TV's preview is stopped while the probe is open.
+
+**L15. The token never enters a URL or a log.** mpv gets it as
+`http-header-fields=X-Plex-Token: <token>` (a property, set before each load); the URL is the bare
+part URL. Probe log lines pass `PlexProbeLog.redacted(_:secrets:)`, which first replaces every
+occurrence of the token (and its percent-encoded form) with `<token>`, then applies
+`MPVLogText.redacted`. `msg-level` stays at `all=warn`. Logs carry rating keys, codecs and numbers:
+**never titles, file names, hosts beyond the server's host, or tokens.** Titles show on screen and in
+the local results file only.
+
+**L16. TLS is verified.** mpv's default is `tls-verify=no`; the probe turns it on with macOS's
+`/etc/ssl/cert.pem` (plex.direct certificates are Let's Encrypt's). **Unverified** that MPVKit's FFmpeg
+honours it for this server: step 2.2 checks, and that a wrong CA file makes the load fail. If it can't
+be made to verify, the fallback is a loopback pass-through that fetches with URLSession (system
+trust), like `HLSRelay`, with its throughput measured.
+
+**L17. Read-only against the server.** GETs only: no timeline, no scrobble, no rating. The one
+exception is step 2.4's transcode sessions, each stopped by the probe when its check ends.
+
+**L18. The test matrix is found, not typed.** `PlexProbeCatalog` scans the movie and show libraries
+and files each item into classes by its Media and Stream fields, up to 3 per class, preferring the
+highest bitrate:
+
+| Class | Rule (Stream fields unless noted) |
+|---|---|
+| SDR film | H.264 or HEVC 8-bit, `videoFrameRate` 24p (Media) |
+| HDR10 | `colorTrc` smpte2084, no `DOVIPresent` |
+| HLG | `colorTrc` arib-std-b67 |
+| DV profile 5 / 7 / 8 | `DOVIProfile` 5 / 7 / 8 (8 split by `DOVIBLCompatID` 1 and 4) |
+| TrueHD (Atmos if the title says so) | audio `codec` truehd |
+| DTS-HD MA / DTS:X | audio `codec` dca, `profile` ma (and the display title for X) |
+| Lossy surround | ac3, eac3, aac with ≥ 6 channels |
+| 7.1 | any audio with 8 channels |
+| PGS subtitles / ASS / SRT / sidecar | subtitle `codec` pgs / ass / srt; a subtitle stream with a `key` |
+| 60 fps, interlaced, MPEG-2, VC-1, AV1 | by codec and frame rate |
+| Heavy remux | Media `bitrate` > 60,000 kb/s |
+
+A class with no file is listed as "none in the library", so the report says what couldn't be tested.
+
+**L19. Every playback leaves a record.** `~/Library/Application Support/MMTVL Dev/probe/results.jsonl`,
+one line per playback: rating key, title, classes, the file's stream facts, the options in force, what
+mpv reports (`hwdec-current`, `video-params/*`, `video-out-params/*`, `audio-params/*`,
+`audio-out-params/*`, `current-ao`, the renderer), time to first frame, seek times, frame counters
+(`PlaybackStats`' set and `RenderRecorder`'s), and **the user's verdict**, entered with the remote:
+Good, or Problem with tags (wrong colours, too dark, too bright, banding, stutter, no sound, wrong
+speakers, lip sync, subtitles). The file stays on the Mac; the findings report takes classes, codecs
+and numbers from it, never titles.
+
+**L20. Options under test are menu toggles,** each change logged ("Probe: tone-mapping=hable") and
+recorded: renderer (`gpu` / `gpu-next`, rungs A only; recreates the render context), tone-mapping
+curve (the renderer's list), `hdr-compute-peak`, `target-peak` (auto / 100 / 203), `hwdec` on/off,
+`deband`, `interpolation`, audio mode (PCM with `audio-channels` auto-safe or `7.1,5.1,stereo`;
+passthrough `audio-spdif=ac3,dts`), audio and subtitle track, and the **display mode** (60 Hz, and any
+24 or 23.976 Hz mode macOS lists for the screen; `CGDisplaySetDisplayMode`, put back when the probe
+closes or MMTVL quits).
+
+**L21. Grids: three contenders on the same data** (Q45): (A) SwiftUI `LazyVGrid` in a `ScrollView`,
+scrolled with `scrollTo`; (B) MMTVL's own pattern, a window of buffered rows with an offset
+(`GuideView`'s); (C) `NSCollectionView` in an `NSViewRepresentable`, layer-backed items, a decoded
+window around the visible rows. All use the real posters from step 3.1's disk cache, 7 columns on the
+1920 × 1080 canvas, 5,000 items (the library repeated if smaller), and the same decoded-bitmap window
+(margins of 1, 2 and 4 rows). A script holds Down at the remote's repeat rate for 30 s, then pages;
+`PlexProbeFrameMeter` (a display link) records frame intervals, and memory is read from
+`task_info`'s `phys_footprint`.
+
+### New and changed files
+
+Phase 0 (merged to `master`):
+- `MMTVL/App/AppVariant.swift` (new), `MMTVL/App/DevSync.swift` (new)
+- `MMTVL/Launcher/LaunchItemStore.swift`, `MMTVL/App/Keychain.swift`, `MMTVL/IPTV/ChannelLogoCache.swift`,
+  `MMTVL/App/AppVersion.swift`, `MMTVL/App/AppDelegate.swift`, `MMTVL/App/LoginItem.swift` (call site),
+  `MMTVL/App/KioskWindowController.swift`, `MMTVL/Updates/SoftwareUpdater.swift`,
+  `MMTVL/Updates/UpdateStatus.swift`, `MMTVL/Settings/SettingsModel+Pages.swift`
+- `MMTVL.xcodeproj/project.pbxproj` (the `Staging` configurations), `Config/Dev-Info.plist` (new),
+  `MMTVL/Assets.xcassets/AppIconDev.appiconset/` (new), `scripts/gen-dev-icon.swift` (new)
+- `scripts/variant.zsh` (new), `scripts/release.sh`, `scripts/release-checks.zsh`,
+  `scripts/deploy-mm.sh`, `scripts/test_variant.sh` (new), `scripts/test_release_checks.sh`
+- Tests: `MMTVLTests/AppVariantTests.swift`, `MMTVLTests/DevSyncTests.swift`, additions to the
+  updater's and Settings' suites
+- `CLAUDE.md`, `README.md` (one line: MMTVL Dev exists for testing)
+
+Probe branch only (`m17-probe`):
+- `Vendor/MPVKit-local/` (`Package.swift`, `BUILD.md`, `checksums.txt`; xcframeworks gitignored)
+- `MMTVL/Plex/Probe/`: `PlexProbeAPI.swift`, `PlexProbeModels.swift`, `PlexProbeCatalog.swift`,
+  `PlexProbePlayer.swift`, `PlexProbeOptions.swift`, `PlexProbeLog.swift`, `PlexProbeModel.swift`,
+  `PlexProbeView.swift`, `PlexProbeResults.swift`, `PlexProbeDisplayModes.swift`,
+  `PlexProbeTranscode.swift`, `PlexProbeImages.swift`, `PlexProbeFrameMeter.swift`,
+  `PlexProbeGridLazy.swift`, `PlexProbeGridWindowed.swift`, `PlexProbeGridCollection.swift`
+- `MMTVL/Plex/PlexAccount.swift` (one accessor), `MMTVL/Launcher/AppRouter.swift`,
+  `MMTVL/Launcher/ScreenVideoLayout.swift`, `MMTVL/IPTV/Player/MPVVideoView.swift`,
+  `MMTVL/Settings/…` (the row), `MMTVL/Settings/ThirdPartyLicenses.swift` (versions)
+- Tests: `MMTVLTests/PlexProbeAPITests.swift`, `PlexProbeCatalogTests.swift`, `PlexProbeLogTests.swift`,
+  `PlexProbeResultsTests.swift`, fixtures with made-up values and `.example` hosts
+
+New on `master` for the docs step: log categories `AppVariant` and `DevSync`; launch arguments
+`-syncToDev YES`, Debug `-syncToDevApp <path>`; the folder `~/Library/Application Support/MMTVL Dev/`
+with `sync-result.json`; Keychain service `dev.mmtvl.launcher.dev` (same seven accounts); no new
+`settings.json` keys.
+
+## Implementation steps
+
+Every step builds and passes the full suite:
+`xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test` (quote the result line).
+
+### Phase 0: MMTVL Dev (branch `m17-dev-variant`, one PR)
+
+- [ ] **0.1 `AppVariant` and variant-aware paths** `[implementer]`: files: `MMTVL/App/AppVariant.swift`,
+  `Launcher/LaunchItemStore.swift`, `App/Keychain.swift`, `IPTV/ChannelLogoCache.swift`,
+  `App/KioskWindowController.swift`, `App/AppDelegate.swift` (`:957` only),
+  `Settings/SettingsModel+Pages.swift` (`:451`), `MMTVLTests/AppVariantTests.swift`
+  - Add `AppVariant` (L2). Replace the five literals with it. No behaviour change in Debug or Release.
+  - Tests, `AppVariantTests`: `productionValuesAreUnchanged` (the Debug build's folder name is
+    "MMTVL", service and cache folder `dev.mmtvl.launcher`, `LaunchItemStore.defaultDirectory` ends in
+    `Application Support/MMTVL`); `devValuesDifferEverywhere` (each `…(isDev: true)` differs from
+    `…(isDev: false)`; Dev's are "MMTVL Dev", `dev.mmtvl.launcher.dev`); `otherBundleIDIsTheOtherOne`.
+  - Done when: the suite passes, and `grep -rn '"dev.mmtvl.launcher/ChannelLogos"\|appending(path: "MMTVL"' MMTVL/`
+    finds only `GuideImporter.swift:35`.
+
+- [ ] **0.2 `Staging` configuration: MMTVL Dev builds** `[implementer]`: files:
+  `MMTVL.xcodeproj/project.pbxproj`, `Config/Dev-Info.plist`, `App/AppVersion.swift`,
+  `App/AppDelegate.swift`, `Updates/SoftwareUpdater.swift`, `Updates/UpdateStatus.swift`,
+  `Settings/SettingsModel+Pages.swift`, tests
+  - Add the three `Staging` configurations (L1), copied from Release, by editing the pbxproj (new ids
+    in the file's existing id style; add each to its `XCConfigurationList`). Leave
+    `defaultConfigurationName`. Until step 0.3, `ASSETCATALOG_COMPILER_APPICON_NAME` stays `AppIcon`.
+  - L3 (`offReason(debugBuild:windowed:devVariant:)`, `.devVariant` first), L4, L5, L6.
+  - Tests: `SoftwareUpdaterTests`: `aDevVariantNeverUpdates` (off reason `.devVariant` whatever the
+    other two say); `AppVersionTests`: `devLabelNamesBranchAndCommit`, `devLabelWithoutBuildInfoSaysDev`,
+    `productionLabelIsUnchanged`.
+  - Done when, all on this Mac:
+    1. `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -configuration Staging -derivedDataPath build build`
+       succeeds and `build/Build/Products/Staging/MMTVL Dev.app` exists.
+    2. `/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "…/MMTVL Dev.app/Contents/Info.plist"`
+       prints `dev.mmtvl.launcher.dev`, and `plutil -p` shows no key starting `SU`.
+    3. The build log compiles GRDB optimised (`grep -c -- '-Onone' ` on GRDB's compile lines is 0);
+       record what was seen here (findings C).
+    4. Debug and Release still build; the suite passes.
+    5. `open "build/Build/Products/Staging/MMTVL Dev.app" --args -windowed YES`: the window title is
+       "MMTVL Dev"; `~/Library/Application Support/MMTVL Dev/settings.json` appears; production's
+       folder's files keep their modification times; Settings → About shows the Dev label and
+       Software Update says Dev doesn't update itself. Quit it afterwards.
+
+- [ ] **0.3 Dev icon** `[designer]`: files: `scripts/gen-dev-icon.swift`,
+  `MMTVL/Assets.xcassets/AppIconDev.appiconset/`, `project.pbxproj` (Staging's icon name)
+  - L9. The band must read at 32 points in the Dock and in Finder's list.
+  - Done when: `swift scripts/gen-dev-icon.swift` rewrites the set with no diff on a second run; the
+    Staging build's icon shows the band (a screenshot in the hand-back); Debug and Release icons are
+    unchanged.
+
+- [ ] **0.4 `-syncToDev`** `[implementer]` `[security]`: files: `MMTVL/App/DevSync.swift`,
+  `App/AppDelegate.swift`, `MMTVLTests/DevSyncTests.swift`
+  - L7, steps 1–5, in that order. Split the file work and the settings changes into pure functions
+    that take folders, so tests run on temporary directories; the Keychain work takes a `service`
+    pair, so tests use throwaway services (as `IPTVSourceStoreTests` does).
+  - Tests, `DevSyncTests`: `copiesEveryListedFileAndTileArt`; `removesFilesProductionNoLongerHas`;
+    `neverCopiesTheRelaunchMarkerOrBackups`; `turnsOffLaunchAtLogin`;
+    `keepsDevsOwnCastDeviceID` and `dropsCastDeviceIDWhenDevHasNone`;
+    `leavesEverythingElseInSettingsAlone`; `resultNamesAccountsAndStatusesOnly` (encode a result built
+    from made-up secrets and assert none of them appears in the JSON);
+    `aMissingDevAppCopiesNothing`.
+  - Done when:
+    1. The suite passes.
+    2. On this Mac, with a Debug build and the Staging build from step 0.2:
+       `build/Build/Products/Debug/MMTVL.app/Contents/MacOS/MMTVL -syncToDev YES -syncToDevApp "$PWD/build/Build/Products/Staging/MMTVL Dev.app"`
+       exits 0 with no window; `sync-result.json` says `"ok": true` and lists accounts with statuses
+       only; `/usr/bin/log show --last 5m --predicate 'subsystem == "dev.mmtvl.launcher" AND category == "DevSync"' --info`
+       shows the same and no value.
+    3. The Staging build then opens `-windowed YES` **with no Keychain prompt**, and shows the Debug
+       build's tiles and Live TV source. (This also settles findings B's unverified Apple Development
+       case. **A prompt on this Mac's screen is a FAIL: click Deny and report.**)
+    4. Pointing `-syncToDevApp` at any other app (e.g. `/System/Applications/Calculator.app`) copies
+       nothing and exits 1.
+
+- [ ] **0.5 Scripts** `[implementer]` `[security]`: files: `scripts/variant.zsh`, `scripts/release.sh`,
+  `scripts/release-checks.zsh`, `scripts/deploy-mm.sh`, `scripts/test_variant.sh`,
+  `scripts/test_release_checks.sh`
+  - L8, all of it. Quote every path (the app name has a space). Production's code paths change only
+    in the zip glob and in stopping Dev before a production deploy.
+  - Done when:
+    1. `zsh scripts/test_variant.sh`, `zsh scripts/test_release_checks.sh` and
+       `zsh scripts/test_make_appcast.sh` pass.
+    2. A dry run on the branch without notarizing is **not** possible (the script notarizes), so
+       check by reading: `zsh -n` on each script, and
+       `MMTVL_RELEASE_ALLOW_BRANCH=1 MMTVL_RELEASE_ALLOW_DIRTY=1` isn't needed by `--dev`.
+    3. `scripts/deploy-mm.sh --help` (or its header comment) documents `--dev`, `--no-sync`,
+       `--sync-only`, `--switch`, and the remote script's Dev branch never names
+       `/Applications/MMTVL.app` except to stop production, boot out its Sparkle jobs and run the sync
+       (shown by `grep -n`).
+    4. Nothing was run against the mini.
+
+- [ ] **0.6 Security review of phase 0, PR, merge** `[security]` (security-reviewer, then `release`)
+  - Scope: the sync (who can trigger it, what a planted "MMTVL Dev.app" gets, the access list, the
+    result file and logs), the variant paths (production's data unreachable from Dev by accident),
+    the scripts (quoting, the remote script, stopping the right process), Dev's Info.plist (no feed).
+    Threshold: fix every High and Medium before the merge; Lows are listed for the user.
+  - Then, with the user's yes: gitleaks (`CLAUDE.md`'s two commands), push, a PR, QA over the whole
+    range, squash-merge. No CI: "green" is QA PASS.
+  - Done when: `gh pr view` shows it merged, and `master` builds and passes the suite.
+
+- [ ] **0.7 Docs for phase 0** `[doc]`: files: `CLAUDE.md`, `README.md`,
+  `docs/plans/MASTER_PLAN.md` (D65 "as built")
+  - `CLAUDE.md`: a "MMTVL Dev (M17, D65)" bullet under *Project setup notes* (the configuration,
+    `AppVariant`, what differs, one at a time, the sync and what it changes, the result file, the
+    Dev's own TCC grants), the new commands (`release.sh --dev`, `deploy-mm.sh --dev` / `--no-sync` /
+    `--sync-only` / `--switch`, the `DevSync` log line), and the build-number rule (Q46).
+  - Done when: every command in the new text was copied from a script's real options.
+
+- [ ] **0.8 Production release 1.4.1** `[human]` (`release` after the user's yes)
+  - `CLAUDE.md`'s release checklist, unchanged: `MARKETING_VERSION` 1.4.1 on a clean `master`; the
+    user runs `scripts/release.sh` in Terminal (the notary profile); read back the zip and appcast;
+    draft `v1.4.1`; the mini installs it (Settings → System → Software Update, or
+    `scripts/deploy-mm.sh`); publish after the check.
+  - Done when: `ssh mm "defaults read /Applications/MMTVL.app/Contents/Info CFBundleShortVersionString"`
+    prints 1.4.1, and the appcast read-back shows it.
+
+- [ ] **0.9 Dev build D1 on the mini** `[human]` (`release` after the user's yes)
+  - Build: on a branch cut from `master` (or `master` itself), the user runs
+    `scripts/release.sh --dev` in Terminal; the orchestrator commits "Build N (Dev)" and brings it to
+    `master` (push: ask). Deploy: `scripts/deploy-mm.sh --dev`.
+  - The user, at the mini (a mouse or Screen Sharing for the first two):
+    1. Allow **Accessibility** for MMTVL Dev (the onboarding screen) and **Local Network** when asked.
+    2. No Keychain password prompt appears. *(If one does: Deny, and stop here.)*
+    3. Dev shows production's tiles, Live TV plays, Plex's shelf loads, the PIN works, a paired phone
+       connects. Under the clock: "… · Dev · <branch> @ <commit>".
+    4. `scripts/deploy-mm.sh --switch prod`: production is back, with its settings as they were.
+       Restart the mini once: **production** opens at login, Dev doesn't.
+  - The orchestrator reads: `sync-result.json` (`"ok": true`),
+    `ssh mm "/usr/bin/log show --last 15m --predicate 'subsystem == \"dev.mmtvl.launcher\" AND (category == \"DevSync\" OR category == \"AppVariant\")' --info"`,
+    and `ssh mm "ls -la ~/Library/Application\ Support/MMTVL/"` (production's files untouched by Dev).
+  - Done when: all four hold and the user says so.
+
+### Phase 1: our own libmpv (worktree `.claude/worktrees/m17-probe`, branch `m17-probe`)
+
+- [ ] **1.1 Build libmpv** `[implementer]` `[security]`: files: `Vendor/MPVKit-local/BUILD.md`,
+  `checksums.txt`, `Package.swift`, `.gitignore`
+  - In a clone of `github.com/mpvkit/MPVKit` **outside the repo** (`~/Developer/mpvkit-build`), follow
+    its README's build steps for macOS arm64 only, the LGPL configuration (no `--enable-gpl`; read
+    the scripts to confirm what the `MPVKit` product enables, and keep exactly that). Rung A first
+    (L12): mpv master at one named commit ≥ `37d7b139`, FFmpeg as PR #89 has it, libplacebo ≥ 7.387.0
+    with MR 962 (as a patch if it isn't merged). **Time box: one working session (about 4 hours of
+    agent time).** If A doesn't build, rung B (mpv 0.42.0); if B doesn't either, record why and take
+    rung C (no local package: skip step 1.2's package swap).
+  - Every source is pinned by commit or tag and listed in `BUILD.md` with the exact commands,
+    configure flags and patches; `checksums.txt` has each xcframework's SHA-256. Nothing is
+    downloaded at app build time.
+  - Done when: the xcframeworks exist in `Vendor/MPVKit-local/` (ignored by git);
+    `otool -L` on the mpv binary names no GPL-only library; `BUILD.md` says which rung was reached
+    and what it bundles (mpv, FFmpeg, libplacebo, libass versions); or rung C is recorded with the
+    errors that stopped A and B.
+
+- [ ] **1.2 Probe branch uses the local package** `[implementer]`: files: `project.pbxproj`,
+  `Package.resolved`, `IPTV/Player/MPVVideoView.swift`, `Settings/ThirdPartyLicenses.swift`,
+  `Licenses/THIRD_PARTY_NOTICES.md`
+  - Replace the remote MPVKit reference with the local package on this branch only. Pass
+    `MPV_RENDER_PARAM_RENDERER` in `createRenderContext` when the header defines it, from a new
+    `MPVVideoLayer.renderer` property (default: the library's default). Update the component
+    versions so `ThirdPartyLicensesTests` passes.
+  - Done when: the suite passes (it includes `MPVScriptsOffTests`, which runs a real core and catches
+    renamed options); `open build/Build/Products/Debug/MMTVL.app --args -windowed YES -liveTVMuted YES`
+    plays a Live TV channel, and the MPV log shows "Playing after" and no
+    "unable to set the input channel layout"; the Staging configuration builds.
+
+### Phase 2: the playback probe (same branch)
+
+- [ ] **2.1 Probe API, models and the test matrix** `[implementer]`: files: `Plex/Probe/PlexProbeAPI.swift`,
+  `PlexProbeModels.swift`, `PlexProbeCatalog.swift`, `Plex/PlexAccount.swift`, tests and fixtures
+  - `PlexAccount.probeServer() async -> (url: URL, token: String)?` (under L11's condition): `connect()`
+    and the server token. `PlexProbeAPI` (`nonisolated enum`, pure, like `PlexAPI`): requests for
+    sections, a section's items (paged, 200 at a time), an item's metadata, the decision (findings F),
+    a `Range: bytes=0-1` check on a part; lenient decoders for Media, Part and Stream with the fields
+    in findings F. `PlexProbeCatalog` (L18): classify from Media first, then fetch metadata for at
+    most 60 candidates per class to read Stream fields; 8 requests at a time.
+  - Tests: `PlexProbeAPITests` (each request's path, headers, no token in any URL; decoding with
+    missing and odd fields); `PlexProbeCatalogTests` (one fixture item per class lands in its class;
+    DV profile 8 splits by compatibility id; an empty class is reported as none; the pick prefers the
+    higher bitrate).
+  - Done when: the suite passes.
+
+- [ ] **2.2 Probe player and screen** `[implementer]` `[security]`: files: `PlexProbePlayer.swift`,
+  `PlexProbeOptions.swift`, `PlexProbeLog.swift`, `PlexProbeModel.swift`, `PlexProbeView.swift`,
+  `Launcher/AppRouter.swift`, `Launcher/ScreenVideoLayout.swift`, the Settings row, `AppDelegate.swift`
+  (`-plexProbe`)
+  - L11, L14, L15, L16, L17. `Screen.plexProbe`: every switch in findings E; `updateLivePreview`
+    stops the preview; `ScreenVideoLayout` returns `[]`; the probe view hosts its own video view,
+    drawn at window size like Live TV; Home leaves (stop playback, restore the display mode); Back
+    goes from playback to the list, then leaves. The list: classes on the left, their files on the
+    right (title, resolution, codecs), Select plays from the start (Play/Pause on a file: from 40 %).
+    Use `Theme` tokens and `.glassPanel(role: .banner)` over video.
+  - Playback: the decision request, then `loadfile` of the part URL with the token header; the sleep
+    assertion while playing.
+  - Tests: `PlexProbeLogTests`: `theTokenNeverSurvives` (plain, percent-encoded, inside a header echo,
+    inside a URL), `urlsAreStillRedacted`.
+  - Done when: the suite passes; on this Mac (`-windowed YES -plexProbe YES`, signed in to Plex) a
+    file plays with sound; `tls-ca-file` pointed at an empty file makes the load fail with a
+    certificate error (then put it back), or L16's fallback is built and the reason recorded;
+    `/usr/bin/log show --last 10m --predicate 'subsystem == "dev.mmtvl.launcher" AND (category == "PlexProbe" OR category == "MPV")' --info | grep -ci 'x-plex-token\|plex\.direct/'`
+    prints 0.
+
+- [ ] **2.3 Probe controls, measurements and verdicts** `[implementer]`: files: `PlexProbeModel.swift`,
+  `PlexProbeView.swift`, `PlexProbeResults.swift`, `PlexProbeDisplayModes.swift`, tests
+  - During playback: Select shows the stats panel (the facts in L19, refreshed each second);
+    Left/Right seek ∓10 s, Rewind/Fast Forward ∓5 min; Menu opens the options (L20); Channel Up/Down
+    step audio tracks; Play/Pause pauses. **Seek test** (in the menu): 20 seeks to fixed fractions of
+    the file, each timed from the command to `playbackRestart`. **Speaker walk** (in the menu): a
+    tone on one channel at a time with its name on screen, through mpv's `lavfi` source
+    (**unverified** that the build has it; if not, say so on screen and skip). When playback ends or
+    Back is pressed, the verdict sheet (L19) shows; Back skips it.
+  - `PlexProbeDisplayModes`: list the screen's modes (`CGDisplayCopyAllDisplayModes` with duplicate
+    low-resolution modes), keep the current size's rates, switch, restore. Log the list once
+    (category `PlexProbe`): sizes and rates only.
+  - Tests: `PlexProbeResultsTests` (a record round-trips; the file is appended, never rewritten; a
+    verdict with tags encodes); display-mode picking as a pure function over made-up modes.
+  - Done when: the suite passes; on this Mac one playback with two option changes, a seek test and a
+    verdict leaves one complete line in `results.jsonl`.
+
+- [ ] **2.4 Transcode check** `[implementer]`: files: `PlexProbeTranscode.swift`, the menu
+  - Three canned requests on the selected file, each showing the server's decision (direct play,
+    direct stream or transcode, per stream, and its reason text) and then playing the result:
+    (1) video capped at 1080p 8 Mb/s (does the server tone-map HDR?); (2) audio limited to 6 channels
+    AC-3; (3) a profile that can't take the container. HLS (`start.m3u8`) through the probe player;
+    the session is stopped when playback ends, the probe closes or MMTVL quits (L17).
+  - Done when: on this Mac each request shows a decision and either plays or shows the server's
+    error; `curl`-free: the server's dashboard shows no session left a minute after closing the probe
+    (the user looks, step 4.3).
+
+### Phase 3: what D62 needs (same branch)
+
+- [ ] **3.1 Poster measurements** `[implementer]`: files: `PlexProbeImages.swift`, the probe's menu
+  - For the largest movie library (at most 5,000 items): fetch every poster through
+    `PlexAPI.imageURL` at the grid's exact pixel size (the cell's points × the screen's backing
+    scale), `format=jpg`, token in the header, into
+    `~/Library/Caches/dev.mmtvl.launcher.dev/ProbePosters/` (named by the URL's SHA-256). Run it at
+    4, 8 and 16 requests at a time on fresh sizes (a second size, 1.5×, forces the server to
+    transcode again), and once more over the same size for the server's warm time. Then decode every
+    file off the main actor with `CGImageSourceCreateThumbnailAtIndex` and with a full decode.
+  - Record to `probe/images.json` and one log line each: counts, failures by status, response time
+    p50/p95/p99 cold and warm per concurrency, bytes p50/p95 and total, decode time p50/p95/p99 both
+    ways, decoded bytes per poster, and the wall time for the whole library.
+  - Done when: a run on this Mac completes and the file holds every number; a progress line shows on
+    the probe screen and Back cancels.
+
+- [ ] **3.2 Grid benchmarks** `[implementer]`: files: `PlexProbeFrameMeter.swift`,
+  `PlexProbeGridLazy.swift`, `PlexProbeGridWindowed.swift`, `PlexProbeGridCollection.swift`, the menu
+  - L21. Each grid: focus moves with the arrows (the focused poster scales with `Theme`'s focus
+    animation), Channel Up/Down page, Menu cycles the margin (1, 2, 4 rows), Play/Pause starts the
+    script. Each run records to `probe/grids.jsonl`: the grid, the margin, frames, the display's
+    interval, frame-interval p50/p95/p99, frames over 1.5× and over 2× the interval, the longest,
+    peak `phys_footprint`, decoded posters held, and blank cells seen (a cell drawn without its
+    poster: counted by the grid).
+  - Done when: all three scroll on this Mac with real posters and each scripted run leaves a record.
+
+### Phase 4: the TV, the report, the decision
+
+- [ ] **4.1 Dry run on the dev Mac** `[qa-deep]`
+  - With the Staging build (`-windowed YES`, synced by step 0.4's command): scan the library, play
+    one file per class that exists, run the seek test, one transcode check, step 3.1 on a 200-item
+    cap, each grid's script. Read `results.jsonl`, `images.json`, `grids.jsonl` and the log.
+  - Done when: nothing crashes or hangs, every record is complete, the token and titles appear in no
+    log line, and the list of classes with no file is reported to the user (they may want to add a
+    sample before the TV session).
+
+- [ ] **4.2 Security review of the probe branch** `[security]`
+  - Scope: the token's path (header, logs, the results file's permissions), TLS verification, the
+    read-only rule and transcode cleanup, the display-mode switch being put back, the local package
+    (pinned sources, what was patched, checksums), the notarized build's code items. Threshold: no
+    High or Medium open before build D2.
+
+- [ ] **4.3 Dev build D2 and the TV session** `[human]` (`release` after the user's yes)
+  - Build (`scripts/release.sh --dev` on `m17-probe`, after merging `master`) and deploy
+    (`scripts/deploy-mm.sh --dev`) as in step 0.9. Before the session, on the mini: **Audio MIDI
+    Setup → the HDMI output → Configure Speakers → 7.1 (or 5.1)** (findings D), and note what it said
+    before.
+  - **Part A, picture** (the receiver low; about an hour). Settings → System → Plex Probe. For each
+    class with files: play, watch a minute, open the stats (Select), rate it. Then by class:
+    - HDR10 and each DV profile: try the renderer and tone-mapping toggles; pick the best and rate
+      that one. **DV profile 5 on the old renderer is expected to be green and purple.**
+    - SDR film (24 fps): pans at 60 Hz, with interpolation, and at a 24 Hz mode if one is listed.
+      Watch for the screen blanking, sound dropping, and MMTVL's "switch the receiver's input" toast.
+    - Subtitles: PGS, ASS, SRT, a sidecar: position, size, brightness over HDR.
+    - Heavy remux: the seek test; then resume from 40 %.
+    - One file: the three transcode checks. Afterwards the server's dashboard shows no session.
+    - Menu → Posters (step 3.1, the whole library), then each grid's script, then hold Down by hand
+      on each grid and say which feels right.
+  - **Part B, sound** (the user sets the level). TrueHD, DTS-HD MA, a 7.1 file, lossy surround: does
+    the receiver show multichannel PCM with the right channel count; the speaker walk; passthrough
+    for AC-3 and DTS (the receiver should name the codec); lip sync on dialogue. The stats panel's
+    `current-ao` must say `coreaudio` on rungs A and B.
+  - **Part C, Plex HTPC** on the same six files (one per: HDR10, a DV profile, 24 fps film, TrueHD,
+    DTS-HD MA, PGS): which looks and sounds better, and anything HTPC does that the probe doesn't.
+  - Afterwards: `scripts/deploy-mm.sh --switch prod`; the TV and receiver off; Audio MIDI Setup left
+    as the user wants it.
+  - The orchestrator collects: `scp` of the three result files into the scratchpad (never the repo),
+    and `ssh mm "/usr/bin/log show --last 3h --predicate 'subsystem == \"dev.mmtvl.launcher\" AND (category == \"PlexProbe\" OR category == \"MPV\" OR category == \"Display\")' --info"`.
+  - Done when: every class with files has a verdict, and parts B and C have the user's notes.
+
+- [ ] **4.4 Fixes or fallback pass (Dev build D3)** `[implementer]` `[human]`: only if needed
+  - Needed when: a probe fault blocked verdicts; or rung C was taken in step 1.1 and a newer mpv has
+    since been built (L12's second pass: audio and Dolby Vision only); or the user wants one more
+    variable tried. Otherwise mark ⏭️.
+
+- [ ] **4.5 Findings report** `[doc]`: files: `docs/plans/M17-findings.md`
+  - From the result files and the user's notes: the rung and versions tested; a table per class
+    (what played, hardware decode, the best options, the verdict, against Plex HTPC); the audio
+    table (codec → what the receiver got); 24 fps (modes listed, what switching did); subtitles;
+    seek and start times; the transcode decisions; **D62's numbers** (poster bytes and the whole
+    library's size, fetch times and the concurrency to use, decode times, the margin and memory
+    limit that kept blank cells at 0, the grid recommendation: Q45); answers to Q41 and Q42; what
+    couldn't be tested and why; what M18 must decide (which mpv ships, Q47; refresh-rate switching;
+    JWT sign-in). **No titles, file names, hosts, addresses or tokens.**
+  - Done when: every question in the master plan's M17 row has an answer or an explicit "not
+    answered, because".
+
+- [ ] **4.6 Go or no-go** `[human]`
+  - The user reads the report and decides: go (M18 is planned next), go with conditions, or no-go.
+  - Done when: the decision and its date are in this plan's *Closing* and the master plan.
+
+## Tests
+
+- New on `master`: `AppVariantTests`, `DevSyncTests`, additions to `SoftwareUpdaterTests` and
+  `AppVersionTests`; `scripts/test_variant.sh`; new cases in `scripts/test_release_checks.sh`.
+- New on `m17-probe`: `PlexProbeAPITests`, `PlexProbeCatalogTests`, `PlexProbeLogTests`,
+  `PlexProbeResultsTests`.
+- Commands: the full suite (above); `zsh scripts/test_variant.sh && zsh scripts/test_release_checks.sh && zsh scripts/test_make_appcast.sh`;
+  the Staging build (step 0.2).
+
+## Manual verification
+
+One production release and **two Dev builds** (a third only if step 4.4 is needed); every build is
+notarized (each waits for Apple; the first ever took 2 h 45 min).
+
+| Build | When | What the user checks |
+|---|---|---|
+| Production 1.4.1 | step 0.8 | The update installs; everything as before |
+| Dev D1 | step 0.9 | Grants, no Keychain prompt, production's setup in Dev, switch back, login opens production |
+| Dev D2 | step 4.3 | Parts A (picture, grids), B (sound), C (Plex HTPC): one sitting, or two |
+
+On this Mac: steps 0.2, 0.4, 2.2–3.2 and 4.1 (`-windowed YES`).
+
+## Risks & fallbacks
+
+| Risk | Signal | Fallback |
+|---|---|---|
+| A future macOS drops the deprecated access APIs, or prompts | Step 0.4 or 0.9 shows a prompt; `sync-result.json` has `failed` | Dev makes its own empty items at first launch and production overwrites their data with `SecItemUpdate` (measured: works, no deprecated API); costs one Dev launch before the first sync |
+| `Staging` builds packages unoptimised or can't find a module | Step 0.2, check 3 or the build | Rename the configuration (the rule is by name); last resort a second target |
+| Production's behaviour changes by accident | `AppVariantTests`; step 0.9's untouched-files check | Fix before the 1.4.1 release; the release is the gate |
+| Sparkle installs a staged update when production is stopped for Dev | Production reappears while Dev runs | Already handled (L8: jobs booted out first); L6 makes the newcomer quit |
+| mpv master doesn't build with MPVKit's scripts in the time box | Step 1.1 | The ladder (L12): 0.42.0, then the pinned 1.0.0 with a second pass later |
+| `gpu-next` on macOS OpenGL is broken or slow at 4K | Shader errors in the MPV log; frame counters | Toggle to the old renderer (L20); record it: it is the answer to Q41 |
+| mpv's TLS won't verify plex.direct | Step 2.2 | L16's loopback pass-through |
+| Parts need a decision first, or refuse ranges | 503 on load; slow or failed seeks | The decision call is already made first; seeks fall back to mpv's cache; record it |
+| The library has no file for a class | Step 4.1's list | The user adds a sample, or the class is reported untested |
+| Switching to 24 Hz upsets HDMI (audio device gone, Plex's hot-plug rule, the kiosk window) | Category `Display` lines; no sound after a switch | Leave the mode alone (it is a toggle); record it. `killall coreaudiod` if sound stays off |
+| A probe crash leaves the display at 24 Hz | The home screen looks choppy | The probe restores the mode at launch too; System Settings → Displays |
+| Titles or the token reach a log | Step 2.2's grep, step 4.1 | Fix before build D2 (step 4.2 gates it) |
+
+## Decisions needed from the user
+
+Asked once, before the run starts.
+
+1. **Reading of "3 the fall back to 1"** (the mpv question): our own build first; if it can't be
+   built in the time box, the baseline on MPVKit 1.0.0 now and a second pass on newer mpv later.
+   *Recommended: yes, as L12 has it.*
+2. **Time box for step 1.1.** *Recommended: one working session (about 4 hours of agent time), then
+   down the ladder.*
+3. **Phase 0's PR:** squash-merge to `master` after QA and the security review pass, without asking
+   again? *Recommended: yes.* Pushing "Build N (Dev)" bump commits to `master`: *recommended: yes,
+   each time, without asking again.*
+4. **Production release 1.4.1** (step 0.8): the user's yes is asked at that step, as always; it
+   isn't covered by this list.
+5. **Dev builds and deploys** (D1, D2, maybe D3): each `release.sh --dev` is started by the user in
+   Terminal. Deploying a finished Dev build to the mini: *recommended: ask each time* (it takes the
+   TV away from production).
+6. **The probe branch stays unmerged** (L13). *Recommended: yes.*
+7. **Which libraries the probe scans.** *Recommended: every movie and show library the signed-in
+   account can see.*
+8. **Sound checks** (part B) need a normal listening level, unlike the usual −75 dB for TV tests:
+   the user sets it by hand for that part.
+
+## Deviations & questions
+
+*(Executors append here: date, step, what happened, what they need.)*
+
+## Pending approvals
+
+| # | Date | Step | Question | Taken (recommended) | Alternatives | Effect if overridden | Approved? |
+|---|---|---|---|---|---|---|---|
+
+## Closing
+
+*(Added at archive time.)*
