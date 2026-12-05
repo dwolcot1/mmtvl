@@ -2,16 +2,16 @@
 
 ## Status
 
-**Overall: 🔵 In progress** · 4 / 22 steps done · Updated 2026-12-05
+**Overall: 🔵 In progress** · 5 / 22 steps done · Updated 2026-12-05
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
 | 0.1 | `AppVariant` and variant-aware paths | implementer | ✅ Done | ✅ PASS | this commit; suite 2219 tests, 1 known failure (Pending approvals 1) |
 | 0.2 | `Staging` configuration: MMTVL Dev builds | implementer | 🟡 Done, pending approval | ✅ PASS | this commit; suite 2223 tests passed; Pending approvals 2 |
 | 0.3 | Dev icon | designer | ✅ Done | ✅ PASS | this commit; suite 2223 tests passed |
-| 0.4 | `-syncToDev`: production copies its setup to Dev | implementer, security | 🔵 In progress | – | |
+| 0.4 | `-syncToDev`: production copies its setup to Dev | implementer, security | 🟡 Done, pending approval | ✅ PASS (round 2) | this commit; suite 2251 tests passed; security: 1 High fixed, re-review closed it; Pending approvals 8–9 |
 | 0.5 | Scripts: `release.sh --dev`, `deploy-mm.sh --dev` / `--switch` | implementer, security | 🟡 Done, pending approval | ✅ PASS (round 2) | this commit; security: 1 Medium fixed; Pending approvals 3–6 |
-| 0.6 | Security review of phase 0, PR, merge | security-reviewer, release | ⬜ Not started | – | |
+| 0.6 | Security review of phase 0, PR, merge | security-reviewer, release | 🔵 In progress | – | review done (1 High, in 0.4, fixed; no Medium); PR next |
 | 0.7 | Docs for phase 0 | doc | ⬜ Not started | – | |
 | 0.8 | Production release 1.4.1 (carries the sync) | human, release | ⬜ Not started | – | |
 | 0.9 | Dev build D1 on the mini: install, grants, sync, switch back | human, release | ⬜ Not started | – | |
@@ -38,12 +38,12 @@ QA column: ✅ PASS · ❌ FAIL (round n) · – not run.
 
 This table is the source of truth for progress; the step checkboxes below mirror it.
 
-> **Next session starts here:** step 0.4, "`-syncToDev`", on the branch
+> **Next session starts here:** step 0.6, "Security review of phase 0, PR, merge" (the review is done; gitleaks, PR and merge remain), on the branch
 > `m17-dev-variant`. Read: `CLAUDE.md`, this
-> file's *Design → Phase 0* and step 0.4. Verify with:
+> file's *Design → Phase 0* and step 0.6. Verify with:
 > `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test`.
-> Every question under *Decisions needed from the user* is answered (2026-12-05). In flight: 0.4 (main
-> tree), 1.1 (the build outside the repo).
+> Every question under *Decisions needed from the user* is answered (2026-12-05). In flight: none. Step 1.1's
+> package is staged outside the repo (`~/Developer/mpvkit-build/MPVKit-local/`) until `m17-probe` exists.
 
 | | |
 |---|---|
@@ -630,7 +630,7 @@ Every step builds and passes the full suite:
     Staging build's icon shows the band (a screenshot in the hand-back); Debug and Release icons are
     unchanged.
 
-- [ ] **0.4 `-syncToDev`** `[implementer]` `[security]`: files: `MMTVL/App/DevSync.swift`,
+- [x] **0.4 `-syncToDev`** `[implementer]` `[security]`: files: `MMTVL/App/DevSync.swift`,
   `App/AppDelegate.swift`, `MMTVLTests/DevSyncTests.swift`
   - L7, steps 1–5, in that order. Split the file work and the settings changes into pure functions
     that take folders, so tests run on temporary directories; the Keychain work takes a `service`
@@ -1056,6 +1056,36 @@ Run questions (2026-12-05):
   removes mpv #18903's shader errors.
 - **2026-12-05, step 0.1 (small):** `AppVariant` also has `productionBundleID`, `devBundleID` and
   `bundleID(isDev:)`; the logo cache path is built from two path parts (same path).
+- **2026-12-05, step 0.4 and step 0.6's review:** built as L7, with these additions. QA PASS twice
+  (the real sync on this Mac: exit 0, `ok: true`, 11 files and 3 accounts copied, 4 absent; MMTVL
+  Dev then loaded the copied Live TV source with no Keychain prompt logged, which settles findings
+  B's Apple Development case; Calculator refused, exit 1). **Security review of the phase 0 range:
+  1 High, confirmed by experiment, no Medium.** H-1: the Keychain calls named no keychain, so a
+  same-user process could add its own keychain to the search list (or make it the default), plant
+  Dev-service items there and trigger a sync, receiving every secret. **Fixed:** the login keychain
+  is opened by its fixed path and every read, update, add and delete is confined to it; the sync
+  refuses when the user search list or default keychain isn't the login keychain alone; an existing
+  Dev item is updated only if it is in the login keychain and trusts exactly production and Dev (or
+  Dev alone), else `failed -25243` / `-25295`; the Dev app is verified again after the trusted
+  applications are made; **non-DEBUG builds pin Developer ID** in the requirement (Pending approvals
+  8); `yieldToTheOtherVariant` ignores terminated processes; the Dev folder must be a real directory
+  and is set to 0700, copies and `sync-result.json` are 0600, temporaries are created exclusively
+  without following links, symlinked or non-regular sources give `failed 62` / `79`, links inside
+  `tile-art` aren't copied. Re-review (by reading Apple's Security source): **H-1 closed**, lows
+  only. Other deviations: the arguments are read from the launch arguments, never `UserDefaults`; a
+  refused sync writes `ok: false` only into an existing Dev folder (it replaces the last good
+  result); `kept` doesn't make `ok` false; the test keychain is removed by deleting its folder.
+  **Open lows (Pending approvals 9):** trusted apps in an existing item are compared by path, not
+  code requirement (needs private SPI; the item's partition list still limits readers to the team);
+  writes aren't relative to the Dev folder's descriptor; the tripwire refuses a user with an extra
+  keychain; L6 doesn't check the other process's signature; no test for the `isTerminated` change.
+  **Outside M17, for the user:** production's own `Keychain.set` (`App/Keychain.swift`) names no
+  keychain either, so a value typed later could land in a planted keychain; not changed here.
+  **Side effects on the dev Mac:** `~/Library/Application Support/MMTVL Dev/` holds copies of the
+  Debug build's files; three items under `dev.mmtvl.launcher.dev`; the first reviewer's experiment
+  changed the keychain search list for about a second (restored, checked) and may have left a
+  Keychain dialog on screen (Deny). **Unverified until step 0.9:** the strict requirement against a
+  Developer ID-signed Dev, a first sync into an empty Dev Keychain on the mini, `open -W -g -n`.
 
 ## Pending approvals
 
@@ -1068,6 +1098,8 @@ Run questions (2026-12-05):
 | 5 | 2026-12-05 | 0.5 | Production script changes beyond L8 (the fetch and counter check in production `release.sh`; zip-name restriction, option checks in `deploy-mm.sh`; `.sha256` pruning) | Keep them | Limit the counter check to `--dev`; revert the deploy checks | The counter rule could again be bypassed from the production side | |
 | 6 | 2026-12-05 | 0.5 | Open minors and untaken lows: a test for `run_sync`'s failure returns; reopen production when Sparkle reappears during a failed sync; `spctl` and bundle-id checks on the **production** deploy path | Not done now (step 0.6's review may raise them again) | Fix in a small follow-up before the merge | One more implementer + QA round on `scripts/` | |
 | 7 | 2026-12-05 | 1.1 | The local libmpv: libcurl on or off; which libplacebo | libcurl off; libplacebo master `bfdb8dec` + MR 962 from the contributor's fork, pinned by commit | libcurl on with `curl-enabled=no` set by the app; hand-port MR 962 onto 7.387.0 | A rebuild (about 8 min) and new checksums | |
+| 8 | 2026-12-05 | 0.4 | Should release builds accept only a Developer ID-signed MMTVL Dev for the sync (the plan's requirement accepted any certificate of the team) | Yes: non-DEBUG builds pin Developer ID; Debug keeps the team-only check | Team-only everywhere, as the plan wrote | One line in `DevSync.devRequirement` and its test | |
+| 9 | 2026-12-05 | 0.4 | Open lows on the sync (path-compared trusted apps, descriptor-relative writes, the extra-keychain tripwire, L6 signature check, `isTerminated` test) and production's `Keychain.set` naming no keychain | Not done now; `Keychain.set` left for a later milestone | Fix `Keychain.set` (confine to the login keychain) before 1.4.1; use the private requirement SPI | An implementer + QA + security round on `App/Keychain.swift` / `DevSync.swift` | |
 
 ## Closing
 

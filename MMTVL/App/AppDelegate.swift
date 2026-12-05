@@ -96,7 +96,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// one quits before it touches a file, a device or a port: the newcomer always yields. Not in `-windowed` mode.
     private func yieldToTheOtherVariant() {
         guard !AppEnvironment.windowedMode,
-              !NSRunningApplication.runningApplications(withBundleIdentifier: AppVariant.otherBundleID).isEmpty
+              NSRunningApplication.runningApplications(withBundleIdentifier: AppVariant.otherBundleID)
+                  .contains(where: { !$0.isTerminated })   // security L-3: one that has quit doesn't count
         else { return }
         Logger(subsystem: "dev.mmtvl.launcher", category: "AppVariant").notice("The other MMTVL is running; quitting")
         exit(0)
@@ -104,6 +105,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         guard !AppEnvironment.isRunningTests else { return }
+        // M17 L7: `-syncToDev YES` (production only): copy the setup to MMTVL Dev and exit, before anything else.
+        if let syncRequest = DevSync.request(arguments: ProcessInfo.processInfo.arguments) {
+            exit(DevSync.run(syncRequest))
+        }
         yieldToTheOtherVariant()
 
         let directory = LaunchItemStore.defaultDirectory
