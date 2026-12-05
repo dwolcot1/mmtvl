@@ -448,7 +448,7 @@ extension SettingsModel {
                 SettingsRow(id: "about.showOnHome", title: "Show Version on Home",
                             value: Self.onOff(settings.showVersionOnHome), action: .toggle(.showVersionOnHome),
                             description: "Shows the version and build under the clock, for testing builds."),
-            ], footer: "Settings are saved in ~/Library/Application Support/MMTVL"),
+            ], footer: "Settings are saved in ~/Library/Application Support/\(AppVariant.supportFolderName)"),
         ]
     }
 

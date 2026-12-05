@@ -5,7 +5,7 @@ nonisolated struct LaunchItemStore {
     static let fileName = "launch-items.json"
 
     static var defaultDirectory: URL {
-        URL.applicationSupportDirectory.appending(path: "MMTVL", directoryHint: .isDirectory)
+        URL.applicationSupportDirectory.appending(path: AppVariant.supportFolderName, directoryHint: .isDirectory)
     }
 
     let directory: URL

@@ -2,12 +2,12 @@
 
 ## Status
 
-**Overall: 🔵 In progress** · 0 / 22 steps done · Updated 2026-12-05
+**Overall: 🔵 In progress** · 1 / 22 steps done · Updated 2026-12-05
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
-| 0.1 | `AppVariant` and variant-aware paths | implementer | 🔵 In progress | – | |
-| 0.2 | `Staging` configuration: MMTVL Dev builds | implementer | ⬜ Not started | – | |
+| 0.1 | `AppVariant` and variant-aware paths | implementer | ✅ Done | ✅ PASS | this commit; suite 2219 tests, 1 known failure (Pending approvals 1) |
+| 0.2 | `Staging` configuration: MMTVL Dev builds | implementer | 🔵 In progress | – | |
 | 0.3 | Dev icon | designer | ⬜ Not started | – | |
 | 0.4 | `-syncToDev`: production copies its setup to Dev | implementer, security | ⬜ Not started | – | |
 | 0.5 | Scripts: `release.sh --dev`, `deploy-mm.sh --dev` / `--switch` | implementer, security | 🔵 In progress | – | worktree |
@@ -38,11 +38,11 @@ QA column: ✅ PASS · ❌ FAIL (round n) · – not run.
 
 This table is the source of truth for progress; the step checkboxes below mirror it.
 
-> **Next session starts here:** step 0.1, "`AppVariant` and variant-aware paths", on a new branch
-> `m17-dev-variant` (push `master` first if it is ahead of `origin/master`). Read: `CLAUDE.md`, this
-> file's *Design → Phase 0* and step 0.1. Verify with:
+> **Next session starts here:** step 0.2, "`Staging` configuration", on the branch
+> `m17-dev-variant`. Read: `CLAUDE.md`, this
+> file's *Design → Phase 0* and step 0.2. Verify with:
 > `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test`.
-> Every question under *Decisions needed from the user* is answered (2026-12-05). In flight: 0.1 (main
+> Every question under *Decisions needed from the user* is answered (2026-12-05). In flight: 0.2 (main
 > tree), 0.5 (a worktree, not yet merged back), 1.1 (the build outside the repo).
 
 | | |
@@ -587,7 +587,7 @@ Every step builds and passes the full suite:
 
 ### Phase 0: MMTVL Dev (branch `m17-dev-variant`, one PR)
 
-- [ ] **0.1 `AppVariant` and variant-aware paths** `[implementer]`: files: `MMTVL/App/AppVariant.swift`,
+- [x] **0.1 `AppVariant` and variant-aware paths** `[implementer]`: files: `MMTVL/App/AppVariant.swift`,
   `Launcher/LaunchItemStore.swift`, `App/Keychain.swift`, `IPTV/ChannelLogoCache.swift`,
   `App/KioskWindowController.swift`, `App/AppDelegate.swift` (`:957` only),
   `Settings/SettingsModel+Pages.swift` (`:451`), `MMTVLTests/AppVariantTests.swift`
@@ -975,10 +975,27 @@ Run questions (2026-12-05):
 
 *(Executors append here: date, step, what happened, what they need.)*
 
+- **2026-12-05, step 0.1 (found, not caused by it):** `TileArtTests/plainIconsGetGlyphArtOnTheirBackground()`
+  fails on this Mac on the clean base `cefa47b` too (`TileArtTests.swift:160`: the glyph icon isn't
+  `Theme.glyphArtIconPixels` square). The implementer's reading, **unverified**: `TileArt.glyph(of:)`
+  (`TileArt.swift:116-122`) calls `NSImage.cgImage(forProposedRect:context:nil…)`, which scales by the
+  main screen's backing scale, and this Mac's main display is Retina now. Check: run the test with a
+  1x display as the main one. Not fixed in M17 (outside every step's files; a fix could change the
+  glyph art's pixel size on the mini). Every step's "the suite passes" is read as "passes except this
+  one test" until the user decides (Pending approvals 1).
+- **2026-12-05, step 0.1, QA PASS, minors (not fixed):** doc comments at `ChannelLogoCache.swift:8` and
+  `TileArt.swift:30` still show production's literal paths (correct for production). Not checked on
+  screen (no Screen Recording for QA): the window title, the About footer, DIAL's `friendlyName`
+  (casting didn't start in the windowed run); read in code only. Other "MMTVL" display strings stay
+  as L2 says (`X-Plex-Product`, the licenses page, the phone remote's page title).
+- **2026-12-05, step 0.1 (small):** `AppVariant` also has `productionBundleID`, `devBundleID` and
+  `bundleID(isDev:)`; the logo cache path is built from two path parts (same path).
+
 ## Pending approvals
 
 | # | Date | Step | Question | Taken (recommended) | Alternatives | Effect if overridden | Approved? |
 |---|---|---|---|---|---|---|---|
+| 1 | 2026-12-05 | 0.1 | A test that already fails on this Mac (`TileArtTests/plainIconsGetGlyphArtOnTheirBackground()`, Retina main display): fix it in M17? | Leave it; count it as known in every step's suite run | (a) give `cgImage` an explicit 1x context in `TileArt.glyph(of:)`; (b) loosen the test to 512 × the screen's scale | A small fix step with its own QA; (a) changes the glyph art's pixel size on HiDPI screens | |
 
 ## Closing
 

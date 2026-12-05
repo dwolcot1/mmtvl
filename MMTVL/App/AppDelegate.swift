@@ -954,7 +954,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             didConnect: { [weak self] in self?.castToTV(query: nil) }
         )
         let receiver = CastReceiver(deviceID: settings.castDeviceID ?? UUID().uuidString.lowercased(),
-                                    friendlyName: "MMTVL", bridge: bridge)
+                                    friendlyName: AppVariant.displayName, bridge: bridge)
         receiver.onStateChange = { [weak self] in self?.router?.settings.refreshStatus(.casting) }
         castReceiver = receiver
         if settings.youtubeCastEnabled { receiver.start() }

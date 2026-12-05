@@ -4,7 +4,7 @@ import Security
 /// Generic passwords in the legacy (file-based) login keychain (D9).
 /// Never set `kSecUseDataProtectionKeychain`: without a provisioning profile it fails with -34018.
 nonisolated enum Keychain {
-    static let service = "dev.mmtvl.launcher"
+    static let service = AppVariant.keychainService
 
     enum KeychainError: Error {
         case unexpectedStatus(OSStatus)

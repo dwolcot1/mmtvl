@@ -24,7 +24,8 @@ final class ChannelLogoCache {
 
     nonisolated static var defaultDirectory: URL? {
         FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?
-            .appending(path: "dev.mmtvl.launcher/ChannelLogos", directoryHint: .isDirectory)
+            .appending(path: AppVariant.cacheFolderName, directoryHint: .isDirectory)
+            .appending(path: "ChannelLogos", directoryHint: .isDirectory)
     }
 
     private var images: [URL: NSImage] = [:]
