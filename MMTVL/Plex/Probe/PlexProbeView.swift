@@ -9,7 +9,9 @@ struct PlexProbeView: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            if model.overlay == .verdict {
+            if let grid = model.grid {
+                gridView(grid)
+            } else if model.overlay == .verdict {
                 verdictSheet
             } else if model.playback == .none {
                 list
@@ -116,7 +118,22 @@ struct PlexProbeView: View {
     private func toolRow(_ tool: PlexProbeModel.Tool) -> (title: String, detail: String) {
         switch tool {
         case .posters: ("Posters", "the largest movie library, up to \(PlexProbeImages.maxItems) items")
+        case .grid(let kind): (kind.title, "\(PlexProbeGridLayout.itemCount) posters")
         }
+    }
+
+    /// Step 3.2: the grid (the collection grid is drawn by `AppRouter` under the canvas) and its header.
+    @ViewBuilder
+    private func gridView(_ grid: PlexProbeGridModel) -> some View {
+        ZStack(alignment: .top) {
+            switch grid.kind {
+            case .lazy: PlexProbeGridLazy(model: grid)
+            case .windowed: PlexProbeGridWindowed(model: grid)
+            case .collection: EmptyView()
+            }
+            PlexProbeGridHeader(model: grid)
+        }
+        .frame(width: Theme.canvasSize.width, height: Theme.canvasSize.height, alignment: .top)
     }
 
     static func title(of entry: PlexProbeCatalog.Entry) -> String {

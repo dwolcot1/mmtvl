@@ -223,7 +223,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             pixelScale: { [weak windowController] in
                 guard let window = windowController?.window else { return 2 }
                 return Double(Theme.scale(for: window.contentLayoutRect.size) * window.backingScaleFactor)
-            }))
+            },
+            // Step 3.2: the grids' frame meter follows the window's screen; runs go to `probe/grids.jsonl`.
+            grid: PlexProbeGridModel.Environment(
+                makeMeter: { [weak windowController] in
+                    PlexProbeFrameMeter(screen: { [weak windowController] in windowController?.window.screen ?? NSScreen.main })
+                },
+                save: { try $0.append(to: PlexProbeGridRecord.defaultURL) })))
         #endif
         launcher.onReturnToLauncher = { [weak windowController] in windowController?.show(reason: "appQuit") }
         launcher.onOpened = { [weak self] in self?.kioskGuard.opened(bundleIDs: $0) }

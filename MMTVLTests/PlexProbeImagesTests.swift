@@ -144,6 +144,128 @@ struct PlexProbeImagesTests {
         #expect(!I.isUsableThumb("/a b"))
         #expect(!I.isUsableThumb(""))
         #expect(!I.isUsableThumb("/" + String(repeating: "a", count: 600)))
+        // QA m4: no `..` segment; a name that only contains dots is fine.
+        #expect(!I.isUsableThumb("/library/../system/prefs"))
+        #expect(!I.isUsableThumb("/library/metadata/1/.."))
+        #expect(I.isUsableThumb("/library/metadata/1/thumb..jpg"))
+        #expect(I.isUsableThumb("/library/metadata/1/thumb/2?url=..%2Fx"))
+        // A query or `#` is kept: the whole thumb goes percent-encoded into `url=`, never the request's own query or
+        // fragment.
+        let thumb = "/photo/:/transcode?url=/library/metadata/1/art/2&width=10#x"
+        #expect(I.isUsableThumb(thumb))
+        let url = I.posterURL(server: F.server, thumb: thumb, size: I.PixelSize(width: 10, height: 15))
+        #expect(url.fragment() == nil)
+        let items = URLComponents(url: url, resolvingAgainstBaseURL: false)!.queryItems!
+        #expect(items.first { $0.name == "url" }?.value == thumb)
+        #expect(items.filter { $0.name == "width" }.map(\.value) == ["10"])
+    }
+
+    // MARK: The live fetch (QA M1), over a session built like the live one with a stub protocol
+
+    /// Answers by path: `/big…` a body over the cap with no Content-Length; `/redirect…` a 302; `/slow…` one chunk,
+    /// then nothing until stopped; `/ok…` a small 200. Counts requests by path.
+    nonisolated final class StubProtocol: URLProtocol, @unchecked Sendable {
+        nonisolated(unsafe) private static var counts: [String: Int] = [:]
+        nonisolated(unsafe) private static var stopped: Set<String> = []
+        private static let lock = NSLock()
+
+        static func count(_ path: String) -> Int { lock.withLock { counts[path] ?? 0 } }
+        static func wasStopped(_ path: String) -> Bool { lock.withLock { stopped.contains(path) } }
+
+        override class func canInit(with request: URLRequest) -> Bool { true }
+        override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+        override func startLoading() {
+            let url = request.url!
+            let path = url.path()
+            Self.lock.withLock { Self.counts[path, default: 0] += 1 }
+            func response(_ status: Int, _ headers: [String: String]) -> HTTPURLResponse {
+                HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: headers)!
+            }
+            if path.hasPrefix("/big") {
+                client?.urlProtocol(self, didReceive: response(200, ["Content-Type": "image/jpeg"]),
+                                    cacheStoragePolicy: .notAllowed)
+                for _ in 0..<10 { client?.urlProtocol(self, didLoad: Data(repeating: 7, count: 500)) }
+                client?.urlProtocolDidFinishLoading(self)
+            } else if path.hasPrefix("/redirect") {
+                let target = URL(string: "https://\(url.host()!)/target\(path)")!
+                let redirect = response(302, ["Location": target.absoluteString])
+                client?.urlProtocol(self, wasRedirectedTo: URLRequest(url: target), redirectResponse: redirect)
+                client?.urlProtocol(self, didReceive: redirect, cacheStoragePolicy: .notAllowed)
+                client?.urlProtocolDidFinishLoading(self)
+            } else if path.hasPrefix("/slow") {
+                client?.urlProtocol(self, didReceive: response(200, ["Content-Length": "100000"]),
+                                    cacheStoragePolicy: .notAllowed)
+                client?.urlProtocol(self, didLoad: Data(repeating: 7, count: 100))
+            } else {
+                client?.urlProtocol(self, didReceive: response(200, [:]), cacheStoragePolicy: .notAllowed)
+                client?.urlProtocol(self, didLoad: Data("poster".utf8))
+                client?.urlProtocolDidFinishLoading(self)
+            }
+        }
+
+        override func stopLoading() {
+            let path = request.url?.path() ?? ""
+            Self.lock.withLock { _ = Self.stopped.insert(path) }
+        }
+    }
+
+    private func stubFetch() -> I.Fetch {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [StubProtocol.self]
+        return I.makeFetch(session: I.makeSession(configuration: configuration))
+    }
+
+    private func stubRequest(_ path: String) -> URLRequest {
+        var request = URLRequest(url: URL(string: "https://\(F.host)\(path)")!)
+        request.setValue(F.token, forHTTPHeaderField: "X-Plex-Token")
+        return request
+    }
+
+    @Test func liveFetchAnswersASmallBody() async throws {
+        let result = try await stubFetch()(stubRequest("/ok-\(UUID().uuidString)"), 1_000)
+        #expect(result == I.FetchResult(status: 200, data: Data("poster".utf8)))
+    }
+
+    @Test func liveFetchStopsABodyOverTheCapWithoutContentLength() async throws {
+        let result = try await stubFetch()(stubRequest("/big-\(UUID().uuidString)"), 1_000)
+        #expect(result.tooLarge)
+        #expect(result.data.isEmpty)
+        #expect(result.status == 200)
+    }
+
+    @Test func liveFetchRefusesARedirect() async throws {
+        let path = "/redirect-\(UUID().uuidString)"
+        let result = try await stubFetch()(stubRequest(path), 1_000)
+        #expect(result.status == 302)
+        #expect(!result.tooLarge)
+        #expect(StubProtocol.count(path) == 1)
+        #expect(StubProtocol.count("/target\(path)") == 0)
+    }
+
+    @Test func liveFetchSendsNothingOverHTTP() async {
+        let path = "/ok-\(UUID().uuidString)"
+        var request = stubRequest(path)
+        request.url = URL(string: "http://\(F.host)\(path)")
+        await #expect(throws: URLError(.unsupportedURL)) {
+            _ = try await stubFetch()(request, 1_000)
+        }
+        #expect(StubProtocol.count(path) == 0)
+    }
+
+    @Test func liveFetchCancelledMidBodyThrows() async throws {
+        let path = "/slow-\(UUID().uuidString)"
+        let fetch = stubFetch()
+        let request = stubRequest(path)
+        let task = Task { try await fetch(request, 1_000_000) }
+        for _ in 0..<500 where StubProtocol.count(path) == 0 { try await Task.sleep(for: .milliseconds(10)) }
+        try await Task.sleep(for: .milliseconds(50))
+        task.cancel()
+        let outcome = await task.result
+        #expect(throws: (any Error).self) { try outcome.get() }
+        if case .failure(let error) = outcome { #expect((error as? URLError)?.code == .cancelled) }
+        for _ in 0..<500 where !StubProtocol.wasStopped(path) { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(StubProtocol.wasStopped(path))
     }
 
     // MARK: Sizes and numbers
@@ -277,6 +399,77 @@ struct PlexProbeImagesTests {
             atPath: storage.resultsURL.deletingLastPathComponent().path)[.posixPermissions] as? Int
         #expect(fileMode == 0o600)
         #expect(folderMode == 0o700)
+
+        // QA M2: the poster folder 0700, its posters and posters.json 0600.
+        func mode(_ url: URL) throws -> Int? {
+            try FileManager.default.attributesOfItem(atPath: url.path)[.posixPermissions] as? Int
+        }
+        #expect(try mode(folder) == 0o700)
+        #expect(try mode(folder.appending(path: I.manifestFileName)) == 0o600)
+        for name in expected { #expect(try mode(folder.appending(path: name)) == 0o600) }
+        // QA m6: the first run's grid size was new.
+        #expect(!report.gridSizeSeenBefore)
+        #expect(text.contains("\"gridSizeSeenBefore\""))
+    }
+
+    @Test func aSecondRunSaysTheGridSizeWasSeenBefore() async throws {
+        let server = Self.server()
+        let (storage, directory) = temporaryStorage()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let first = try await I.run(network: server.network, fetch: FakeImages().fetch, server: F.server, token: F.token,
+                                    client: F.client, pixelScale: 2, storage: storage)
+        let second = try await I.run(network: server.network, fetch: FakeImages().fetch, server: F.server, token: F.token,
+                                     client: F.client, pixelScale: 2, storage: storage)
+        let third = try await I.run(network: server.network, fetch: FakeImages().fetch, server: F.server, token: F.token,
+                                    client: F.client, pixelScale: 3, storage: storage)
+        #expect(!first.gridSizeSeenBefore)
+        #expect(second.gridSizeSeenBefore)
+        // Another screen, another size: new to the server.
+        #expect(!third.gridSizeSeenBefore)
+    }
+
+    @Test func aLinkInPlaceOfThePosterFolderIsReplacedNotFollowed() async throws {
+        let server = Self.server()
+        let (storage, directory) = temporaryStorage()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let folder = try #require(storage.folder)
+        let elsewhere = directory.appending(path: "elsewhere")
+        try FileManager.default.createDirectory(at: elsewhere, withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(at: folder, withDestinationURL: elsewhere)
+        _ = try await I.run(network: server.network, fetch: FakeImages().fetch, server: F.server, token: F.token,
+                            client: F.client, pixelScale: 2, storage: storage)
+        let attributes = try FileManager.default.attributesOfItem(atPath: folder.path)
+        #expect(attributes[.type] as? FileAttributeType == .typeDirectory)
+        #expect(attributes[.posixPermissions] as? Int == 0o700)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: elsewhere.path).isEmpty)
+        #expect(I.readManifest(folder: folder)?.files.count == 2)
+    }
+
+    @Test func aFileInPlaceOfThePosterFolderIsRefusedAndAnOpenFolderIsClosed() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "PlexProbeImagesTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let file = directory.appending(path: "ProbePosters")
+        try Data("x".utf8).write(to: file)
+        #expect(throws: I.FolderError.notAFolder) { try I.preparePrivateFolder(file) }
+        let open = directory.appending(path: "Open")
+        try FileManager.default.createDirectory(at: open, withIntermediateDirectories: true,
+                                                attributes: [.posixPermissions: 0o755])
+        try I.preparePrivateFolder(open)
+        #expect(try FileManager.default.attributesOfItem(atPath: open.path)[.posixPermissions] as? Int == 0o700)
+    }
+
+    @Test func aPosterThatCantBeWrittenIsItsOwnFailureAndNotListed() async throws {
+        let posters = (1...3).map { I.Poster(ratingKey: "\($0)", thumb: "/library/metadata/\($0 + 700)/thumb/1") }
+        let missing = FileManager.default.temporaryDirectory.appending(path: "PlexProbeImagesTests-missing-\(UUID().uuidString)")
+        let (pass, files) = try await I.fetchPass(posters: posters, concurrency: 2, warm: false,
+                                                  size: I.PixelSize(width: 10, height: 15), fetch: FakeImages().fetch,
+                                                  server: F.server, token: F.token, client: F.client, folder: missing,
+                                                  progress: nil)
+        #expect(pass.ok == 0)
+        #expect(pass.failures == ["writeFailed": 3])
+        #expect(pass.bytes.total == 0)
+        #expect(files.isEmpty)
     }
 
     @Test func aPassNeverRunsMoreThanItsConcurrency() async throws {
@@ -342,7 +535,7 @@ struct PlexProbeImagesTests {
         await model.loadTask?.value
         #expect(model.handle(.menu) == .handled)
         #expect(model.toolsOpen)
-        #expect(model.tools == [.posters])
+        #expect(model.tools.first == .posters)
         _ = model.handle(.select)
         #expect(!model.toolsOpen)
         #expect(model.isRunningPosters)

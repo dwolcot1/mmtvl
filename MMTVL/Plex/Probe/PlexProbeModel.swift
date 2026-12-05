@@ -139,12 +139,17 @@ final class PlexProbeModel {
             folder: nil, resultsURL: FileManager.default.temporaryDirectory.appending(path: "probe-\(UUID().uuidString)")
                 .appending(path: PlexProbeImages.resultsFileName))
         var pixelScale: () -> Double = { 2 }
+        /// Step 3.2: the grids' frame meter, memory reading and `grids.jsonl` (the app appends to
+        /// `PlexProbeGridRecord.defaultURL`).
+        var grid = PlexProbeGridModel.Environment()
     }
 
     /// Step 3.1: the list's Menu (the probe's tools).
     enum Tool: Equatable {
         /// Step 3.1: every poster of the largest movie library, fetched and decoded (`PlexProbeImages`).
         case posters
+        /// Step 3.2: a grid contender over step 3.1's posters.
+        case grid(PlexProbeGridKind)
     }
 
     /// Step 2.4: a transcode session the server may be running, until its stop is sent.
@@ -206,6 +211,8 @@ final class PlexProbeModel {
     private(set) var toolIndex = 0
     /// The poster run's last progress, while it runs.
     private(set) var posterProgress: PlexProbeImages.Progress?
+    /// Step 3.2: the grid open over the list.
+    private(set) var grid: PlexProbeGridModel?
 
     @ObservationIgnored private let environment: Environment
     @ObservationIgnored private var server: (url: URL, token: String)?
@@ -254,7 +261,7 @@ final class PlexProbeModel {
             + PlexProbeTranscode.Request.allCases.map(MenuItem.transcode)
     }
 
-    var tools: [Tool] { [.posters] }
+    var tools: [Tool] { [.posters] + PlexProbeGridKind.allCases.map(Tool.grid) }
 
     var isRunningPosters: Bool { posterTask != nil }
 
@@ -297,6 +304,7 @@ final class PlexProbeModel {
         endPlayback()
         if let quitDuringStart { sendStop(quitDuringStart, again: true) }
         if posterTask != nil { cancelPosters(notice: false) }
+        closeGrid()
         toolsOpen = false
         environment.displayModes.restore()
         displayCurrent = nil
@@ -391,6 +399,11 @@ final class PlexProbeModel {
             default: return .handled
             }
         }
+        if let grid {
+            // Step 3.2: the grid has the keys; Back (no script running) closes it.
+            if grid.handle(command) == .leave { closeGrid() }
+            return .handled
+        }
         if posterTask != nil {
             // Step 3.1: while the posters run, only Back, which stops them.
             if command == .back { cancelPosters(notice: true) }
@@ -436,6 +449,7 @@ final class PlexProbeModel {
         case .select:
             switch items[toolIndex] {
             case .posters: startPosters()
+            case .grid(let kind): openGrid(kind)
             }
         case .back, .menu: toolsOpen = false
         default: break
@@ -488,6 +502,25 @@ final class PlexProbeModel {
             posterProgress = nil
             notice = outcome
         }
+    }
+
+    /// Step 3.2: a grid over step 3.1's grid-size posters (`posters.json`); none on disk: a notice says to run Posters.
+    private func openGrid(_ kind: PlexProbeGridKind) {
+        toolsOpen = false
+        guard let folder = environment.posterStorage.folder, let manifest = PlexProbeImages.readManifest(folder: folder),
+              !manifest.files.isEmpty else {
+            notice = "No posters on disk: run Posters first."
+            return
+        }
+        let posters = PlexProbePosterWindow(files: manifest.files, folder: folder,
+                                            maxPixelSize: max(manifest.size.width, manifest.size.height))
+        grid = PlexProbeGridModel(kind: kind, posters: posters, posterSize: manifest.size, environment: environment.grid)
+        PlexProbeLog.logger.notice("Probe grid \(kind.rawValue, privacy: .public): opened, \(manifest.files.count) posters for \(posters.itemCount) items")
+    }
+
+    private func closeGrid() {
+        grid?.close()
+        grid = nil
     }
 
     /// Back during the run, or leaving the probe: nothing is saved.

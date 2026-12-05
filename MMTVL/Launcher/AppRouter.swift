@@ -1737,6 +1737,15 @@ struct LauncherRootView: View {
                         MPVVideoRepresentable(view: view)
                             .frame(width: geometry.size.width, height: geometry.size.height)
                     }
+                    // M17 step 3.2: the NSCollectionView grid, at window size (AppKit views aren't scaled with the
+                    // canvas), placed where the canvas is; its header is drawn by the probe's view over it.
+                    if router.screen == .plexProbe, let grid = router.plexProbe?.grid, grid.kind == .collection {
+                        let scale = Theme.scale(for: geometry.size)
+                        PlexProbeGridCollection(model: grid, focusedIndex: grid.focusedIndex, topRow: grid.topRow,
+                                                scale: scale)
+                            .frame(width: geometry.size.width, height: Theme.canvasSize.height * scale)
+                            .frame(width: geometry.size.width, height: geometry.size.height)
+                    }
                     #endif
                     if router.screen == .liveTV {
                         // Overlays are scaled inside LiveTVRootView.

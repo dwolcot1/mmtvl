@@ -93,9 +93,13 @@ nonisolated enum PlexProbeImages {
 
     /// A `thumb` the server is asked to transcode: a plain absolute path on the server (`/library/metadata/…`), never
     /// a URL, which would have the server fetch another host.
+    /// QA m4: no `..` path segment either. A query (`?`, normal in Plex's art paths) or `#` is kept: the whole thumb
+    /// is percent-encoded into the `url=` parameter, so neither reaches the request's own query or fragment.
     static func isUsableThumb(_ path: String) -> Bool {
-        path.hasPrefix("/") && !path.hasPrefix("//") && !path.contains("\\") && !path.contains("://")
+        let pathPart = path.split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false).first ?? ""
+        return path.hasPrefix("/") && !path.hasPrefix("//") && !path.contains("\\") && !path.contains("://")
             && path.count <= 512 && !path.contains(where: { $0.isWhitespace || $0.isNewline })
+            && !pathPart.split(separator: "/").contains("..")
     }
 
     private struct Envelope: Decodable {
@@ -231,28 +235,33 @@ nonisolated enum PlexProbeImages {
     typealias Fetch = @Sendable (_ request: URLRequest, _ maxBytes: Int) async throws -> FetchResult
 
     /// URLSession, ephemeral, no cache, system trust, redirects refused, up to 16 connections to the server, https only.
-    static let liveFetch: Fetch = { request, maxBytes in
-        guard request.url?.scheme?.lowercased() == "https" else { throw URLError(.unsupportedURL) }
-        let delegate = CappedBody(maxBytes: maxBytes)
-        let task = liveSession.dataTask(with: request)
-        task.delegate = delegate
-        return try await withTaskCancellationHandler {
-            try await withCheckedThrowingContinuation { continuation in
-                delegate.start(task, continuation)
+    static let liveFetch: Fetch = makeFetch(session: makeSession())
+
+    /// The fetch over `session` (QA M1: tests give a session built by `makeSession` with a stub protocol).
+    static func makeFetch(session: URLSession) -> Fetch {
+        { request, maxBytes in
+            guard request.url?.scheme?.lowercased() == "https" else { throw URLError(.unsupportedURL) }
+            let delegate = CappedBody(maxBytes: maxBytes)
+            let task = session.dataTask(with: request)
+            task.delegate = delegate
+            return try await withTaskCancellationHandler {
+                try await withCheckedThrowingContinuation { continuation in
+                    delegate.start(task, continuation)
+                }
+            } onCancel: {
+                task.cancel()
             }
-        } onCancel: {
-            task.cancel()
         }
     }
 
-    private static let liveSession: URLSession = {
-        let configuration = URLSessionConfiguration.ephemeral
+    /// `configuration` is changed: no cache, `httpMaximumConnectionsPerHost` 16, the request timeout.
+    static func makeSession(configuration: URLSessionConfiguration = .ephemeral) -> URLSession {
         configuration.httpMaximumConnectionsPerHost = concurrencies.max() ?? 16
         configuration.urlCache = nil
         configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
         configuration.timeoutIntervalForRequest = requestTimeout
         return URLSession(configuration: configuration, delegate: PlexProbeNetwork.RefusesRedirects(), delegateQueue: nil)
-    }()
+    }
 
     /// One task's body, stopped past `maxBytes`.
     private final class CappedBody: NSObject, URLSessionDataDelegate, @unchecked Sendable {
@@ -391,6 +400,9 @@ nonisolated enum PlexProbeImages {
         /// Points to pixels (canvas scale × backing scale) on the screen it ran on.
         var pixelScale: Double
         var gridSize: PixelSize
+        /// QA m6: `posters.json` already listed this size when the run began, so the server had probably made these
+        /// posters before and the first pass wasn't really cold. The findings report uses runs where this is false.
+        var gridSizeSeenBefore = false
         var maxImageBytes: Int
         var passes: [Pass]
         var decode: Decode?
@@ -446,8 +458,10 @@ nonisolated enum PlexProbeImages {
             \(library.capped ? " (capped)" : "", privacy: .public), \(library.posters.count) with a poster
             """)
         let grid = gridPixelSize(scale: pixelScale)
+        var seenBefore = false
         if let folder = storage.folder {
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try preparePrivateFolder(folder)
+            seenBefore = readManifest(folder: folder)?.size == grid
         }
         var passes: [Pass] = []
         var gridFiles: [String] = []
@@ -474,7 +488,8 @@ nonisolated enum PlexProbeImages {
         }
         let report = Report(date: date, movieLibraries: library.movieLibraries, items: library.items,
                             itemsWithPoster: library.posters.count, capped: library.capped, pixelScale: pixelScale,
-                            gridSize: grid, maxImageBytes: maxImageBytes, passes: passes, decode: decode,
+                            gridSize: grid, gridSizeSeenBefore: seenBefore, maxImageBytes: maxImageBytes,
+                            passes: passes, decode: decode,
                             wallSeconds: seconds(clock.now - began))
         try Task.checkCancellation()
         try save(report, to: storage.resultsURL)
@@ -527,9 +542,13 @@ nonisolated enum PlexProbeImages {
                         var file: String?
                         if let folder, let url = request.url {
                             let name = fileName(for: url)
-                            if (try? result.data.write(to: folder.appending(path: name), options: .atomic)) != nil {
-                                file = name
+                            // QA m5: a poster that couldn't be written (disk full) is its own failure, not in the
+                            // manifest.
+                            guard (try? writePrivateFile(result.data, to: folder.appending(path: name))) != nil else {
+                                return Sample(index: index, failure: "writeFailed", milliseconds: milliseconds,
+                                              bytes: 0)
                             }
+                            file = name
                         }
                         return Sample(index: index, failure: nil, milliseconds: milliseconds, bytes: result.data.count,
                                       file: file)
@@ -637,7 +656,30 @@ nonisolated enum PlexProbeImages {
 
     static func writeManifest(_ files: [String], size: PixelSize, folder: URL) throws {
         let data = try JSONEncoder().encode(Manifest(size: size, files: files))
-        try data.write(to: folder.appending(path: manifestFileName), options: .atomic)
+        try writePrivateFile(data, to: folder.appending(path: manifestFileName))
+    }
+
+    enum FolderError: Error, Equatable { case notAFolder, create(Int32) }
+
+    /// QA M2: the poster folder is a real folder, 0700. A link in its place is removed (never followed) and a folder
+    /// made; another kind of file there is refused. Its parents are made as usual.
+    static func preparePrivateFolder(_ folder: URL) throws {
+        var info = stat()
+        if lstat(folder.path, &info) == 0 {
+            switch info.st_mode & S_IFMT {
+            case S_IFLNK:
+                guard unlink(folder.path) == 0 else { throw FolderError.create(errno) }
+            case S_IFDIR:
+                guard chmod(folder.path, 0o700) == 0 else { throw FolderError.create(errno) }
+                return
+            default:
+                throw FolderError.notAFolder
+            }
+        }
+        try FileManager.default.createDirectory(at: folder.deletingLastPathComponent(), withIntermediateDirectories: true)
+        guard mkdir(folder.path, 0o700) == 0 else { throw FolderError.create(errno) }
+        // mkdir's mode passes through the umask.
+        guard chmod(folder.path, 0o700) == 0 else { throw FolderError.create(errno) }
     }
 
     static func readManifest(folder: URL) -> Manifest? {
@@ -658,9 +700,14 @@ nonisolated enum PlexProbeImages {
     /// link in its place is replaced, never followed.
     static func save(_ report: Report, to url: URL) throws {
         let data = try encoder().encode(report)
-        let folder = url.deletingLastPathComponent()
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true,
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true,
                                                 attributes: [.posixPermissions: 0o700])
+        try writePrivateFile(data, to: url)
+    }
+
+    /// A new 0600 file (`O_EXCL | O_NOFOLLOW`) renamed over `url`: a link in its place is replaced, never followed.
+    static func writePrivateFile(_ data: Data, to url: URL) throws {
+        let folder = url.deletingLastPathComponent()
         let temporary = folder.appending(path: ".\(url.lastPathComponent).\(UUID().uuidString).part")
         let fd = open(temporary.path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)
         guard fd >= 0 else { throw SaveError.open(errno) }
