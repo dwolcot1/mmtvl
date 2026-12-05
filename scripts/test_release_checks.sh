@@ -146,9 +146,121 @@ release=${0:A:h}/release.sh
 line_of() { grep -n -m1 -F -- "$1" "$release" | cut -d: -f1; }
 pre=$(line_of 'check_source_updater_keys Config/Updater-Info.plist')
 bump=$(line_of "sed -i '' \"s/CURRENT_PROJECT_VERSION")
-archive_line=$(line_of '-archivePath "$archive" archive')
+archive_line=$(line_of '-archivePath "$archive"')
 check "release.sh: the pre-bump check comes before the bump and the archive" \
     "$([[ -n $pre && -n $bump && -n $archive_line ]] && (( pre < bump && bump < archive_line )) && echo yes)" yes
+# M17 L8: release.sh --dev compares the build number with origin/master's before the bump (no number spent).
+dev_check=$(line_of '[[ $branch_build == "$master_build" ]]')
+check "release.sh --dev: the build-number check comes before the bump" \
+    "$([[ -n $dev_check && -n $bump ]] && (( dev_check < bump )) && echo yes)" yes
+# Security M-1: both variants run check_build_counter, after the fetch and before the bump.
+fetch_line=$(line_of 'git fetch --quiet origin master')
+counter_line=$(line_of 'check_build_counter "$project" "$branch_build" "$branch"')
+check "release.sh: fetch, then check_build_counter, then the bump" \
+    "$([[ -n $fetch_line && -n $counter_line && -n $bump ]] && (( fetch_line < counter_line && counter_line < bump )) && echo yes)" yes
+check "release.sh: check_build_counter isn't inside a variant branch" \
+    "$(sed -n "${counter_line}p" "$release" | grep -c '^check_build_counter')" 1
+# Security L-f: a Dev build empties only build/release/dev/, never the whole of build/release/.
+check "release.sh: Dev works in build/release/dev" "$(grep -c '^if \[\[ \$variant == dev \]\]; then work=\$out/dev; fi$' "$release")" 1
+check "release.sh: rm -rf \"\$out\" only in production's branch" \
+    "$(awk '/^if \[\[ \$variant == dev \]\]; then$/ { d = 1 } /^else$/ { d = 0 } /rm -rf "\$out"/ && d { print "in dev" }' "$release")" ""
+
+# --- check_build_counter: temporary git repos (security M-1) ---------------------------------------------------
+# One counter for production and Dev: the number the bump starts from must be the highest on origin/master, local
+# master and every local branch.
+gitq() { git -c user.name=test -c user.email=test@example.invalid -c commit.gpgsign=false -c init.defaultBranch=master "$@" > /dev/null 2>&1; }
+pbx=MMTVL.xcodeproj/project.pbxproj
+set_build() {  # $1: repo, $2: build; commits it on the current branch
+    mkdir -p "$1/MMTVL.xcodeproj"
+    print -r -- "		CURRENT_PROJECT_VERSION = $2;
+		CURRENT_PROJECT_VERSION = $2;" > "$1/$pbx"
+    gitq -C "$1" add "$pbx"
+    gitq -C "$1" commit -m "Build $2"
+}
+counter_in() {  # $1: repo, then check_build_counter's arguments after the project
+    local repo=$1; shift
+    cd "$repo" && check_build_counter "$pbx" "$@"
+}
+origin=$tmp/origin.git
+repo=$tmp/repo
+gitq init --bare "$origin"
+gitq init "$repo"
+gitq -C "$repo" remote add origin "$origin"
+set_build "$repo" 50
+gitq -C "$repo" push -q origin master
+gitq -C "$repo" fetch -q origin master
+gitq -C "$repo" branch feature
+gitq -C "$repo" branch old-branch HEAD
+
+run counter_in "$repo" 50 master
+check "counter: equal everywhere passes" "$rc" 0
+check "counter: says so" "$([[ $output == *"nothing on origin/master or a local branch is ahead"* ]] && echo yes)" yes
+run counter_in "$repo" 51 feature
+check "counter: the tree ahead of everything passes" "$rc" 0
+
+# (a) local master one build ahead, not pushed (a production release mid-notarization): a Dev build on a branch at
+# origin/master's number is refused, naming master.
+set_build "$repo" 51
+run counter_in "$repo" 50 feature
+check "counter: local master ahead of origin/master refuses the Dev build" "$rc" 1
+check "counter: names master" "$([[ $err == *"master is at build 51, feature at build 50"* ]] && echo yes)" yes
+check "counter: says no number was spent" "$([[ $err == *"no build number was spent"* ]] && echo yes)" yes
+gitq -C "$repo" push -q origin master
+gitq -C "$repo" fetch -q origin master
+gitq -C "$repo" checkout -q feature
+gitq -C "$repo" merge -q --ff-only master
+
+# (b) a branch carries "Build 52 (Dev)" not yet on master: a production release on master (51) is refused.
+set_build "$repo" 52
+gitq -C "$repo" checkout -q master
+run counter_in "$repo" 51 master
+check "counter: a local branch ahead refuses the production release" "$rc 1" "1 $(print -r -- "$err" | grep -c 'feature is at build 52, master at build 51')"
+
+# origin/master ahead (another Mac released): refused, naming origin/master.
+other=$tmp/other
+gitq clone -q "$origin" "$other"
+set_build "$other" 53
+gitq -C "$other" push -q origin master
+gitq -C "$repo" fetch -q origin master
+run counter_in "$repo" 52 feature
+check "counter: origin/master ahead refuses" "$rc $([[ $err == *"origin/master is at build 53"* ]] && echo yes)" "1 yes"
+run counter_in "$repo" 53 feature
+check "counter: at the highest number passes" "$rc" 0
+run counter_in "$repo" x feature
+check "counter: a non-number refuses" "$rc" 1
+
+norigin=$tmp/no-origin
+gitq init "$norigin"
+set_build "$norigin" 50
+run counter_in "$norigin" 50 master
+check "counter: no origin/master refuses" "$rc $([[ $err == *"No origin/master"* ]] && echo yes)" "1 yes"
+
+# --- check_no_updater_keys, check_bundle_id: MMTVL Dev's Info.plist (M17 L3, L8) --------------------------------
+plist "$tmp/dev.plist" CFBundleIdentifier string dev.mmtvl.launcher.dev CFBundleName string "MMTVL Dev" \
+    MMTVLBuildBranch string m17-dev-variant
+run check_no_updater_keys "$tmp/dev.plist"
+check "no SU* key passes" "$rc" 0
+plist "$tmp/dev-feed.plist" CFBundleIdentifier string dev.mmtvl.launcher.dev SUFeedURL string "$feed_url"
+run check_no_updater_keys "$tmp/dev-feed.plist"
+check "SUFeedURL in Dev fails" "$rc" 1
+check "SUFeedURL in Dev: names it" "$([[ $err == *"has updater keys"*"SUFeedURL"* ]] && echo yes)" yes
+plist "$tmp/dev-other-su.plist" CFBundleIdentifier string dev.mmtvl.launcher.dev SUEnableAutomaticChecks bool NO \
+    SUPublicEDKey string "$key"
+run check_no_updater_keys "$tmp/dev-other-su.plist"
+check "any SU* key in Dev fails, each named" "$rc $([[ $err == *"SUEnableAutomaticChecks, SUPublicEDKey"* ]] && echo yes)" \
+    "1 yes"
+run check_no_updater_keys "$tmp/good.plist"
+check "production's updater keys fail the Dev check" "$rc" 1
+run check_no_updater_keys "$tmp/missing.plist"
+check "no-updater-keys: a missing plist fails" "$rc" 1
+
+run check_bundle_id "$tmp/dev.plist" dev.mmtvl.launcher.dev
+check "Dev's bundle id passes" "$rc" 0
+run check_bundle_id "$tmp/dev.plist" dev.mmtvl.launcher
+check "Dev's plist as production fails" "$rc" 1
+check "bundle id: says which" "$([[ $err == *"bundle id dev.mmtvl.launcher.dev, expected dev.mmtvl.launcher."* ]] && echo yes)" yes
+run check_bundle_id "$tmp/good.plist" dev.mmtvl.launcher.dev
+check "no CFBundleIdentifier fails" "$rc" 1
 
 # --- code_items: a fixture app ---------------------------------------------------------------------------------
 app=$tmp/Fixture.app

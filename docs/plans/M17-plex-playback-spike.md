@@ -2,20 +2,20 @@
 
 ## Status
 
-**Overall: 🔵 In progress** · 0 / 22 steps done · Updated 2026-12-05
+**Overall: 🔵 In progress** · 5 / 22 steps done · Updated 2026-12-05
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
-| 0.1 | `AppVariant` and variant-aware paths | implementer | 🔵 In progress | – | |
-| 0.2 | `Staging` configuration: MMTVL Dev builds | implementer | ⬜ Not started | – | |
-| 0.3 | Dev icon | designer | ⬜ Not started | – | |
-| 0.4 | `-syncToDev`: production copies its setup to Dev | implementer, security | ⬜ Not started | – | |
-| 0.5 | Scripts: `release.sh --dev`, `deploy-mm.sh --dev` / `--switch` | implementer, security | 🔵 In progress | – | worktree |
-| 0.6 | Security review of phase 0, PR, merge | security-reviewer, release | ⬜ Not started | – | |
+| 0.1 | `AppVariant` and variant-aware paths | implementer | ✅ Done | ✅ PASS | this commit; suite 2219 tests, 1 known failure (Pending approvals 1) |
+| 0.2 | `Staging` configuration: MMTVL Dev builds | implementer | 🟡 Done, pending approval | ✅ PASS | this commit; suite 2223 tests passed; Pending approvals 2 |
+| 0.3 | Dev icon | designer | ✅ Done | ✅ PASS | this commit; suite 2223 tests passed |
+| 0.4 | `-syncToDev`: production copies its setup to Dev | implementer, security | 🟡 Done, pending approval | ✅ PASS (round 2) | this commit; suite 2251 tests passed; security: 1 High fixed, re-review closed it; Pending approvals 8–9 |
+| 0.5 | Scripts: `release.sh --dev`, `deploy-mm.sh --dev` / `--switch` | implementer, security | 🟡 Done, pending approval | ✅ PASS (round 2) | this commit; security: 1 Medium fixed; Pending approvals 3–6 |
+| 0.6 | Security review of phase 0, PR, merge | security-reviewer, release | 🔵 In progress | – | review done (1 High, in 0.4, fixed; no Medium); PR next |
 | 0.7 | Docs for phase 0 | doc | ⬜ Not started | – | |
 | 0.8 | Production release 1.4.1 (carries the sync) | human, release | ⬜ Not started | – | |
 | 0.9 | Dev build D1 on the mini: install, grants, sync, switch back | human, release | ⬜ Not started | – | |
-| 1.1 | Build our own libmpv (time-boxed, with a ladder) | implementer, security | 🔵 In progress | – | in `~/Developer/mpvkit-build` |
+| 1.1 | Build our own libmpv (time-boxed, with a ladder) | implementer, security | 🔵 In progress | ✅ PASS | **rung A** built, staged in `~/Developer/mpvkit-build/MPVKit-local/`; security: 1 Medium (recipe), fix round running; Pending approvals 7 |
 | 1.2 | Probe branch uses the local package | implementer | ⬜ Not started | – | |
 | 2.1 | Probe API, models and the test matrix | implementer | ⬜ Not started | – | |
 | 2.2 | Probe player and screen | implementer, security | ⬜ Not started | – | |
@@ -38,12 +38,12 @@ QA column: ✅ PASS · ❌ FAIL (round n) · – not run.
 
 This table is the source of truth for progress; the step checkboxes below mirror it.
 
-> **Next session starts here:** step 0.1, "`AppVariant` and variant-aware paths", on a new branch
-> `m17-dev-variant` (push `master` first if it is ahead of `origin/master`). Read: `CLAUDE.md`, this
-> file's *Design → Phase 0* and step 0.1. Verify with:
+> **Next session starts here:** step 0.6, "Security review of phase 0, PR, merge" (the review is done; gitleaks, PR and merge remain), on the branch
+> `m17-dev-variant`. Read: `CLAUDE.md`, this
+> file's *Design → Phase 0* and step 0.6. Verify with:
 > `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test`.
-> Every question under *Decisions needed from the user* is answered (2026-12-05). In flight: 0.1 (main
-> tree), 0.5 (a worktree, not yet merged back), 1.1 (the build outside the repo).
+> Every question under *Decisions needed from the user* is answered (2026-12-05). In flight: none. Step 1.1's
+> package is staged outside the repo (`~/Developer/mpvkit-build/MPVKit-local/`) until `m17-probe` exists.
 
 | | |
 |---|---|
@@ -587,7 +587,7 @@ Every step builds and passes the full suite:
 
 ### Phase 0: MMTVL Dev (branch `m17-dev-variant`, one PR)
 
-- [ ] **0.1 `AppVariant` and variant-aware paths** `[implementer]`: files: `MMTVL/App/AppVariant.swift`,
+- [x] **0.1 `AppVariant` and variant-aware paths** `[implementer]`: files: `MMTVL/App/AppVariant.swift`,
   `Launcher/LaunchItemStore.swift`, `App/Keychain.swift`, `IPTV/ChannelLogoCache.swift`,
   `App/KioskWindowController.swift`, `App/AppDelegate.swift` (`:957` only),
   `Settings/SettingsModel+Pages.swift` (`:451`), `MMTVLTests/AppVariantTests.swift`
@@ -599,7 +599,7 @@ Every step builds and passes the full suite:
   - Done when: the suite passes, and `grep -rn '"dev.mmtvl.launcher/ChannelLogos"\|appending(path: "MMTVL"' MMTVL/`
     finds only `GuideImporter.swift:35`.
 
-- [ ] **0.2 `Staging` configuration: MMTVL Dev builds** `[implementer]`: files:
+- [x] **0.2 `Staging` configuration: MMTVL Dev builds** `[implementer]`: files:
   `MMTVL.xcodeproj/project.pbxproj`, `Config/Dev-Info.plist`, `App/AppVersion.swift`,
   `App/AppDelegate.swift`, `Updates/SoftwareUpdater.swift`, `Updates/UpdateStatus.swift`,
   `Settings/SettingsModel+Pages.swift`, tests
@@ -623,14 +623,14 @@ Every step builds and passes the full suite:
        folder's files keep their modification times; Settings → About shows the Dev label and
        Software Update says Dev doesn't update itself. Quit it afterwards.
 
-- [ ] **0.3 Dev icon** `[designer]`: files: `scripts/gen-dev-icon.swift`,
+- [x] **0.3 Dev icon** `[designer]`: files: `scripts/gen-dev-icon.swift`,
   `MMTVL/Assets.xcassets/AppIconDev.appiconset/`, `project.pbxproj` (Staging's icon name)
   - L9. The band must read at 32 points in the Dock and in Finder's list.
   - Done when: `swift scripts/gen-dev-icon.swift` rewrites the set with no diff on a second run; the
     Staging build's icon shows the band (a screenshot in the hand-back); Debug and Release icons are
     unchanged.
 
-- [ ] **0.4 `-syncToDev`** `[implementer]` `[security]`: files: `MMTVL/App/DevSync.swift`,
+- [x] **0.4 `-syncToDev`** `[implementer]` `[security]`: files: `MMTVL/App/DevSync.swift`,
   `App/AppDelegate.swift`, `MMTVLTests/DevSyncTests.swift`
   - L7, steps 1–5, in that order. Split the file work and the settings changes into pure functions
     that take folders, so tests run on temporary directories; the Keychain work takes a `service`
@@ -654,7 +654,7 @@ Every step builds and passes the full suite:
     4. Pointing `-syncToDevApp` at any other app (e.g. `/System/Applications/Calculator.app`) copies
        nothing and exits 1.
 
-- [ ] **0.5 Scripts** `[implementer]` `[security]`: files: `scripts/variant.zsh`, `scripts/release.sh`,
+- [x] **0.5 Scripts** `[implementer]` `[security]`: files: `scripts/variant.zsh`, `scripts/release.sh`,
   `scripts/release-checks.zsh`, `scripts/deploy-mm.sh`, `scripts/test_variant.sh`,
   `scripts/test_release_checks.sh`
   - L8, all of it. Quote every path (the app name has a space). Production's code paths change only
@@ -975,10 +975,131 @@ Run questions (2026-12-05):
 
 *(Executors append here: date, step, what happened, what they need.)*
 
+- **2026-12-05, step 0.1 (found, not caused by it):** `TileArtTests/plainIconsGetGlyphArtOnTheirBackground()`
+  fails on this Mac on the clean base `cefa47b` too (`TileArtTests.swift:160`: the glyph icon isn't
+  `Theme.glyphArtIconPixels` square). The implementer's reading, **unverified**: `TileArt.glyph(of:)`
+  (`TileArt.swift:116-122`) calls `NSImage.cgImage(forProposedRect:context:nil…)`, which scales by the
+  main screen's backing scale, and this Mac's main display is Retina now. Check: run the test with a
+  1x display as the main one. Not fixed in M17 (outside every step's files; a fix could change the
+  glyph art's pixel size on the mini). Every step's "the suite passes" is read as "passes except this
+  one test" until the user decides (Pending approvals 1).
+- **2026-12-05, step 0.1, QA PASS, minors (not fixed):** doc comments at `ChannelLogoCache.swift:8` and
+  `TileArt.swift:30` still show production's literal paths (correct for production). Not checked on
+  screen (no Screen Recording for QA): the window title, the About footer, DIAL's `friendlyName`
+  (casting didn't start in the windowed run); read in code only. Other "MMTVL" display strings stay
+  as L2 says (`X-Plex-Product`, the licenses page, the phone remote's page title).
+- **2026-12-05, step 0.2, QA PASS.** Findings C settled: `Staging` builds packages as Release (GRDB
+  compiled `-O -whole-module-optimization`, no `-Onone` in the clean Staging log). The Dev app's
+  executable and process name are "MMTVL Dev". Beyond the plan (Pending approvals 2): in Dev, About's
+  Version row reads "<version> Dev" and empty Branch/Commit rows say "Not Recorded"; the label is
+  "… · Dev" alone when either the branch or the commit is missing. Minors, not fixed: L6 looks only
+  at the bundle id (anything claiming the other id makes the newcomer quit in kiosk mode; as planned,
+  for step 0.6's review); Dev still shows the launch-at-login toggle, which does nothing there.
+  **Not seen on screen** (no Screen Recording for the agents; human check): the window title, the
+  About rows, the Software Update row. L6's quit is kiosk-only: first tried in step 0.9.
+- **2026-12-05, the TileArt test:** it **passed** in step 0.2's QA run of the full suite, after failing
+  in three runs earlier the same day. So it depends on something that changes on this Mac (the main
+  display, **unverified**), not on the code.
+- **2026-12-05, step 0.5, QA PASS (round 2), security review: 1 Medium, fixed.** Tests: `variant: 143
+  checks passed`, `release-checks: 72 checks passed`, `make-appcast: 50 checks passed` (run again in
+  the main tree after the merge-back). Built in a worktree; the first implementer couldn't be
+  resumed (the session had been moved into its worktree), so a fresh one did the fix round there.
+  - **Security M-1 (fixed):** the build-number rule looked only at `origin/master`, so a number could
+    be spent twice. Now `check_build_counter` (`scripts/release-checks.zsh`) refuses in **both**
+    variants, before the bump, when `origin/master` (fetched), local `master` or any local branch is
+    ahead. **So a production `release.sh` now fetches `origin/master` and refuses offline** (no number
+    spent), and refuses while any local branch is at a higher build.
+  - **Security lows fixed:** the Dev install requires `spctl` "Notarized Developer ID" on the mini
+    before anything is stopped; production's Sparkle jobs are checked again after the sync;
+    `sync-result.json` is printed through a filter (`print_sync_result`, needs `python3` on the mini:
+    present, Command Line Tools, checked read-only 2026-12-05) that prints only names and status
+    words; `release.sh --dev` works in `build/release/dev/` and never deletes a production release's
+    zip, checksum or `appcast.xml`.
+  - **Beyond L8, taken (Pending approvals 3–5):** "production has the sync" = its version ≥ 1.4.1;
+    a failed or timed-out sync **reopens production** and exits 1 (Dev installed, not opened);
+    `--dev` always needs a clean tree; `--dev --rollback` syncs too unless `--no-sync`;
+    `MMTVL_BUILD_COMMIT` is the commit before the bump; Dev paths delete production's
+    `update-relaunch.json` like a production deploy; `prune_zips` also deletes a pruned zip's
+    `.sha256`. Production's deploy also changed in: zip-name restriction (`[A-Za-z0-9._-]`), unknown
+    options refused, the zip chosen before the SSH check.
+  - **Open minors (Pending approvals 6):** `run_sync`'s failure returns have no behavioural test; a
+    failed sync **and** a reappeared Sparkle job together exit before production is reopened (the
+    message names `--switch prod`). Security lows not taken: no notarization or bundle-id check on
+    the **production** deploy path; `MM_HOST` isn't validated (existing).
+  - **For step 0.4:** `sync-result.json`'s `date` must be ISO-8601 (`2026-12-05T10:15:30Z`), statuses
+    exactly `copied` | `removed` | `absent` | `kept` | `failed <OSStatus>`, or the script prints
+    `<unexpected value>`.
+  - **Unverified until step 0.9 (the mini):** `open -W -g -n … -syncToDev YES` from SSH, `spctl`'s
+    text for a stapled Dev app, the failure paths.
+- **2026-12-05, step 0.3, QA PASS.** An amber band with black "DEV" across the lower third, clipped
+  to the icon's shape (no pixel painted on the shadow or corners); the generator's output is
+  byte-identical on a second run; production's `Assets.car` doesn't contain the Dev icon. "DEV" reads
+  at 32 px; at 16 px the band is clear, the letters aren't. **Human check:** the icon in the Dock and
+  a Finder list.
+- **2026-12-05, step 1.1: rung A reached** (about 21 min of the 4-hour box). mpv master
+  `fada47d1580c5a3dce64c19ddeb5393b1757cd24` (client API 2.7, `MPV_RENDER_PARAM_RENDERER`), FFmpeg
+  n9.1 (LGPL v3+, no GPL), libplacebo 7.401.0 = master `bfdb8dec` + MR 962 (head `172aff82`; the MR
+  is **not merged** upstream and doesn't apply to 7.387.0), libass 0.17.5; 29 static arm64
+  xcframeworks, the same set as MPVKit 1.0.0's LGPL product; nothing installed system-wide. QA PASS
+  (all 29 hashes recomputed; a test program links and initializes). **Taken (Pending approvals 7):**
+  libcurl **off** in mpv and FFmpeg (mpv master would otherwise send all http(s) through libcurl,
+  past FFmpeg options such as the antenna's `max_redirects=0`); libplacebo from unreleased master
+  plus the MR, built from the contributor's fork branch. Findings D corrected: MPVKit's mpv patch
+  0003 does touch coreaudio files (iOS/tvOS guards only; skipped, it no longer applies); MPVKit
+  PR #89 as it stands doesn't build (a removed FFmpeg header). **Security review: no High; 1 Medium**
+  (the rebuild recipe fetched libplacebo by branch name and checked the commit after its build
+  scripts ran) and lows (symlinks not in the tree hash, no verify script, tools pinned by version
+  only): fix round running, recipe and checks only, no rebuild. **For steps 1.2–2.2:** never set
+  `load-unsafe-playlists=yes`; the binaries embed this Mac's build paths (the user name), so a Dev
+  build made from them must not be attached to a public release. **Unverified until playback (step
+  1.2 on):** `gpu-next` through the render API on GL 4.1 with VideoToolbox frames, and that MR 962
+  removes mpv #18903's shader errors.
+- **2026-12-05, step 0.1 (small):** `AppVariant` also has `productionBundleID`, `devBundleID` and
+  `bundleID(isDev:)`; the logo cache path is built from two path parts (same path).
+- **2026-12-05, step 0.4 and step 0.6's review:** built as L7, with these additions. QA PASS twice
+  (the real sync on this Mac: exit 0, `ok: true`, 11 files and 3 accounts copied, 4 absent; MMTVL
+  Dev then loaded the copied Live TV source with no Keychain prompt logged, which settles findings
+  B's Apple Development case; Calculator refused, exit 1). **Security review of the phase 0 range:
+  1 High, confirmed by experiment, no Medium.** H-1: the Keychain calls named no keychain, so a
+  same-user process could add its own keychain to the search list (or make it the default), plant
+  Dev-service items there and trigger a sync, receiving every secret. **Fixed:** the login keychain
+  is opened by its fixed path and every read, update, add and delete is confined to it; the sync
+  refuses when the user search list or default keychain isn't the login keychain alone; an existing
+  Dev item is updated only if it is in the login keychain and trusts exactly production and Dev (or
+  Dev alone), else `failed -25243` / `-25295`; the Dev app is verified again after the trusted
+  applications are made; **non-DEBUG builds pin Developer ID** in the requirement (Pending approvals
+  8); `yieldToTheOtherVariant` ignores terminated processes; the Dev folder must be a real directory
+  and is set to 0700, copies and `sync-result.json` are 0600, temporaries are created exclusively
+  without following links, symlinked or non-regular sources give `failed 62` / `79`, links inside
+  `tile-art` aren't copied. Re-review (by reading Apple's Security source): **H-1 closed**, lows
+  only. Other deviations: the arguments are read from the launch arguments, never `UserDefaults`; a
+  refused sync writes `ok: false` only into an existing Dev folder (it replaces the last good
+  result); `kept` doesn't make `ok` false; the test keychain is removed by deleting its folder.
+  **Open lows (Pending approvals 9):** trusted apps in an existing item are compared by path, not
+  code requirement (needs private SPI; the item's partition list still limits readers to the team);
+  writes aren't relative to the Dev folder's descriptor; the tripwire refuses a user with an extra
+  keychain; L6 doesn't check the other process's signature; no test for the `isTerminated` change.
+  **Outside M17, for the user:** production's own `Keychain.set` (`App/Keychain.swift`) names no
+  keychain either, so a value typed later could land in a planted keychain; not changed here.
+  **Side effects on the dev Mac:** `~/Library/Application Support/MMTVL Dev/` holds copies of the
+  Debug build's files; three items under `dev.mmtvl.launcher.dev`; the first reviewer's experiment
+  changed the keychain search list for about a second (restored, checked) and may have left a
+  Keychain dialog on screen (Deny). **Unverified until step 0.9:** the strict requirement against a
+  Developer ID-signed Dev, a first sync into an empty Dev Keychain on the mini, `open -W -g -n`.
+
 ## Pending approvals
 
 | # | Date | Step | Question | Taken (recommended) | Alternatives | Effect if overridden | Approved? |
 |---|---|---|---|---|---|---|---|
+| 1 | 2026-12-05 | 0.1 | A test that already fails on this Mac (`TileArtTests/plainIconsGetGlyphArtOnTheirBackground()`, Retina main display): fix it in M17? | Leave it; count it as known in every step's suite run | (a) give `cgImage` an explicit 1x context in `TileArt.glyph(of:)`; (b) loosen the test to 512 × the screen's scale | A small fix step with its own QA; (a) changes the glyph art's pixel size on HiDPI screens | |
+| 2 | 2026-12-05 | 0.2 | Dev's About page and label wording the plan doesn't give | Version row "<version> Dev"; empty Branch/Commit rows "Not Recorded"; label "… · Dev" alone when either is missing | Leave the Version row as production's; other wording | Text-only change in `SettingsModel+Pages.swift` / `AppVersion.swift` and their tests | |
+| 3 | 2026-12-05 | 0.5 | How the deploy script knows production has the sync | Production's version ≥ 1.4.1 | An Info.plist marker key read by the script | A key in `Config/Updater-Info.plist` and a script change | |
+| 4 | 2026-12-05 | 0.5 | What a failed or timed-out sync does | Reopen production, exit 1; Dev installed, not opened | Open Dev anyway with a warning; leave both stopped | A few lines in `deploy-mm.sh`'s remote script | |
+| 5 | 2026-12-05 | 0.5 | Production script changes beyond L8 (the fetch and counter check in production `release.sh`; zip-name restriction, option checks in `deploy-mm.sh`; `.sha256` pruning) | Keep them | Limit the counter check to `--dev`; revert the deploy checks | The counter rule could again be bypassed from the production side | |
+| 6 | 2026-12-05 | 0.5 | Open minors and untaken lows: a test for `run_sync`'s failure returns; reopen production when Sparkle reappears during a failed sync; `spctl` and bundle-id checks on the **production** deploy path | Not done now (step 0.6's review may raise them again) | Fix in a small follow-up before the merge | One more implementer + QA round on `scripts/` | |
+| 7 | 2026-12-05 | 1.1 | The local libmpv: libcurl on or off; which libplacebo | libcurl off; libplacebo master `bfdb8dec` + MR 962 from the contributor's fork, pinned by commit | libcurl on with `curl-enabled=no` set by the app; hand-port MR 962 onto 7.387.0 | A rebuild (about 8 min) and new checksums | |
+| 8 | 2026-12-05 | 0.4 | Should release builds accept only a Developer ID-signed MMTVL Dev for the sync (the plan's requirement accepted any certificate of the team) | Yes: non-DEBUG builds pin Developer ID; Debug keeps the team-only check | Team-only everywhere, as the plan wrote | One line in `DevSync.devRequirement` and its test | |
+| 9 | 2026-12-05 | 0.4 | Open lows on the sync (path-compared trusted apps, descriptor-relative writes, the extra-keychain tripwire, L6 signature check, `isTerminated` test) and production's `Keychain.set` naming no keychain | Not done now; `Keychain.set` left for a later milestone | Fix `Keychain.set` (confine to the login keychain) before 1.4.1; use the private requirement SPI | An implementer + QA + security round on `App/Keychain.swift` / `DevSync.swift` | |
 
 ## Closing
 

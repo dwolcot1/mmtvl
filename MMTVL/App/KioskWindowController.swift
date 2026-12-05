@@ -38,7 +38,7 @@ final class KioskWindowController {
                 backing: .buffered,
                 defer: false
             )
-            window.title = "MMTVL"
+            window.title = AppVariant.displayName
             window.center()
         } else {
             window = KioskWindow(

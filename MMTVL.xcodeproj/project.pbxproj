@@ -260,6 +260,24 @@
 			};
 			name = Release;
 		};
+		AA0000000000000000000046 /* Staging */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+			};
+			name = Staging;
+		};
 		AA0000000000000000000042 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -332,6 +350,44 @@
 			};
 			name = Release;
 		};
+		AA0000000000000000000047 /* Staging */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIconDev;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				AUTOMATION_APPLE_EVENTS = YES;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 51;
+				DEVELOPMENT_TEAM = H846CY8RB4;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Config/Dev-Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "MMTVL Dev";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.entertainment";
+				INFOPLIST_KEY_NSAppleEventsUsageDescription = "MMTVL asks macOS to sleep or restart the Mac mini from its power menu.";
+				INFOPLIST_KEY_NSDesktopFolderUsageDescription = "MMTVL lists pictures here so you can use one as tile art.";
+				INFOPLIST_KEY_NSDownloadsFolderUsageDescription = "MMTVL lists pictures here so you can use one as tile art.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "MMTVL connects to your Plex Media Server and HDHomeRun tuners, and lets phones on this network find it for casting.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 1.4.0;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.mmtvl.launcher.dev;
+				PRODUCT_MODULE_NAME = MMTVL;
+				PRODUCT_NAME = "MMTVL Dev";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "MMTVL_DEV $(inherited)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Staging;
+		};
 		AA0000000000000000000044 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -370,6 +426,25 @@
 			};
 			name = Release;
 		};
+		AA0000000000000000000048 /* Staging */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 51;
+				DEVELOPMENT_TEAM = H846CY8RB4;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.4.0;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.mmtvl.launcher.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_VERSION = 6.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/MMTVL Dev.app/Contents/MacOS/MMTVL Dev";
+			};
+			name = Staging;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -378,6 +453,7 @@
 			buildConfigurations = (
 				AA0000000000000000000040 /* Debug */,
 				AA0000000000000000000041 /* Release */,
+				AA0000000000000000000046 /* Staging */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -387,6 +463,7 @@
 			buildConfigurations = (
 				AA0000000000000000000042 /* Debug */,
 				AA0000000000000000000043 /* Release */,
+				AA0000000000000000000047 /* Staging */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -396,6 +473,7 @@
 			buildConfigurations = (
 				AA0000000000000000000044 /* Debug */,
 				AA0000000000000000000045 /* Release */,
+				AA0000000000000000000048 /* Staging */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
