@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress** · 7 / 22 steps done · Updated 2026-12-05
+**Overall: 🔵 In progress** · 8 / 22 steps done · Updated 2026-12-05
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -15,7 +15,7 @@
 | 0.7 | Docs for phase 0 | doc | ✅ Done | – | this commit |
 | 0.8 | Production release 1.4.1 (carries the sync) | human, release | ⬜ Not started | – | |
 | 0.9 | Dev build D1 on the mini: install, grants, sync, switch back | human, release | ⬜ Not started | – | |
-| 1.1 | Build our own libmpv (time-boxed, with a ladder) | implementer, security | 🔵 In progress | ✅ PASS | **rung A** built, staged in `~/Developer/mpvkit-build/MPVKit-local/`; security: 1 Medium (recipe), fix round running; Pending approvals 7 |
+| 1.1 | Build our own libmpv (time-boxed, with a ladder) | implementer, security | 🟡 Done, pending approval | ✅ PASS | **rung A**; `3040521` on `m17-probe` (recipe, pins, patches, checksums; `verify-checksums.sh` OK, 29 xcframeworks); security: 1 Medium (recipe) fixed, lows fixed; Pending approvals 7 |
 | 1.2 | Probe branch uses the local package | implementer | ⬜ Not started | – | |
 | 2.1 | Probe API, models and the test matrix | implementer | ⬜ Not started | – | |
 | 2.2 | Probe player and screen | implementer, security | ⬜ Not started | – | |
@@ -715,7 +715,7 @@ Every step builds and passes the full suite:
 
 ### Phase 1: our own libmpv (worktree `.claude/worktrees/m17-probe`, branch `m17-probe`)
 
-- [ ] **1.1 Build libmpv** `[implementer]` `[security]`: files: `Vendor/MPVKit-local/BUILD.md`,
+- [x] **1.1 Build libmpv** `[implementer]` `[security]`: files: `Vendor/MPVKit-local/BUILD.md`,
   `checksums.txt`, `Package.swift`, `.gitignore`
   - In a clone of `github.com/mpvkit/MPVKit` **outside the repo** (`~/Developer/mpvkit-build`), follow
     its README's build steps for macOS arm64 only, the LGPL configuration (no `--enable-gpl`; read
@@ -1091,6 +1091,15 @@ Run questions (2026-12-05):
   with a made-up password, `scripts/test_variant.sh` in the branch's step 0.5 commit); reworded so the
   allow-list judges it, and that one finding accepted for the branch push (the squash keeps it out of
   `master`). `gh pr merge --delete-branch` didn't delete the local branch; done by hand.
+- **2026-12-05, step 1.1 (fix round):** all nine review findings fixed in the recipe, nothing rebuilt:
+  libplacebo and mpv are fetched by exact commit and verified (HEAD, the six submodules, a clean tree)
+  before any build code runs; `verify-checksums.sh` (tree hashes that include symlinks; fails on a
+  link leaving its xcframework); build tools pinned by hash; patch files carry no author lines. On
+  this first build the fork's code ran before its commit was checked (it matched). **Unverified until
+  the next rebuild:** that the recipe's pkg-config stand-in is used and that no clone line appears in
+  the libplacebo log. The 19 GitHub-hosted dependency zips matched GitHub's digests (2026-12-05).
+  The plan's `.gitignore` lines are in on `m17-probe`; a scan of the ignored `Frameworks/` flags
+  gnutls headers only (generic rule, not committed).
 
 ## Pending approvals
 
