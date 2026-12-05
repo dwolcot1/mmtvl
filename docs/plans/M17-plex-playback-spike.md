@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress** · 10 / 22 steps done · Updated 2026-12-05
+**Overall: 🔵 In progress** · 11 / 22 steps done · Updated 2026-12-05
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -18,7 +18,7 @@
 | 1.1 | Build our own libmpv (time-boxed, with a ladder) | implementer, security | 🟡 Done, pending approval | ✅ PASS | **rung A**; `3040521` on `m17-probe` (recipe, pins, patches, checksums; `verify-checksums.sh` OK, 29 xcframeworks); security: 1 Medium (recipe) fixed, lows fixed; Pending approvals 7 |
 | 1.2 | Probe branch uses the local package | implementer | 🟡 Done, playback unverified | ✅ PASS | `7c0846d` on `m17-probe`; suite 2251 tests passed, Staging builds; **Live TV playback not checked: this Mac's screen was locked** (Deviations) |
 | 2.1 | Probe API, models and the test matrix | implementer | 🟡 Done, pending approval | ✅ PASS | `e2d5bae` on `m17-probe`; suite 2281 tests passed; QA minors fixed; Pending approvals 11 |
-| 2.2 | Probe player and screen | implementer, security | ⬜ Not started | – | |
+| 2.2 | Probe player and screen | implementer, security | 🟡 Done, on-screen checks open | ✅ PASS (code) | `1942b21` on `m17-probe`; suite 2311 tests passed; security: nothing at Medium or above, lows fixed; **not checked on screen** (locked screen, no Plex sign-in): plays with sound, the TLS check, the log grep |
 | 2.3 | Probe controls, measurements and verdicts | implementer | ⬜ Not started | – | |
 | 2.4 | Transcode check | implementer | ⬜ Not started | – | |
 | 3.1 | Poster measurements | implementer | ⬜ Not started | – | |
@@ -38,10 +38,10 @@ QA column: ✅ PASS · ❌ FAIL (round n) · – not run.
 
 This table is the source of truth for progress; the step checkboxes below mirror it.
 
-> **Next session starts here:** step 2.2, "Probe player and screen" (and, with this Mac unlocked, step 1.2's Live TV check), on the branch
+> **Next session starts here:** step 2.3, "Probe controls, measurements and verdicts" (and, signed in to Plex, step 2.2's on-screen checks; and, with this Mac unlocked, step 1.2's Live TV check), on the branch
 > `m17-probe` (worktree `.claude/worktrees/m17-probe`, cut from `master` after PR #23). Steps 0.8 and 0.9 wait for the user.
 > Read: `CLAUDE.md`, this
-> file's *Design* and step 2.2. Verify with:
+> file's *Design* and step 2.3. Verify with:
 > `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test`.
 > Every question under *Decisions needed from the user* is answered (2026-12-05). In flight: none. Step 1.1's
 > package is staged outside the repo (`~/Developer/mpvkit-build/MPVKit-local/`) until `m17-probe` exists.
@@ -760,7 +760,7 @@ Every step builds and passes the full suite:
     higher bitrate).
   - Done when: the suite passes.
 
-- [ ] **2.2 Probe player and screen** `[implementer]` `[security]`: files: `PlexProbePlayer.swift`,
+- [x] **2.2 Probe player and screen** `[implementer]` `[security]`: files: `PlexProbePlayer.swift`,
   `PlexProbeOptions.swift`, `PlexProbeLog.swift`, `PlexProbeModel.swift`, `PlexProbeView.swift`,
   `Launcher/AppRouter.swift`, `Launcher/ScreenVideoLayout.swift`, the Settings row, `AppDelegate.swift`
   (`-plexProbe`)
@@ -1129,6 +1129,26 @@ Run questions (2026-12-05):
   host; the probe's requests must refuse redirects. **This Mac's Debug build isn't signed in to
   Plex** (no `plex-token` item), so steps 2.2–3.2's on-screen checks here also need a Plex sign-in
   (Settings → Plex → Sign In), besides the unlocked screen.
+- **2026-12-05, step 2.2:** built; QA PASS on the code; security review: nothing at Medium or above.
+  The probe opens from Settings → System → Testing → Plex Probe (Dev and Debug builds) or
+  `-plexProbe YES`. **Deviations:** the token is a per-file `http-header-fields` option on
+  `loadfile` (not a global property as L15 words it), with `stream-lavf-o=max_redirects=0` and
+  `access-references=no`, so no redirect, playlist or nested reference carries it on (tested with
+  two loopback listeners); `PlexProbeNetwork` refuses every redirect; `probeServer()` and
+  `loadCommand` refuse anything but https; `-plexProbe` and `-plexProbeCAFile` are read from the
+  launch arguments only, the CA override in Debug builds only; `close()` drops the token and late
+  mpv lines; `PlexAccount.probeClient` added; display-mode restore is left to step 2.3. **Not
+  verified on screen (this Mac locked, its Debug build not signed in to Plex):** a file plays with
+  sound; an empty CA file fails the load with a certificate error (by reading: FFmpeg here is
+  GnuTLS, verifies chain and host name and fails closed; L16's fallback isn't built); the log grep
+  prints 0. Commands, from the worktree, Mac unlocked, after Settings → Plex → Sign In in the Debug
+  build: `open build/Build/Products/Debug/MMTVL.app --args -windowed YES -plexProbe YES`; the same
+  with `-plexProbeCAFile <an empty file>` for the TLS check; then the step's `log show … | grep -ci`
+  line. **Decided for step 2.4:** `access-references` only for its transcode loads, each segment
+  URL's origin checked. **Open lows (Pending approvals 12):** the probe falls back to the plex.tv
+  account token when there is no server token (as Continue Watching does); no response size cap on
+  the probe's requests; the 512 + 256 MiB demuxer cache; a token split across two log lines isn't
+  redacted. Noted, not changed: `PlexAccount.connect()` logs the server's host (existing code).
 
 ## Pending approvals
 
@@ -1145,6 +1165,7 @@ Run questions (2026-12-05):
 | 9 | 2026-12-05 | 0.4 | Open lows on the sync (path-compared trusted apps, descriptor-relative writes, the extra-keychain tripwire, L6 signature check, `isTerminated` test) and production's `Keychain.set` naming no keychain | Not done now; `Keychain.set` left for a later milestone | Fix `Keychain.set` (confine to the login keychain) before 1.4.1; use the private requirement SPI | An implementer + QA + security round on `App/Keychain.swift` / `DevSync.swift` | |
 | 10 | 2026-12-05 | 1.2 | A Release build on `m17-probe` doesn't link (arm64-only libmpv) | Leave it: the branch is never merged and Dev builds use Staging, which is set to arm64 | `ARCHS = arm64` on Release too | One build setting | |
 | 11 | 2026-12-05 | 2.1 | Which items the scan reads stream details for | At most 60 per class, highest bitrate first (L18's wording) | Separate sampling for the stream-only classes (subtitles, HDR kinds), e.g. lowest bitrate too | More metadata requests per scan; a change in `PlexProbeCatalog.candidateKeys` | |
+| 12 | 2026-12-05 | 2.2 | Open lows on the probe player (account-token fallback, no response size cap, cache sizes, split-line redaction) | Not done now: Dev-only spike code | Require the server token; cap responses | A small implementer + QA round | |
 
 ## Closing
 
