@@ -120,7 +120,7 @@ keychain:
   launcher-pin: absent
   phone-remote-phones: kept
   iptv-guide-urls: failed -25300"
-secret='https://iptv.example/get.php?username=someone&password=hunter2'
+secret='https://iptv.example/get.php?password=hunter2'   # one made-up parameter: gitleaks judges the whole .example URL
 sync_result '{"ok": true, "date": "2026-12-05", "version": "1.4.1", "build": 53, "token": "'$secret'",
   "files": {"settings.json": "'$secret'"}, "keychain": {"iptv-playlist-url": "'$secret'", "'$secret'": "copied",
   "plex-token": "copied hunter2", "launcher-pin": ["1234"]}}'
