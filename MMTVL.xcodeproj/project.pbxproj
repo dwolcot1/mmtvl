@@ -159,7 +159,7 @@
 			mainGroup = AA0000000000000000000002;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				AA0000000000000000000054 /* XCRemoteSwiftPackageReference "MPVKit" */,
+				AA0000000000000000000054 /* XCLocalSwiftPackageReference "Vendor/MPVKit-local" */,
 				AA0000000000000000000055 /* XCRemoteSwiftPackageReference "GRDB.swift" */,
 				AA0000000000000000000058 /* XCRemoteSwiftPackageReference "Sparkle" */,
 			);
@@ -264,6 +264,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				ARCHS = arm64;
 				CLANG_ENABLE_MODULES = YES;
 				CLANG_ENABLE_OBJC_ARC = YES;
 				COPY_PHASE_STRIP = NO;
@@ -480,15 +481,14 @@
 		};
 /* End XCConfigurationList section */
 
-/* Begin XCRemoteSwiftPackageReference section */
-		AA0000000000000000000054 /* XCRemoteSwiftPackageReference "MPVKit" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/mpvkit/MPVKit.git";
-			requirement = {
-				kind = exactVersion;
-				version = 1.0.0;
-			};
+/* Begin XCLocalSwiftPackageReference section */
+		AA0000000000000000000054 /* XCLocalSwiftPackageReference "Vendor/MPVKit-local" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = "Vendor/MPVKit-local";
 		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCRemoteSwiftPackageReference section */
 		AA0000000000000000000055 /* XCRemoteSwiftPackageReference "GRDB.swift" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/groue/GRDB.swift.git";
@@ -510,7 +510,6 @@
 /* Begin XCSwiftPackageProductDependency section */
 		AA0000000000000000000052 /* MPVKit */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = AA0000000000000000000054 /* XCRemoteSwiftPackageReference "MPVKit" */;
 			productName = MPVKit;
 		};
 		AA0000000000000000000053 /* GRDB */ = {

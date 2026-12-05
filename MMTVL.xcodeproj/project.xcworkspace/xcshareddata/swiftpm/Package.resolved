@@ -1,5 +1,5 @@
 {
-  "originHash" : "a3355a43f37702e824cd0b9f089068603fa9f02fc38f40ce65c9ba553042b1dd",
+  "originHash" : "5c5ff5d29946edcc7f8abc25e25ab034078aa501559514cd44654e719f7149ca",
   "pins" : [
     {
       "identity" : "grdb.swift",
@@ -8,15 +8,6 @@
       "state" : {
         "revision" : "b83108d10f42680d78f23fe4d4d80fc88dab3212",
         "version" : "7.11.1"
-      }
-    },
-    {
-      "identity" : "mpvkit",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/mpvkit/MPVKit.git",
-      "state" : {
-        "revision" : "288527dffbc6d3e63cce147fc7b520c64a791603",
-        "version" : "1.0.0"
       }
     },
     {

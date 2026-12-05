@@ -21,6 +21,11 @@ nonisolated struct ThirdPartyComponent: Identifiable, Hashable, Sendable {
 
 /// Every component MMTVL ships: MMTVL itself, GRDB, Sparkle, and what MPVKit 1.0.0 (the LGPL product) bundles.
 ///
+/// M17 step 1.2, probe branch only: MPVKit's product comes from the local package `Vendor/MPVKit-local/`
+/// (its BUILD.md): mpv master `fada47d1` with MPVKit's patches 0001 and 0002, FFmpeg n9.1 and libplacebo
+/// master `bfdb8dec` + MR 962 built here with MPVKit's build scripts at `d9194243` (modified); every other
+/// library is MPVKit's prebuilt release, byte-identical to MPVKit 1.0.0's.
+///
 /// Versions and licenses were read on 2026-11-16 from MPVKit's build script at tag 1.0.0, each
 /// `mpvkit/<lib>-build` repo's build script at the release MPVKit names, and the upstream project's
 /// license files at that version (see THIRD_PARTY_NOTICES.md); Sparkle's on 2026-11-23 from its `LICENSE`
@@ -69,24 +74,26 @@ nonisolated enum ThirdPartyLicenses {
         ),
         // MPVKit's README: "MPVKit source alone is licensed under the LGPL v3.0" (no "or later"). Its
         // LICENSE file carries no copyright line, hence the generic holder.
+        // M17: its build scripts at d9194243, modified (Vendor/MPVKit-local/patches).
         ThirdPartyComponent(
-            id: "mpvkit", name: "MPVKit", version: "1.0.0", license: "LGPL-3.0-only",
+            id: "mpvkit", name: "MPVKit", version: "d9194243 (modified)", license: "LGPL-3.0-only",
             copyright: "Copyright © the MPVKit contributors",
-            url: "https://github.com/mpvkit/MPVKit/tree/1.0.0",
+            url: "https://github.com/mpvkit/MPVKit/tree/d9194243bdc68b87d8989376ab52aee7da6c8e0b",
             frameworks: []
         ),
-        // Built with -Dgpl=false (the binary's own configuration string says so).
+        // Built with -Dgpl=false (the binary's own configuration string says so). M17: master at fada47d1,
+        // modified with MPVKit's patches 0001 and 0002 (it reports v0.42.0-dev-gfada47d15-dirty).
         ThirdPartyComponent(
-            id: "mpv", name: "mpv", version: "0.41.0", license: "LGPL-2.1-or-later",
+            id: "mpv", name: "mpv", version: "0.42.0-dev fada47d1 (modified)", license: "LGPL-2.1-or-later",
             copyright: "Copyright © 2000–2025 mpv/MPlayer/mplayer2 projects",
-            url: "https://github.com/mpv-player/mpv/tree/v0.41.0",
+            url: "https://github.com/mpv-player/mpv/tree/fada47d1580c5a3dce64c19ddeb5393b1757cd24",
             frameworks: ["Libmpv"]
         ),
         // Configured with --enable-version3 and without --enable-gpl: "libavcodec license: LGPL version 3 or later".
         ThirdPartyComponent(
-            id: "ffmpeg", name: "FFmpeg", version: "8.1.2", license: "LGPL-3.0-or-later",
+            id: "ffmpeg", name: "FFmpeg", version: "9.1", license: "LGPL-3.0-or-later",
             copyright: "Copyright © 2000–2026 the FFmpeg developers",
-            url: "https://github.com/FFmpeg/FFmpeg/tree/n8.1.2",
+            url: "https://github.com/FFmpeg/FFmpeg/tree/n9.1",
             frameworks: ["Libavcodec", "Libavdevice", "Libavfilter", "Libavformat", "Libavutil",
                          "Libswresample", "Libswscale"]
         ),
@@ -159,11 +166,12 @@ nonisolated enum ThirdPartyLicenses {
             url: "https://github.com/mm2/Little-CMS/tree/lcms2.17",
             frameworks: ["lcms2"]
         ),
-        // Its LICENSE file and headers carry no copyright line, hence the generic holder.
+        // Its LICENSE file and headers carry no copyright line, hence the generic holder. M17: master
+        // bfdb8dec plus MR 962 (head 172aff82, not merged upstream), modified, reporting 7.401.0.
         ThirdPartyComponent(
-            id: "libplacebo", name: "libplacebo", version: "7.360.1", license: "LGPL-2.1-or-later",
+            id: "libplacebo", name: "libplacebo", version: "7.401.0 + MR 962 (modified)", license: "LGPL-2.1-or-later",
             copyright: "Copyright © the libplacebo contributors",
-            url: "https://github.com/haasn/libplacebo/tree/v7.360.1",
+            url: "https://code.videolan.org/kasper93/libplacebo/-/tree/172aff8282f33867aeceb49ba7c68945566210b4",
             frameworks: ["Libplacebo"]
         ),
         ThirdPartyComponent(

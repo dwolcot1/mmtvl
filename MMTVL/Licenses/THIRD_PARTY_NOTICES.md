@@ -8,6 +8,13 @@ with MMTVL. Settings → Licenses shows the same list on the TV, with a QR code 
 Versions and licenses were checked on 2026-11-16 against MPVKit's build scripts and each project's own
 license files at the version shipped; Sparkle's on 2026-11-23 against its `LICENSE` at tag `2.10.1`.
 
+**This build (M17 probe branch `m17-probe`, never released) uses modified sources.** MPVKit's `MPVKit`
+product comes from a local package (`Vendor/MPVKit-local/`, its `BUILD.md` has the exact recipe and
+patches): **mpv** master `fada47d1` modified with MPVKit's patches 0001 and 0002, **FFmpeg** n9.1 and
+**libplacebo** master `bfdb8dec` modified with merge request 962, built here with **MPVKit's build scripts
+at commit `d9194243`, modified** (`Vendor/MPVKit-local/patches/`). Every other library below is MPVKit's
+prebuilt release, the same files MPVKit 1.0.0 uses (their SwiftPM checksums match).
+
 ## MMTVL
 
 MMTVL's own code, at https://github.com/dwolcot1/mmtvl:
@@ -38,7 +45,7 @@ SOFTWARE.
 
 ## How the libraries are included
 
-- **MPVKit 1.0.0** (its LGPL product, `MPVKit`, never `MPVKit-GPL`) supplies mpv, FFmpeg and the libraries
+- **MPVKit** (its LGPL product, `MPVKit`, never `MPVKit-GPL`; on this branch the local package above) supplies mpv, FFmpeg and the libraries
   they use as prebuilt **static libraries**. Xcode links them into MMTVL's executable
   (`MMTVL.app/Contents/MacOS/MMTVL`). Their `.framework` folders in `MMTVL.app/Contents/Frameworks` are
   empty placeholders the build embeds for them; they contain no code.
@@ -74,29 +81,34 @@ upstream source, and the MPVKit build that produced the library MMTVL links.
 
 ### MPVKit
 
-- Version: 1.0.0 (the `MPVKit` product)
+- Version: the build scripts at commit `d9194243bdc68b87d8989376ab52aee7da6c8e0b`, **modified** (the
+  `MPVKit` product; the changes are `Vendor/MPVKit-local/patches/MPVKit-buildscripts.diff` and
+  `BuildShared.diff`: newer mpv, FFmpeg and libplacebo, macOS arm64 only, libcurl off)
 - License: GNU Lesser General Public License version 3 (LGPL-3.0; text below). MPVKit's README: "`MPVKit`
   source alone is licensed under the LGPL v3.0. `MPVKit` bundles (`frameworks`, `xcframeworks`), which
   include both `libmpv` and `FFmpeg` libraries, are also licensed under the LGPL v3.0."
 - Copyright: the MPVKit contributors (MPVKit publishes no copyright line)
-- Source: https://github.com/mpvkit/MPVKit/tree/1.0.0 (build scripts in
+- Source: https://github.com/mpvkit/MPVKit/tree/d9194243bdc68b87d8989376ab52aee7da6c8e0b (build scripts in
   `Sources/BuildScripts/XCFrameworkBuild/main.swift`)
 
 ### mpv
 
-- Version: 0.41.0
+- Version: master at commit `fada47d1580c5a3dce64c19ddeb5393b1757cd24` (it reports
+  `v0.42.0-dev-gfada47d15-dirty`), **modified** with MPVKit's patches
+  `0001-player-add-moltenvk-context` and `0002-revert-build-static` (from MPVKit's
+  `Sources/BuildScripts/patch/libmpv/`)
 - License: GNU Lesser General Public License version 2.1 or later (LGPL-2.1-or-later; text below). mpv's
   `Copyright` file: "The mpv program is licensed the GNU Lesser General Public License LGPL version 2 or
   later (LGPLv2.1+ in this document, see LICENSE.LGPL for full license text) if built without using any
   GPL only files." MPVKit builds it with `-Dgpl=false`. Some source files carry more liberal licenses (BSD,
   MIT, ISC); see their headers.
 - Copyright © 2000-2025 mpv/MPlayer/mplayer2 projects
-- Source: https://github.com/mpv-player/mpv/tree/v0.41.0
-- Built by: MPVKit 1.0.0 (`Libmpv`)
+- Source: https://github.com/mpv-player/mpv/tree/fada47d1580c5a3dce64c19ddeb5393b1757cd24
+- Built by: MPVKit's build scripts at `d9194243`, modified (`Libmpv`; `Vendor/MPVKit-local/BUILD.md`)
 
 ### FFmpeg
 
-- Version: 8.1.2
+- Version: 9.1 (tag `n9.1`; no changes to its source)
 - License: GNU Lesser General Public License version 3 or later (LGPL-3.0-or-later; text below). MPVKit
   configures FFmpeg with `--enable-version3` and without `--enable-gpl` or `--enable-nonfree`; the
   library reports "libavcodec license: LGPL version 3 or later". Some files have MIT/X11/BSD-style
@@ -105,8 +117,8 @@ upstream source, and the MPVKit build that produced the library MMTVL links.
 - This software is based in part on the work of the Independent JPEG Group (FFmpeg's
   `libavcodec/jfdctfst.c`, `libavcodec/jfdctint_template.c` and `libavcodec/jrevdct.c` come from libjpeg;
   FFmpeg's `LICENSE.md` asks for this credit).
-- Source: https://github.com/FFmpeg/FFmpeg/tree/n8.1.2 (also https://ffmpeg.org/)
-- Built by: MPVKit 1.0.0 (`Libavcodec`, `Libavdevice`, `Libavfilter`, `Libavformat`, `Libavutil`,
+- Source: https://github.com/FFmpeg/FFmpeg/tree/n9.1 (also https://ffmpeg.org/)
+- Built by: MPVKit's build scripts at `d9194243`, modified (`Libavcodec`, `Libavdevice`, `Libavfilter`, `Libavformat`, `Libavutil`,
   `Libswresample`, `Libswscale`)
 
 ### OpenSSL
@@ -208,13 +220,16 @@ upstream source, and the MPVKit build that produced the library MMTVL links.
 
 ### libplacebo
 
-- Version: 7.360.1
+- Version: 7.401.0, master at commit `bfdb8dec`, **modified** with merge request 962 ("shaders: fix the
+  texture size of rectangle samplers", not merged upstream): the source is the merge request's head commit
+  `172aff8282f33867aeceb49ba7c68945566210b4`
 - License: GNU Lesser General Public License version 2.1 or later (LGPL-2.1-or-later; text below).
   libplacebo's README: "libplacebo is currently available under the terms of the LGPLv2.1 (or later)
   license."
 - Copyright: the libplacebo contributors (see the source files and history)
-- Source: https://github.com/haasn/libplacebo/tree/v7.360.1
-- Built by: https://github.com/mpvkit/libplacebo-build/releases/tag/7.360.1 (`Libplacebo`)
+- Source: https://code.videolan.org/kasper93/libplacebo/-/tree/172aff8282f33867aeceb49ba7c68945566210b4
+  (https://code.videolan.org/videolan/libplacebo/-/merge_requests/962)
+- Built by: mpvkit/libplacebo-build's scripts, modified (`Libplacebo`; `Vendor/MPVKit-local/BUILD.md`)
 
 ### dav1d
 
@@ -342,7 +357,9 @@ GMP, FriBidi, libplacebo, libbluray and uchardet. You may use, modify and share 
 **Where the exact source is.** Each entry above names the upstream source at the exact version, and the
 MPVKit build that compiled it: the build scripts are in each build repository at that release's tag
 (`Sources/BuildScripts/XCFrameworkBuild/main.swift`, plus any patches under `Sources/BuildScripts/patch`), and
-MPVKit's own scripts are at https://github.com/mpvkit/MPVKit/tree/1.0.0.
+MPVKit's own scripts are at https://github.com/mpvkit/MPVKit/tree/d9194243bdc68b87d8989376ab52aee7da6c8e0b.
+On this branch mpv, FFmpeg and libplacebo were built with modified scripts and modified sources, as recorded
+in `Vendor/MPVKit-local/BUILD.md` and `Vendor/MPVKit-local/patches/`.
 
 **Written offer.** For at least three years from the date you received this copy of MMTVL, anyone who has it
 can ask for the complete corresponding source code of these LGPL libraries, as used in MMTVL, by opening an
@@ -353,11 +370,10 @@ and sending the copy.
 library is used by rebuilding MMTVL, whose complete source is published under the MIT License at
 https://github.com/dwolcot1/mmtvl:
 
-1. Build the changed library with MPVKit's build scripts (`make build platform=macos` in a copy of MPVKit at
-   tag `1.0.0`, or in the library's build repository at the release named above).
-2. In that copy of MPVKit, point `Package.swift`'s `binaryTarget` for the library at your build
-   (`path: "dist/release/<Library>.xcframework.zip"`, as MPVKit's README shows), and make MMTVL's Xcode
-   project use that local copy of MPVKit instead of the published package.
+1. Build the changed library with the recipe in `Vendor/MPVKit-local/BUILD.md` (MPVKit's build scripts at
+   `d9194243` with the patches there), or in the library's build repository at the release named above.
+2. Put your `<Library>.xcframework` in `Vendor/MPVKit-local/Frameworks/` (that package's `Package.swift`
+   names each one by path); MMTVL's Xcode project already uses that local package.
 3. Build MMTVL in Xcode, then sign the app for your own Mac:
    `codesign --force --deep -s - MMTVL.app` (ad hoc).
 4. A newly signed app needs macOS's permissions again: in System Settings → Privacy & Security →

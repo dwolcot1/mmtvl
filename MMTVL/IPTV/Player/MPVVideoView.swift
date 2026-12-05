@@ -19,6 +19,10 @@ nonisolated final class MPVVideoLayer: CAOpenGLLayer, @unchecked Sendable {
     /// M7n step 3a: the render calls and mpv's update callbacks since the last `takeRenderTimings()`. Draws run on
     /// the main thread (M6 L7), the callback on mpv's; the lock is held only for a few additions.
     private let recorder = OSAllocatedUnfairLock(initialState: PlaybackStats.RenderRecorder())
+    /// M17 step 1.2: the render API's renderer (`MPV_RENDER_PARAM_RENDERER`, client API 2.7: `MPV_RENDER_RENDERER_GPU`
+    /// or `MPV_RENDER_RENDERER_GPU_NEXT`), read when the next render context is created. `nil`: the library's default
+    /// (`gpu-next` when it initializes on OpenGL, else `gpu`).
+    var renderer: String?
 
     init(mpv: MPVHandle) {
         self.mpv = mpv
@@ -32,6 +36,7 @@ nonisolated final class MPVVideoLayer: CAOpenGLLayer, @unchecked Sendable {
     override init(layer: Any) {
         guard let other = layer as? MPVVideoLayer else { fatalError("Unexpected layer type") }
         mpv = other.mpv
+        renderer = other.renderer
         super.init(layer: layer)
     }
 
@@ -140,14 +145,22 @@ nonisolated final class MPVVideoLayer: CAOpenGLLayer, @unchecked Sendable {
         }, get_proc_address_ctx: nil)
 
         var context: OpaquePointer?
+        // M17 step 1.2: an empty string stands for "not given" (no MPV_RENDER_PARAM_RENDERER entry).
+        let rendererName = renderer ?? ""
         let status = MPV_RENDER_API_TYPE_OPENGL.withCString { apiType in
-            withUnsafeMutablePointer(to: &initParams) { initPointer in
-                var params = [
-                    mpv_render_param(type: MPV_RENDER_PARAM_API_TYPE, data: UnsafeMutableRawPointer(mutating: apiType)),
-                    mpv_render_param(type: MPV_RENDER_PARAM_OPENGL_INIT_PARAMS, data: UnsafeMutableRawPointer(initPointer)),
-                    mpv_render_param(type: MPV_RENDER_PARAM_INVALID, data: nil),
-                ]
-                return mpv_render_context_create(&context, mpv.handle, &params)
+            rendererName.withCString { rendererPointer in
+                withUnsafeMutablePointer(to: &initParams) { initPointer in
+                    var params = [
+                        mpv_render_param(type: MPV_RENDER_PARAM_API_TYPE, data: UnsafeMutableRawPointer(mutating: apiType)),
+                        mpv_render_param(type: MPV_RENDER_PARAM_OPENGL_INIT_PARAMS, data: UnsafeMutableRawPointer(initPointer)),
+                    ]
+                    if !rendererName.isEmpty {
+                        params.append(mpv_render_param(type: MPV_RENDER_PARAM_RENDERER,
+                                                       data: UnsafeMutableRawPointer(mutating: rendererPointer)))
+                    }
+                    params.append(mpv_render_param(type: MPV_RENDER_PARAM_INVALID, data: nil))
+                    return mpv_render_context_create(&context, mpv.handle, &params)
+                }
             }
         }
         guard status >= 0, let context else {
