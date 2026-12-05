@@ -1,6 +1,8 @@
 # M15 step 5: the checks scripts/release.sh runs on the archive and the exported app, sourced by it and by
 # scripts/test_release_checks.sh. Defines functions and constants only. The caller defines fail() (prints its
 # arguments and exits 1) and, for check_signature and check_app_code, $team (the Developer ID team).
+# M17: release.sh --dev (MMTVL Dev) runs check_no_updater_keys and check_bundle_id instead of check_updater_keys;
+# everything else is shared.
 
 # The app's own entitlements, as key=value (values too: apple-events=False fails).
 app_entitlements=("com.apple.security.automation.apple-events=True")
@@ -141,6 +143,56 @@ if info.get("SUFeedURL") != feed:
     print(f"SUFeedURL is not {feed}")
 ' "$1" "$2" "$feed_url") || fail "Can't read the Info.plist ${1}."
     [[ -z $problems ]] || fail "The updater keys in ${1:t} are wrong: ${problems//$'\n'/; }."
+}
+
+# M17 L3: MMTVL Dev never updates itself, so its Info.plist $1 must have no updater key at all (no key starting "SU",
+# Sparkle's prefix). Fails naming each one found.
+check_no_updater_keys() {
+    local found
+    found=$(python3 -I -c '
+import plistlib, sys
+with open(sys.argv[1], "rb") as f:
+    info = plistlib.load(f)
+print(", ".join(sorted(k for k in info if k.startswith("SU"))))
+' "$1") || fail "Can't read the Info.plist ${1}."
+    [[ -z $found ]] || fail "${1:t} has updater keys (MMTVL Dev must have none): ${found}."
+}
+
+# M17 (security M-1): one build counter for production and Dev (Q46), so before the bump the number the bump starts
+# from must be the highest anywhere a build may have been made: origin/master (fetch it first), local master and every
+# other local branch (refs/heads; worktrees' branches included), each read from its committed project.pbxproj.
+# Otherwise a number could be spent twice: a production release whose "Build N" commit isn't pushed yet, or a branch's
+# "Build N (Dev)" not yet on master. Run from the repo. $1: the project file's path in the repo, $2: the build number
+# the bump starts from (the working tree's), $3: the current branch's name (for the message). Fails naming the ref
+# that is ahead; prints one line when nothing is.
+check_build_counter() {
+    local project=$1 current=$2 here=$3 ref n top=-1 top_ref=''
+    local -a refs
+    [[ $current == <-> ]] || fail "The build number ${current} isn't a number."
+    git rev-parse --verify --quiet origin/master > /dev/null \
+        || fail "No origin/master here (needed to check the build number); no build number was spent."
+    refs=(origin/master ${(f)"$(git for-each-ref --format='%(refname:short)' refs/heads)"})
+    for ref in "${refs[@]}"; do
+        [[ -n $ref ]] || continue
+        n=$(git show "${ref}:${project}" 2>/dev/null | grep -m1 -o 'CURRENT_PROJECT_VERSION = [0-9]*;' \
+            | grep -o '[0-9]*') || continue
+        [[ $n == <-> ]] || continue
+        if (( n > top )); then top=$n; top_ref=$ref; fi
+    done
+    (( top >= 0 )) || fail "No CURRENT_PROJECT_VERSION in origin/master's or any local branch's ${project}."
+    if (( current < top )); then
+        fail "${top_ref} is at build ${top}, ${here} at build ${current}: that build number may already be spent." \
+            "Bring ${top_ref}'s build commit to ${here} (and to master) first; no build number was spent."
+    fi
+    echo "Build counter: ${here} is at build ${current}; nothing on origin/master or a local branch is ahead"
+}
+
+# The Info.plist $1's CFBundleIdentifier must be exactly $2.
+check_bundle_id() {
+    local got
+    got=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$1" 2>/dev/null) \
+        || fail "No CFBundleIdentifier in ${1}."
+    [[ $got == "$2" ]] || fail "${1:t} says bundle id ${got}, expected ${2}."
 }
 
 # Before the bump, so a missing or wrong key spends no build number: the source plist $1 (Config/Updater-Info.plist)

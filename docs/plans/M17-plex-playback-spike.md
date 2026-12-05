@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress** · 2 / 22 steps done · Updated 2026-12-05
+**Overall: 🔵 In progress** · 3 / 22 steps done · Updated 2026-12-05
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -10,7 +10,7 @@
 | 0.2 | `Staging` configuration: MMTVL Dev builds | implementer | 🟡 Done, pending approval | ✅ PASS | this commit; suite 2223 tests passed; Pending approvals 2 |
 | 0.3 | Dev icon | designer | 🔵 In progress | – | |
 | 0.4 | `-syncToDev`: production copies its setup to Dev | implementer, security | ⬜ Not started | – | |
-| 0.5 | Scripts: `release.sh --dev`, `deploy-mm.sh --dev` / `--switch` | implementer, security | 🔵 In progress | – | worktree |
+| 0.5 | Scripts: `release.sh --dev`, `deploy-mm.sh --dev` / `--switch` | implementer, security | 🟡 Done, pending approval | ✅ PASS (round 2) | this commit; security: 1 Medium fixed; Pending approvals 3–6 |
 | 0.6 | Security review of phase 0, PR, merge | security-reviewer, release | ⬜ Not started | – | |
 | 0.7 | Docs for phase 0 | doc | ⬜ Not started | – | |
 | 0.8 | Production release 1.4.1 (carries the sync) | human, release | ⬜ Not started | – | |
@@ -43,7 +43,7 @@ This table is the source of truth for progress; the step checkboxes below mirror
 > file's *Design → Phase 0* and step 0.3. Verify with:
 > `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test`.
 > Every question under *Decisions needed from the user* is answered (2026-12-05). In flight: 0.3 (main
-> tree), 0.5 (a worktree, not yet merged back), 1.1 (the build outside the repo).
+> tree), 1.1 (the build outside the repo).
 
 | | |
 |---|---|
@@ -654,7 +654,7 @@ Every step builds and passes the full suite:
     4. Pointing `-syncToDevApp` at any other app (e.g. `/System/Applications/Calculator.app`) copies
        nothing and exits 1.
 
-- [ ] **0.5 Scripts** `[implementer]` `[security]`: files: `scripts/variant.zsh`, `scripts/release.sh`,
+- [x] **0.5 Scripts** `[implementer]` `[security]`: files: `scripts/variant.zsh`, `scripts/release.sh`,
   `scripts/release-checks.zsh`, `scripts/deploy-mm.sh`, `scripts/test_variant.sh`,
   `scripts/test_release_checks.sh`
   - L8, all of it. Quote every path (the app name has a space). Production's code paths change only
@@ -1000,6 +1000,37 @@ Run questions (2026-12-05):
 - **2026-12-05, the TileArt test:** it **passed** in step 0.2's QA run of the full suite, after failing
   in three runs earlier the same day. So it depends on something that changes on this Mac (the main
   display, **unverified**), not on the code.
+- **2026-12-05, step 0.5, QA PASS (round 2), security review: 1 Medium, fixed.** Tests: `variant: 143
+  checks passed`, `release-checks: 72 checks passed`, `make-appcast: 50 checks passed` (run again in
+  the main tree after the merge-back). Built in a worktree; the first implementer couldn't be
+  resumed (the session had been moved into its worktree), so a fresh one did the fix round there.
+  - **Security M-1 (fixed):** the build-number rule looked only at `origin/master`, so a number could
+    be spent twice. Now `check_build_counter` (`scripts/release-checks.zsh`) refuses in **both**
+    variants, before the bump, when `origin/master` (fetched), local `master` or any local branch is
+    ahead. **So a production `release.sh` now fetches `origin/master` and refuses offline** (no number
+    spent), and refuses while any local branch is at a higher build.
+  - **Security lows fixed:** the Dev install requires `spctl` "Notarized Developer ID" on the mini
+    before anything is stopped; production's Sparkle jobs are checked again after the sync;
+    `sync-result.json` is printed through a filter (`print_sync_result`, needs `python3` on the mini:
+    present, Command Line Tools, checked read-only 2026-12-05) that prints only names and status
+    words; `release.sh --dev` works in `build/release/dev/` and never deletes a production release's
+    zip, checksum or `appcast.xml`.
+  - **Beyond L8, taken (Pending approvals 3–5):** "production has the sync" = its version ≥ 1.4.1;
+    a failed or timed-out sync **reopens production** and exits 1 (Dev installed, not opened);
+    `--dev` always needs a clean tree; `--dev --rollback` syncs too unless `--no-sync`;
+    `MMTVL_BUILD_COMMIT` is the commit before the bump; Dev paths delete production's
+    `update-relaunch.json` like a production deploy; `prune_zips` also deletes a pruned zip's
+    `.sha256`. Production's deploy also changed in: zip-name restriction (`[A-Za-z0-9._-]`), unknown
+    options refused, the zip chosen before the SSH check.
+  - **Open minors (Pending approvals 6):** `run_sync`'s failure returns have no behavioural test; a
+    failed sync **and** a reappeared Sparkle job together exit before production is reopened (the
+    message names `--switch prod`). Security lows not taken: no notarization or bundle-id check on
+    the **production** deploy path; `MM_HOST` isn't validated (existing).
+  - **For step 0.4:** `sync-result.json`'s `date` must be ISO-8601 (`2026-12-05T10:15:30Z`), statuses
+    exactly `copied` | `removed` | `absent` | `kept` | `failed <OSStatus>`, or the script prints
+    `<unexpected value>`.
+  - **Unverified until step 0.9 (the mini):** `open -W -g -n … -syncToDev YES` from SSH, `spctl`'s
+    text for a stapled Dev app, the failure paths.
 - **2026-12-05, step 0.1 (small):** `AppVariant` also has `productionBundleID`, `devBundleID` and
   `bundleID(isDev:)`; the logo cache path is built from two path parts (same path).
 
@@ -1009,6 +1040,10 @@ Run questions (2026-12-05):
 |---|---|---|---|---|---|---|---|
 | 1 | 2026-12-05 | 0.1 | A test that already fails on this Mac (`TileArtTests/plainIconsGetGlyphArtOnTheirBackground()`, Retina main display): fix it in M17? | Leave it; count it as known in every step's suite run | (a) give `cgImage` an explicit 1x context in `TileArt.glyph(of:)`; (b) loosen the test to 512 × the screen's scale | A small fix step with its own QA; (a) changes the glyph art's pixel size on HiDPI screens | |
 | 2 | 2026-12-05 | 0.2 | Dev's About page and label wording the plan doesn't give | Version row "<version> Dev"; empty Branch/Commit rows "Not Recorded"; label "… · Dev" alone when either is missing | Leave the Version row as production's; other wording | Text-only change in `SettingsModel+Pages.swift` / `AppVersion.swift` and their tests | |
+| 3 | 2026-12-05 | 0.5 | How the deploy script knows production has the sync | Production's version ≥ 1.4.1 | An Info.plist marker key read by the script | A key in `Config/Updater-Info.plist` and a script change | |
+| 4 | 2026-12-05 | 0.5 | What a failed or timed-out sync does | Reopen production, exit 1; Dev installed, not opened | Open Dev anyway with a warning; leave both stopped | A few lines in `deploy-mm.sh`'s remote script | |
+| 5 | 2026-12-05 | 0.5 | Production script changes beyond L8 (the fetch and counter check in production `release.sh`; zip-name restriction, option checks in `deploy-mm.sh`; `.sha256` pruning) | Keep them | Limit the counter check to `--dev`; revert the deploy checks | The counter rule could again be bypassed from the production side | |
+| 6 | 2026-12-05 | 0.5 | Open minors and untaken lows: a test for `run_sync`'s failure returns; reopen production when Sparkle reappears during a failed sync; `spctl` and bundle-id checks on the **production** deploy path | Not done now (step 0.6's review may raise them again) | Fix in a small follow-up before the merge | One more implementer + QA round on `scripts/` | |
 
 ## Closing
 
