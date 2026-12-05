@@ -40,7 +40,7 @@ This table is the source of truth for progress; the step checkboxes below mirror
 
 > **Next session starts here:** step 1.2, "Probe branch uses the local package", on the branch
 > `m17-probe` (worktree `.claude/worktrees/m17-probe`, cut from `master` after PR #23). Steps 0.8 and 0.9 wait for the user.
-> Earlier: Read: `CLAUDE.md`, this
+> Read: `CLAUDE.md`, this
 > file's *Design* and step 1.2. Verify with:
 > `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test`.
 > Every question under *Decisions needed from the user* is answered (2026-12-05). In flight: none. Step 1.1's
