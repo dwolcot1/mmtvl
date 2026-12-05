@@ -405,6 +405,20 @@ namespace ProbeKit
         return info.size
     end function
 
+    ' --- Components ---------------------------------------------------------------------------------------
+
+    ' Whether a component name is registered, asked through an roUtils (HasComponent, Roku OS 15.2+):
+    ' "y", "n", or "-" when this OS can't say.
+    function componentRegistered(utils as dynamic, name as string) as string
+        if utils = invalid then return "-"
+        try
+            if utils.hasComponent(name) then return "y"
+            return "n"
+        catch e
+            return "-"
+        end try
+    end function
+
 end namespace
 
 ' The undocumented component probe c looks for (OS 14.6+, Q30). A function, so bsc doesn't refuse an unknown name.

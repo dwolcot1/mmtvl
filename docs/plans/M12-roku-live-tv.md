@@ -286,7 +286,7 @@ Every step runs `cd roku && npm run build` (bsc, no errors) and `npm run lint` b
   DEBUG-only (L8). Each probe logs `[PROBE] <name> <result>` and never a URL. Test URLs are typed into the Probes screen, or come through the migration contentId as a test, never committed.
   - **a. HLS start:** play one provider channel URL. Log the time from `control=play` to `state=playing`, whether the redirect was followed, and the time for a second channel with `prebuffer` and `asyncStopSemantics`.
   - **b. Antenna:** `CanDecodeVideo` for mpeg2 and h264, `CanDecodeAudio` for ac3. Play `http://<tuner>:5004/auto/v<n>` for an H.264 channel and an MPEG-2 one, with `streamFormat` `hls`, `mp4`, then `mkv` and unset (whatever plays), and log the state or error. Check that interlaced 1080i shows without combing.
-  - **c. Multiview:** start a second `Video` while the first plays and log the error. Log `CreateObject("roMultiDecode")` (invalid or a type) and `GetInterface` names if it exists.
+  - **c. Multiview:** start a second `Video` while the first plays and log the error. Log `CreateObject("roMultiDecode")` (invalid or a type) and `GetInterface` names if it exists. Also log `roUtils.HasComponent` for that name (OS 15.2+): summary code `hc=y`, `n`, or `-` (this OS can't check).
   - **d. Inflate:** time `Inflate.bs` on a 110 KB guide (FANDUEL1) and on US2 (6.5 MB), streaming from `cachefs:` to `cachefs:`. Log bytes/s, peak memory (`GetChannelAvailableMemory`) and the total time. Stop after 10 minutes.
   - **e. Scan:** time `XMLTVScan` over a plain 77 MB XML in `cachefs:` (served by `python3 -m http.server` on the dev Mac from a gunzipped copy), with 60 matched channel ids. Log the time, programmes kept and peak memory. Also log whether `AsyncGetToFile` of 77 MB into `cachefs:` succeeds on each device.
   - **f. Discovery:** a `roDataGramSocket` broadcast of SiliconDust's discover packet on 65001, plus `hdhomerun.local` resolved by `roUrlTransfer`. Log found or not.
@@ -1025,3 +1025,7 @@ Executors append here when the plan is wrong or ambiguous: the date, the step, w
   - **Scrolling:** the first row or first action row shows the list's top, the last row or last action row its end, else the row is centred (both apps).
   - **Tests:** Roku "LOCAL TESTS: 751 passed, 0 failed", release build 129 files (the two ring images). Mac "Test run with 2109 tests in 186 suites passed".
   - **For eyes (TV/MM):** the ring's weight next to the white capsule, on one-line and two-line rows; on the Mac, whether the highlight fading out as the ring fades in reads well; scrolling a long page with info rows at either end.
+- **2026-12-04, step 3c (user request): `HasComponent` added to probe c.**
+  - **Probe:** `ProbeKit.componentRegistered` asks `roUtils.HasComponent` before probe c tries to create the object; the result text and summary code (`hc=y`/`n`/`-`) show it. On an OS before 15.2 the call fails and reads as `-`.
+  - **Tests:** "LOCAL TESTS: 752 passed, 0 failed"; build and lint clean; release build 129 files, no probe code; `test:tools` 28 passed.
+  - **Open:** run probe c on a device (the debug build; ask the user before sending it to the tester).

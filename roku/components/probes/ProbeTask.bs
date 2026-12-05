@@ -215,19 +215,24 @@ end function
 ' --- c: roMultiDecode ------------------------------------------------------------------------------------
 
 function probeMultiDecode() as object
+    ' Asked first: a name can be registered even where creating it fails.
+    registered = ProbeKit.componentRegistered(CreateObject("roUtils"), multiDecodeName())
+    answers = { y: "registered", n: "not registered" }
+    answers["-"] = "can't check (needs OS 15.2)"
+    asked = "HasComponent: " + answers[registered]
     decoder = invalid
     try
         decoder = CreateObject(multiDecodeName())
     catch e
         decoder = invalid
     end try
-    if decoder = invalid then return taskResult("done", "roMultiDecode (task thread): not available", "md=n", {})
+    if decoder = invalid then return taskResult("done", "roMultiDecode (task thread): not available; " + asked, "md=n hc=" + registered, {})
     found = []
     for each name in ["ifMultiDecode", "ifSetMessagePort", "ifGetMessagePort", "ifToStr", "ifSGNodeField", "ifAssociativeArray"]
         if GetInterface(decoder, name) <> invalid then found.Push(name)
     end for
     text = "roMultiDecode (task thread): " + type(decoder) + ", interfaces " + found.Join(", ")
-    return taskResult("done", text, "md=y:" + found.Count().ToStr(), {})
+    return taskResult("done", text + "; " + asked, "md=y:" + found.Count().ToStr() + " hc=" + registered, {})
 end function
 
 ' --- d: inflate -------------------------------------------------------------------------------------------
