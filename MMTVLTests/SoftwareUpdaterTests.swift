@@ -78,10 +78,10 @@ struct SoftwareUpdaterTests {
     }
 
     @Test func developmentBuildIsOff() {
-        #expect(SoftwareUpdater.offReason(debugBuild: true, windowed: false) == .developmentBuild)
-        #expect(SoftwareUpdater.offReason(debugBuild: true, windowed: true) == .developmentBuild)
-        #expect(SoftwareUpdater.offReason(debugBuild: false, windowed: true) == .windowed)
-        #expect(SoftwareUpdater.offReason(debugBuild: false, windowed: false) == nil)
+        #expect(SoftwareUpdater.offReason(debugBuild: true, windowed: false, devVariant: false) == .developmentBuild)
+        #expect(SoftwareUpdater.offReason(debugBuild: true, windowed: true, devVariant: false) == .developmentBuild)
+        #expect(SoftwareUpdater.offReason(debugBuild: false, windowed: true, devVariant: false) == .windowed)
+        #expect(SoftwareUpdater.offReason(debugBuild: false, windowed: false, devVariant: false) == nil)
         // The test host is a Debug build.
         #expect(SoftwareUpdater.isDebugBuild)
 
@@ -96,6 +96,25 @@ struct SoftwareUpdaterTests {
         #expect(updater.homeLabel == nil)
         #expect(updater.feedHost == nil)
         #expect(!updater.isTestFeed)
+    }
+
+    /// M17 L3: MMTVL Dev never updates itself, whatever the build and the window say.
+    @Test func aDevVariantNeverUpdates() {
+        for debugBuild in [false, true] {
+            for windowed in [false, true] {
+                #expect(SoftwareUpdater.offReason(debugBuild: debugBuild, windowed: windowed, devVariant: true) == .devVariant)
+            }
+        }
+        #expect(UpdateStatus.OffReason.devVariant.detail == "MMTVL Dev doesn't update itself.")
+
+        let updater = SoftwareUpdater(off: .devVariant)
+        updater.start(checks: true, mode: .atNight)
+        updater.checkNow()
+        updater.install()
+        #expect(!updater.installStagedForRelaunch())
+        #expect(updater.status == .off(.devVariant))
+        #expect(updater.homeLabel == nil)
+        #expect(updater.feedHost == nil)
     }
 
     @Test func applySetsChecksBeforeDownloads() {

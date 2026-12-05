@@ -30,13 +30,14 @@ nonisolated enum UpdateFailure: Equatable, Sendable {
 
 /// What `SoftwareUpdater` knows (M15). Pure; Settings and the home screen read it.
 nonisolated enum UpdateStatus: Equatable, Sendable {
-    /// M15 L4: the updater runs only in Release builds in kiosk mode.
+    /// M15 L4: the updater runs only in Release builds in kiosk mode. M17 L3: never in MMTVL Dev.
     nonisolated enum OffReason: Equatable, Sendable {
-        case developmentBuild, windowed
+        case devVariant, developmentBuild, windowed
 
         /// The status row's detail under "Updates Are Off".
         var detail: String {
             switch self {
+            case .devVariant: "MMTVL Dev doesn't update itself."
             case .developmentBuild: "Development builds don't update."
             case .windowed: "MMTVL is in a window."
             }

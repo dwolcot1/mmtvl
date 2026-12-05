@@ -2,13 +2,13 @@
 
 ## Status
 
-**Overall: 🔵 In progress** · 1 / 22 steps done · Updated 2026-12-05
+**Overall: 🔵 In progress** · 2 / 22 steps done · Updated 2026-12-05
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
 | 0.1 | `AppVariant` and variant-aware paths | implementer | ✅ Done | ✅ PASS | this commit; suite 2219 tests, 1 known failure (Pending approvals 1) |
-| 0.2 | `Staging` configuration: MMTVL Dev builds | implementer | 🔵 In progress | – | |
-| 0.3 | Dev icon | designer | ⬜ Not started | – | |
+| 0.2 | `Staging` configuration: MMTVL Dev builds | implementer | 🟡 Done, pending approval | ✅ PASS | this commit; suite 2223 tests passed; Pending approvals 2 |
+| 0.3 | Dev icon | designer | 🔵 In progress | – | |
 | 0.4 | `-syncToDev`: production copies its setup to Dev | implementer, security | ⬜ Not started | – | |
 | 0.5 | Scripts: `release.sh --dev`, `deploy-mm.sh --dev` / `--switch` | implementer, security | 🔵 In progress | – | worktree |
 | 0.6 | Security review of phase 0, PR, merge | security-reviewer, release | ⬜ Not started | – | |
@@ -38,11 +38,11 @@ QA column: ✅ PASS · ❌ FAIL (round n) · – not run.
 
 This table is the source of truth for progress; the step checkboxes below mirror it.
 
-> **Next session starts here:** step 0.2, "`Staging` configuration", on the branch
+> **Next session starts here:** step 0.3, "Dev icon", on the branch
 > `m17-dev-variant`. Read: `CLAUDE.md`, this
-> file's *Design → Phase 0* and step 0.2. Verify with:
+> file's *Design → Phase 0* and step 0.3. Verify with:
 > `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test`.
-> Every question under *Decisions needed from the user* is answered (2026-12-05). In flight: 0.2 (main
+> Every question under *Decisions needed from the user* is answered (2026-12-05). In flight: 0.3 (main
 > tree), 0.5 (a worktree, not yet merged back), 1.1 (the build outside the repo).
 
 | | |
@@ -599,7 +599,7 @@ Every step builds and passes the full suite:
   - Done when: the suite passes, and `grep -rn '"dev.mmtvl.launcher/ChannelLogos"\|appending(path: "MMTVL"' MMTVL/`
     finds only `GuideImporter.swift:35`.
 
-- [ ] **0.2 `Staging` configuration: MMTVL Dev builds** `[implementer]`: files:
+- [x] **0.2 `Staging` configuration: MMTVL Dev builds** `[implementer]`: files:
   `MMTVL.xcodeproj/project.pbxproj`, `Config/Dev-Info.plist`, `App/AppVersion.swift`,
   `App/AppDelegate.swift`, `Updates/SoftwareUpdater.swift`, `Updates/UpdateStatus.swift`,
   `Settings/SettingsModel+Pages.swift`, tests
@@ -988,6 +988,18 @@ Run questions (2026-12-05):
   screen (no Screen Recording for QA): the window title, the About footer, DIAL's `friendlyName`
   (casting didn't start in the windowed run); read in code only. Other "MMTVL" display strings stay
   as L2 says (`X-Plex-Product`, the licenses page, the phone remote's page title).
+- **2026-12-05, step 0.2, QA PASS.** Findings C settled: `Staging` builds packages as Release (GRDB
+  compiled `-O -whole-module-optimization`, no `-Onone` in the clean Staging log). The Dev app's
+  executable and process name are "MMTVL Dev". Beyond the plan (Pending approvals 2): in Dev, About's
+  Version row reads "<version> Dev" and empty Branch/Commit rows say "Not Recorded"; the label is
+  "… · Dev" alone when either the branch or the commit is missing. Minors, not fixed: L6 looks only
+  at the bundle id (anything claiming the other id makes the newcomer quit in kiosk mode; as planned,
+  for step 0.6's review); Dev still shows the launch-at-login toggle, which does nothing there.
+  **Not seen on screen** (no Screen Recording for the agents; human check): the window title, the
+  About rows, the Software Update row. L6's quit is kiosk-only: first tried in step 0.9.
+- **2026-12-05, the TileArt test:** it **passed** in step 0.2's QA run of the full suite, after failing
+  in three runs earlier the same day. So it depends on something that changes on this Mac (the main
+  display, **unverified**), not on the code.
 - **2026-12-05, step 0.1 (small):** `AppVariant` also has `productionBundleID`, `devBundleID` and
   `bundleID(isDev:)`; the logo cache path is built from two path parts (same path).
 
@@ -996,6 +1008,7 @@ Run questions (2026-12-05):
 | # | Date | Step | Question | Taken (recommended) | Alternatives | Effect if overridden | Approved? |
 |---|---|---|---|---|---|---|---|
 | 1 | 2026-12-05 | 0.1 | A test that already fails on this Mac (`TileArtTests/plainIconsGetGlyphArtOnTheirBackground()`, Retina main display): fix it in M17? | Leave it; count it as known in every step's suite run | (a) give `cgImage` an explicit 1x context in `TileArt.glyph(of:)`; (b) loosen the test to 512 × the screen's scale | A small fix step with its own QA; (a) changes the glyph art's pixel size on HiDPI screens | |
+| 2 | 2026-12-05 | 0.2 | Dev's About page and label wording the plan doesn't give | Version row "<version> Dev"; empty Branch/Commit rows "Not Recorded"; label "… · Dev" alone when either is missing | Leave the Version row as production's; other wording | Text-only change in `SettingsModel+Pages.swift` / `AppVersion.swift` and their tests | |
 
 ## Closing
 

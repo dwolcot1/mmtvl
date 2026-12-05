@@ -92,8 +92,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let noIdleSleep = SleepAssertion(type: kIOPMAssertionTypePreventUserIdleSystemSleep,
                                              name: "MMTVL: TV may be off", category: "Power")
 
+    /// M17 L6: one MMTVL at a time. In kiosk mode, if the other variant (production or MMTVL Dev) is running, this
+    /// one quits before it touches a file, a device or a port: the newcomer always yields. Not in `-windowed` mode.
+    private func yieldToTheOtherVariant() {
+        guard !AppEnvironment.windowedMode,
+              !NSRunningApplication.runningApplications(withBundleIdentifier: AppVariant.otherBundleID).isEmpty
+        else { return }
+        Logger(subsystem: "dev.mmtvl.launcher", category: "AppVariant").notice("The other MMTVL is running; quitting")
+        exit(0)
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         guard !AppEnvironment.isRunningTests else { return }
+        yieldToTheOtherVariant()
 
         let directory = LaunchItemStore.defaultDirectory
         let settingsFile = JSONConfigFile(url: directory.appending(path: AppSettings.fileName), defaultValue: AppSettings())
@@ -252,7 +263,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         setUpVolume()
         setUpPower()
         if kiosk {
-            LoginItem.apply(enabled: settings.launchAtLogin)
+            // M17 L4: MMTVL Dev is never a login item.
+            LoginItem.apply(enabled: settings.launchAtLogin && !AppVariant.isDev)
             observeWake()
             observeDisplayWake()
             observePowerOff()
@@ -398,7 +410,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         #endif
         if made == nil {
-            if let reason = SoftwareUpdater.offReason(debugBuild: SoftwareUpdater.isDebugBuild, windowed: !kiosk) {
+            if let reason = SoftwareUpdater.offReason(debugBuild: SoftwareUpdater.isDebugBuild, windowed: !kiosk,
+                                                       devVariant: AppVariant.isDev) {
                 made = SoftwareUpdater(off: reason)
             } else {
                 made = SoftwareUpdater(engine: SparkleEngine(), feed: .current, hooks: updaterHooks())
@@ -1502,7 +1515,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         updateKioskLock()
         if kiosk && new.launchAtLogin != old.launchAtLogin {
-            LoginItem.apply(enabled: new.launchAtLogin)
+            LoginItem.apply(enabled: new.launchAtLogin && !AppVariant.isDev)
         }
     }
 

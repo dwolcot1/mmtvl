@@ -185,8 +185,10 @@ final class SoftwareUpdater: UpdateEventSink {
         self.installed = installed
     }
 
-    /// L4: Debug builds never update; `-windowed` neither (Sparkle's relaunch drops the arguments).
-    static func offReason(debugBuild: Bool, windowed: Bool) -> UpdateStatus.OffReason? {
+    /// L4: Debug builds never update; `-windowed` neither (Sparkle's relaunch drops the arguments). M17 L3: MMTVL Dev
+    /// never updates itself, whatever the other two say.
+    static func offReason(debugBuild: Bool, windowed: Bool, devVariant: Bool) -> UpdateStatus.OffReason? {
+        if devVariant { return .devVariant }
         if debugBuild { return .developmentBuild }
         if windowed { return .windowed }
         return nil
@@ -562,6 +564,7 @@ final class SoftwareUpdater: UpdateEventSink {
 private extension UpdateStatus.OffReason {
     var logText: String {
         switch self {
+        case .devVariant: "MMTVL Dev"
         case .developmentBuild: "a development build"
         case .windowed: "in a window"
         }

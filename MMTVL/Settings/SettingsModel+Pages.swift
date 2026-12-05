@@ -439,12 +439,18 @@ extension SettingsModel {
         return [SettingsSection(id: "automatic", rows: rows, footer: "MMTVL relaunches to install an update.")]
     }
 
-    /// M7c L28.
+    /// M7c L28. M17 L5: MMTVL Dev says so on the Version row and adds its branch and commit.
     private var aboutSections: [SettingsSection] {
-        [
+        let version = environment.version
+        let devRows = version.isDev ? [
+            SettingsRow(id: "about.branch", title: "Branch", value: version.branch.isEmpty ? "Not Recorded" : version.branch),
+            SettingsRow(id: "about.commit", title: "Commit", value: version.commit.isEmpty ? "Not Recorded" : version.shortCommit),
+        ] : []
+        return [
             SettingsSection(id: "about", rows: [
-                SettingsRow(id: "about.version", title: "Version", value: environment.version.version),
-                SettingsRow(id: "about.build", title: "Build", value: environment.version.build),
+                SettingsRow(id: "about.version", title: "Version", value: version.isDev ? "\(version.version) Dev" : version.version),
+                SettingsRow(id: "about.build", title: "Build", value: version.build),
+            ] + devRows + [
                 SettingsRow(id: "about.showOnHome", title: "Show Version on Home",
                             value: Self.onOff(settings.showVersionOnHome), action: .toggle(.showVersionOnHome),
                             description: "Shows the version and build under the clock, for testing builds."),
