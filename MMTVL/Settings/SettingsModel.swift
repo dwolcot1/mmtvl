@@ -618,6 +618,10 @@ final class SettingsModel {
             addressMessage = nil
         case .showToastDemo:
             environment.showToast("Trackpad On")
+        #if MMTVL_DEV || DEBUG
+        case .openPlexProbe:
+            environment.openPlexProbe()
+        #endif
         }
     }
 

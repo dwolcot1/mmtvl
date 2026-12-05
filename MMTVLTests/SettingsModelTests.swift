@@ -222,7 +222,11 @@ struct SettingsModelTests {
     @Test func softwareUpdateRowOnSystem() {
         let (model, recorder) = makeSettingsModel()
         model.open(.system)
-        #expect(model.sections.map(\.id) == ["permissions", "startup", "appearance", "software", "mmtvl"])
+        var sections = ["permissions", "startup", "appearance", "software", "mmtvl"]
+        #if MMTVL_DEV || DEBUG
+        sections.append("probe")   // M17 L11: Plex Probe, Dev and Debug builds only.
+        #endif
+        #expect(model.sections.map(\.id) == sections)
         let row = model.row(id: "softwareUpdate")
         #expect(row?.title == "Software Update")
         #expect(row?.showsDisclosure == true)

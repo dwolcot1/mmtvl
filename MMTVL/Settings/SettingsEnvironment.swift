@@ -125,4 +125,8 @@ struct SettingsEnvironment {
     var testCECReceiver: () async -> CECReceiverTest
     /// Debug builds: the toast panel (L8), for Settings → Siri Remote → Status.
     var showToast: (String) -> Void
+    #if MMTVL_DEV || DEBUG
+    /// M17 L11: `AppRouter.openPlexProbe()` (Settings → System → Plex Probe).
+    var openPlexProbe: () -> Void = {}
+    #endif
 }

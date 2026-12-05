@@ -410,6 +410,10 @@ nonisolated enum SettingsAction: Hashable, Sendable {
     case clearAddress
     /// Debug builds: Settings → Siri Remote → Status shows the "Trackpad On" toast (step 6).
     case showToastDemo
+    #if MMTVL_DEV || DEBUG
+    /// M17 L11: Settings → System → Plex Probe (MMTVL Dev and Debug builds only).
+    case openPlexProbe
+    #endif
 }
 
 nonisolated enum RowImage: Hashable, Sendable {

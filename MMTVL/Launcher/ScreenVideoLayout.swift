@@ -39,6 +39,11 @@ enum ScreenVideoLayout {
                                          animatesOpacity: true)]
         case .accessibilityOnboarding, .settings, .youtube, .pin:
             return []
+        #if MMTVL_DEV || DEBUG
+        case .plexProbe:
+            // M17 step 2.2: the probe hosts its own video view; Live TV's players show nothing.
+            return []
+        #endif
         }
     }
 }

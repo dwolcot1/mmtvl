@@ -283,6 +283,15 @@ struct PlexProbeAPITests {
         let signedOut = PlexAccount(network: server.network, configFile: JSONConfigFile(
             url: directory.appending(path: "other.json"), defaultValue: PlexConfig()), tokens: .inMemory(), client: F.client)
         #expect(await signedOut.probeServer() == nil)
+
+        // Security low 2: a hand-edited http connection answers, but gets no token.
+        let httpFile = JSONConfigFile(url: directory.appending(path: "http.json"), defaultValue: PlexConfig())
+        try httpFile.save(PlexConfig(clientIdentifier: "probe-client-uuid", serverID: "srv-fake", serverName: "Fake",
+                                     connections: ["http://\(F.host):32400"]))
+        let plain = PlexAccount(network: server.network, configFile: httpFile,
+                                tokens: .inMemory(user: "FAKEuserToken000", server: F.token), client: F.client)
+        #expect(await plain.probeServer() == nil)
+        #expect(server.count("GET \(F.host)/identity") >= 2, "the http connection did answer")
     }
 }
 

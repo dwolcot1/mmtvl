@@ -266,9 +266,14 @@ final class PlexAccount {
     /// M17 step 2.1 (L11): the connected server and its token, for the playback probe. nil without a chosen server, a
     /// token or an answering connection. Never log either.
     func probeServer() async -> (url: URL, token: String)? {
-        guard config.serverID != nil, let token = serverToken ?? userToken, let url = await connect() else { return nil }
+        guard config.serverID != nil, let token = serverToken ?? userToken, let url = await connect(),
+              url.scheme?.lowercased() == "https"   // security low 2: a hand-edited http connection gets no token
+        else { return nil }
         return (url, token)
     }
+
+    /// M17 step 2.2: the app's own `X-Plex-*` values, for the probe's requests.
+    var probeClient: PlexAPI.ClientInfo { client }
     #endif
 
     /// L17, unverified: macOS refusing a LAN connection shows up as EPERM or "No route to host" under the URLError.

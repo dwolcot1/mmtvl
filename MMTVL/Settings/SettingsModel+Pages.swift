@@ -280,7 +280,7 @@ extension SettingsModel {
                                            description: "macOS asks you to allow MMTVL in System Settings → General → Login Items."))
         }
 
-        return [
+        var sections = [
             SettingsSection(id: "permissions", title: "Permissions", rows: [
                 SettingsRow(id: "accessibility", title: "Accessibility",
                             value: isAccessibilityTrusted ? "Allowed" : "Not Allowed",
@@ -311,6 +311,14 @@ extension SettingsModel {
                             description: "Leaves MMTVL for the macOS desktop. Home brings MMTVL back."),
             ]),
         ]
+        #if MMTVL_DEV || DEBUG
+        // M17 L11: MMTVL Dev and Debug builds only.
+        sections.append(SettingsSection(id: "probe", title: "Testing", rows: [
+            SettingsRow(id: "plexProbe", title: "Plex Probe", showsDisclosure: true, action: .openPlexProbe,
+                        description: "Plays files from the Plex server in MMTVL's own player, to see what it can play."),
+        ]))
+        #endif
+        return sections
     }
 
     // MARK: - Software Update (M15 step 8)

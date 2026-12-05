@@ -66,7 +66,12 @@ struct ScreenVideoLayoutTests {
     @Test func otherScreensHaveNoVideo() {
         let player = FakePlayer()
         let full = [LiveTVModel.VideoPlacement(player: player, canvasRect: nil, isVisible: true)]
-        for screen: AppRouter.Screen in [.settings, .youtube, .accessibilityOnboarding, .pin(.openSettings)] {
+        var screens: [AppRouter.Screen] = [.settings, .youtube, .accessibilityOnboarding, .pin(.openSettings)]
+        #if MMTVL_DEV || DEBUG
+        // M17 step 2.2: the probe hosts its own video view.
+        screens.append(.plexProbe)
+        #endif
+        for screen in screens {
             #expect(Self.liveTV(full, screen: screen, preview: player).isEmpty, "\(screen)")
         }
     }

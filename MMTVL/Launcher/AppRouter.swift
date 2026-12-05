@@ -19,6 +19,10 @@ final class AppRouter {
         case youtube
         case liveTV
         case pin(PINPurpose)
+        #if MMTVL_DEV || DEBUG
+        /// M17 L11: the Plex playback probe (Settings → System → Plex Probe, or `-plexProbe YES`).
+        case plexProbe
+        #endif
     }
 
     private static let logger = Logger(subsystem: "dev.mmtvl.launcher", category: "AppRouter")
@@ -198,6 +202,10 @@ final class AppRouter {
     @ObservationIgnored let youtube: any YouTubeHosting
     @ObservationIgnored let liveTV: any LiveTVHosting
     @ObservationIgnored let topShelf: any TopShelfProviding
+    #if MMTVL_DEV || DEBUG
+    /// M17 L11: the probe's model, set by AppDelegate; nil = no probe (tests, unless they set one).
+    @ObservationIgnored var plexProbe: PlexProbeModel?
+    #endif
     /// M7 step 12: card images fetched with headers (Plex).
     @ObservationIgnored let shelfImages = ShelfImageLoader()
     @ObservationIgnored private let pinStore: PINStore
@@ -445,6 +453,10 @@ final class AppRouter {
         switch screen {
         case .liveTV: liveTV.leave(keepingPreview: false)
         case .youtube: youtube.pause()
+        #if MMTVL_DEV || DEBUG
+        // M17 step 2.2 (QA minor): the probe's playback stops here too, not only at the following goHome.
+        case .plexProbe: plexProbe?.stopPlayback()
+        #endif
         default: break
         }
         stopPreviewUntilInput()
@@ -597,6 +609,9 @@ final class AppRouter {
         case .home, .settings, .pin, .accessibilityOnboarding: return true
         case .liveTV: return !liveTV.isShowingVideo
         case .youtube: return false
+        #if MMTVL_DEV || DEBUG
+        case .plexProbe: return !(plexProbe?.isShowingVideo ?? false)
+        #endif
         }
     }
 
@@ -697,6 +712,9 @@ final class AppRouter {
         case .youtube: return "YouTube"
         case .liveTV: return "Live TV"
         case .pin: return "PIN"
+        #if MMTVL_DEV || DEBUG
+        case .plexProbe: return "Plex Probe"
+        #endif
         }
     }
 
@@ -1036,6 +1054,17 @@ final class AppRouter {
                 finishPIN(result)
             }
             return true
+
+        #if MMTVL_DEV || DEBUG
+        case .plexProbe:
+            // Home leaves at once (goHome closes the probe); Back goes from playback to the list, then leaves.
+            if command == .home {
+                goHome()
+                return true
+            }
+            if plexProbe?.handle(command) ?? .leave == .leave { goHomeToStartTile() }
+            return true
+        #endif
         }
     }
 
@@ -1329,6 +1358,10 @@ final class AppRouter {
         }
         closePINEntry()
         if screen == .settings { settings.screenDidClose() }
+        #if MMTVL_DEV || DEBUG
+        // M17 step 2.2: stops playback and the scan (and, from step 2.3, puts the display mode back).
+        if screen == .plexProbe { plexProbe?.close() }
+        #endif
         screen = .home
         hasPINCache = hasPIN
         tileArt.reloadIfChanged()
@@ -1458,6 +1491,27 @@ final class AppRouter {
         liveTV.open(channelID: channelID)
         screen = .liveTV
     }
+
+    #if MMTVL_DEV || DEBUG
+    /// M17 L11, L14: the probe, from Settings → System → Plex Probe or `-plexProbe YES`. Live TV's preview stops
+    /// (`wantedPreviewChannelID` is nil off the home screen), as does whatever Live TV or YouTube played.
+    func openPlexProbe() {
+        guard let plexProbe, screen != .plexProbe else { return }
+        if isLeavingHome { finishLeavingHome(animated: false) }
+        closePowerMenu()
+        closeTileMenu(reason: "closed (Plex Probe)")
+        endMoving(reason: "Plex Probe")
+        switch screen {
+        case .settings: settings.screenDidClose()
+        case .liveTV: liveTV.leave(keepingPreview: false)
+        case .youtube: youtube.pause()
+        default: break
+        }
+        closePINEntry()
+        plexProbe.open()
+        screen = .plexProbe
+    }
+    #endif
 
     func showAccessibilityOnboarding() {
         screen = .accessibilityOnboarding
@@ -1677,6 +1731,13 @@ struct LauncherRootView: View {
                     // M7h step 13h: one video layer for the home preview (M7c L15) and Live TV (M4 L16, M6 L15), at
                     // the same place for both, so a player's view never leaves the window between them.
                     videoLayer(in: geometry.size)
+                    #if MMTVL_DEV || DEBUG
+                    // M17 step 2.2: the probe's own video view, at window size like Live TV's; never moves.
+                    if router.screen == .plexProbe, let view = router.plexProbe?.player?.videoView {
+                        MPVVideoRepresentable(view: view)
+                            .frame(width: geometry.size.width, height: geometry.size.height)
+                    }
+                    #endif
                     if router.screen == .liveTV {
                         // Overlays are scaled inside LiveTVRootView.
                         LiveTVRootView(model: liveTV)
@@ -1696,11 +1757,19 @@ struct LauncherRootView: View {
     /// Black behind Live TV's video (the guide's preview rect, Multiview, setup and loading); else the gradient.
     @ViewBuilder
     private var screenBackground: some View {
-        if router.screen == .liveTV {
+        if router.screen == .liveTV || isPlexProbe {
             Color.black
         } else {
             Theme.backgroundGradient
         }
+    }
+
+    private var isPlexProbe: Bool {
+        #if MMTVL_DEV || DEBUG
+        router.screen == .plexProbe
+        #else
+        false
+        #endif
     }
 
     private var videoPlacements: [ScreenVideoPlacement] {
@@ -1788,6 +1857,12 @@ struct LauncherRootView: View {
             if let pinEntry = router.pinEntry {
                 PINEntryView(model: pinEntry, onEnter: router.pinEnter)
             }
+        #if MMTVL_DEV || DEBUG
+        case .plexProbe:
+            if let probe = router.plexProbe {
+                PlexProbeView(model: probe)
+            }
+        #endif
         }
     }
 }

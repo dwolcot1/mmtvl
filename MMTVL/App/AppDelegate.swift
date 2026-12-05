@@ -205,6 +205,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             DispatchQueue.main.async { NSApp.terminate(nil) }
         }
         router.onRequestAccessibility = { [weak self] in self?.requestAccessibility() }
+        #if MMTVL_DEV || DEBUG
+        // M17 L11, L14: the probe's model; its player (a sixth mpv core) is made when it first plays.
+        router.plexProbe = PlexProbeModel(environment: PlexProbeModel.Environment(
+            server: { [weak plex] in await plex?.probeServer() },
+            client: plex.probeClient,
+            network: PlexProbeNetwork.live,
+            makePlayer: { PlexProbePlayer() }))
+        #endif
         launcher.onReturnToLauncher = { [weak windowController] in windowController?.show(reason: "appQuit") }
         launcher.onOpened = { [weak self] in self?.kioskGuard.opened(bundleIDs: $0) }
         launcher.hidesCursor = { [weak self] in self?.hidesCursor == true }
@@ -294,7 +302,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         showSettingsDemo()
         showPowerMenuDemo()
         #endif
+        #if MMTVL_DEV || DEBUG
+        openPlexProbeIfAsked()
+        #endif
     }
+
+    #if MMTVL_DEV || DEBUG
+    /// M17 L11: `-plexProbe YES` opens the probe 2 s after launch (as the Debug demos wait for the window). Read from
+    /// the launch arguments only (security info 6: a saved default would open it at every launch).
+    private func openPlexProbeIfAsked() {
+        guard PlexProbeLaunch.opensProbe() else { return }
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            self?.router?.openPlexProbe()
+        }
+    }
+    #endif
 
     #if DEBUG
     /// M7j step 5 (Debug builds only): `-liveTVMuted YES` starts every Live TV player muted (the pool's players made
@@ -1618,7 +1641,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func makeSettingsEnvironment(kiosk: Bool) -> SettingsEnvironment {
-        SettingsEnvironment(
+        var environment = SettingsEnvironment(
             isKiosk: kiosk,
             version: .current,
             applySettings: { [weak self] in self?.applySettings($0) },
@@ -1764,6 +1787,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             testCECReceiver: { [weak self] in await self?.cecReceiver?.test() ?? CECReceiverTest() },
             showToast: { text in OverlayToast.shared.show(text, symbol: "cursorarrow.motionlines") }
         )
+        #if MMTVL_DEV || DEBUG
+        environment.openPlexProbe = { [weak self] in self?.router?.openPlexProbe() }
+        #endif
+        return environment
     }
 
     /// Settings → Audio & TV → Receiver → Test Connection (L12): read-only queries, or why nothing answered.
