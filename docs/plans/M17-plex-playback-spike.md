@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress** · 11 / 22 steps done · Updated 2026-12-05
+**Overall: 🔵 In progress** · 13 / 22 steps done · Updated 2026-12-05
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -19,8 +19,8 @@
 | 1.2 | Probe branch uses the local package | implementer | 🟡 Done, playback unverified | ✅ PASS | `7c0846d` on `m17-probe`; suite 2251 tests passed, Staging builds; **Live TV playback not checked: this Mac's screen was locked** (Deviations) |
 | 2.1 | Probe API, models and the test matrix | implementer | 🟡 Done, pending approval | ✅ PASS | `e2d5bae` on `m17-probe`; suite 2281 tests passed; QA minors fixed; Pending approvals 11 |
 | 2.2 | Probe player and screen | implementer, security | 🟡 Done, on-screen checks open | ✅ PASS (code) | `1942b21` on `m17-probe`; suite 2311 tests passed; security: nothing at Medium or above, lows fixed; **not checked on screen** (locked screen, no Plex sign-in): plays with sound, the TLS check, the log grep |
-| 2.3 | Probe controls, measurements and verdicts | implementer | ⬜ Not started | – | |
-| 2.4 | Transcode check | implementer | ⬜ Not started | – | |
+| 2.3 | Probe controls, measurements and verdicts | implementer | 🟡 Done, on-screen checks open | ✅ PASS | `a92bd3c` on `m17-probe`; suite 2364 tests, 1 known failure (Pending approvals 1); speaker walk says "Not in this build" (no lavfi); 1 QA minor (timed-out seek) fixed in `381c182`; **on screen not checked: QA's shell can't send keys** |
+| 2.4 | Transcode check | implementer, security | 🟡 Done, on-screen checks open | ✅ PASS | `381c182` on `m17-probe`; suite 2364 tests, 1 known failure (Pending approvals 1); security: nothing Medium or above, 4 lows fixed; QA minors fixed; request paths and profile directives **unverified against a real server**; Pending approvals 13 |
 | 3.1 | Poster measurements | implementer | ⬜ Not started | – | |
 | 3.2 | Grid benchmarks | implementer | ⬜ Not started | – | |
 | 4.1 | Dry run on the dev Mac | qa-deep | ⬜ Not started | – | |
@@ -38,7 +38,7 @@ QA column: ✅ PASS · ❌ FAIL (round n) · – not run.
 
 This table is the source of truth for progress; the step checkboxes below mirror it.
 
-> **Next session starts here:** step 2.3, "Probe controls, measurements and verdicts" (and, signed in to Plex, step 2.2's on-screen checks; and, with this Mac unlocked, step 1.2's Live TV check), on the branch
+> **Next session starts here:** step 3.1, "Poster measurements" (and, in the signed-in Debug build, the on-screen checks of steps 2.2, 2.3 and 2.4; and, with this Mac unlocked, step 1.2's Live TV check), on the branch
 > `m17-probe` (worktree `.claude/worktrees/m17-probe`, cut from `master` after PR #23). Steps 0.8 and 0.9 wait for the user.
 > Read: `CLAUDE.md`, this
 > file's *Design* and step 2.3. Verify with:
@@ -1166,6 +1166,7 @@ Run questions (2026-12-05):
 | 10 | 2026-12-05 | 1.2 | A Release build on `m17-probe` doesn't link (arm64-only libmpv) | Leave it: the branch is never merged and Dev builds use Staging, which is set to arm64 | `ARCHS = arm64` on Release too | One build setting | |
 | 11 | 2026-12-05 | 2.1 | Which items the scan reads stream details for | At most 60 per class, highest bitrate first (L18's wording) | Separate sampling for the stream-only classes (subtitles, HDR kinds), e.g. lowest bitrate too | More metadata requests per scan; a change in `PlexProbeCatalog.candidateKeys` | |
 | 12 | 2026-12-05 | 2.2 | Open lows on the probe player (account-token fallback, no response size cap, cache sizes, split-line redaction) | Not done now: Dev-only spike code | Require the server token; cap responses | A small implementer + QA round | |
+| 13 | 2026-12-05 | 2.4 | mpv fetches the transcode's media playlist itself, and reloads it, without the app's origin check (the app checks the copy it fetched). Only the server could abuse it, and it already holds the token | Left as is for the probe (security review: acceptable) | A loopback relay for transcode loads that re-checks every reload |
 
 ## Closing
 
