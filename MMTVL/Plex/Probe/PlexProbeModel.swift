@@ -132,6 +132,19 @@ final class PlexProbeModel {
         var sendStopNow: (URLRequest) -> Void = { _ in }
         var sleep: (Duration) async -> Void = { try? await Task.sleep(for: $0) }
         var makeSessionID: () -> String = { PlexProbeTranscode.makeSessionID() }
+        /// Step 3.1: the posters' GETs (the app gives `PlexProbeImages.liveFetch`), where they and `images.json` go
+        /// (`PlexProbeImages.Storage.live`), and the canvas's points-to-pixels scale on the probe's screen.
+        var posterFetch: PlexProbeImages.Fetch = { _, _ in throw URLError(.notConnectedToInternet) }
+        var posterStorage = PlexProbeImages.Storage(
+            folder: nil, resultsURL: FileManager.default.temporaryDirectory.appending(path: "probe-\(UUID().uuidString)")
+                .appending(path: PlexProbeImages.resultsFileName))
+        var pixelScale: () -> Double = { 2 }
+    }
+
+    /// Step 3.1: the list's Menu (the probe's tools).
+    enum Tool: Equatable {
+        /// Step 3.1: every poster of the largest movie library, fetched and decoded (`PlexProbeImages`).
+        case posters
     }
 
     /// Step 2.4: a transcode session the server may be running, until its stop is sent.
@@ -187,6 +200,13 @@ final class PlexProbeModel {
     private(set) var verdictIndex = 0
     private(set) var verdictTags: Set<PlexProbeResults.Tag> = []
 
+    // Step 3.1.
+    /// The list's Menu is open.
+    private(set) var toolsOpen = false
+    private(set) var toolIndex = 0
+    /// The poster run's last progress, while it runs.
+    private(set) var posterProgress: PlexProbeImages.Progress?
+
     @ObservationIgnored private let environment: Environment
     @ObservationIgnored private var server: (url: URL, token: String)?
     @ObservationIgnored private(set) var loadTask: Task<Void, Never>?
@@ -208,6 +228,9 @@ final class PlexProbeModel {
     @ObservationIgnored private var stopsBlocking = false
     /// QA Q1: the session whose `start.m3u8` is in flight (asked, not answered).
     @ObservationIgnored private(set) var startInFlight: TranscodeSession?
+    /// Step 3.1: the poster run; Back (or leaving) cancels it.
+    @ObservationIgnored private(set) var posterTask: Task<Void, Never>?
+    @ObservationIgnored private var posterGeneration = 0
 
     init(environment: Environment) {
         self.environment = environment
@@ -230,6 +253,10 @@ final class PlexProbeModel {
         options.indices.map(MenuItem.option) + [.audioTrack, .subtitleTrack, .displayMode, .seekTest, .speakerWalk]
             + PlexProbeTranscode.Request.allCases.map(MenuItem.transcode)
     }
+
+    var tools: [Tool] { [.posters] }
+
+    var isRunningPosters: Bool { posterTask != nil }
 
     var verdictItems: [VerdictItem] {
         [.good] + PlexProbeResults.Tag.allCases.map(VerdictItem.tag) + [.saveProblem]
@@ -269,6 +296,8 @@ final class PlexProbeModel {
         }
         endPlayback()
         if let quitDuringStart { sendStop(quitDuringStart, again: true) }
+        if posterTask != nil { cancelPosters(notice: false) }
+        toolsOpen = false
         environment.displayModes.restore()
         displayCurrent = nil
         displayChoices = []
@@ -362,7 +391,19 @@ final class PlexProbeModel {
             default: return .handled
             }
         }
+        if posterTask != nil {
+            // Step 3.1: while the posters run, only Back, which stops them.
+            if command == .back { cancelPosters(notice: true) }
+            return .handled
+        }
+        if toolsOpen {
+            handleTools(command)
+            return .handled
+        }
         switch command {
+        case .menu:
+            toolsOpen = true
+            toolIndex = 0
         case .up: move(by: -1)
         case .down: move(by: 1)
         case .channelUp: move(by: -Self.visibleRows)
@@ -383,6 +424,80 @@ final class PlexProbeModel {
             break
         }
         return .handled
+    }
+
+    // MARK: Tools (step 3.1)
+
+    private func handleTools(_ command: RemoteCommand) {
+        let items = tools
+        switch command {
+        case .up: toolIndex = max(toolIndex - 1, 0)
+        case .down: toolIndex = min(toolIndex + 1, items.count - 1)
+        case .select:
+            switch items[toolIndex] {
+            case .posters: startPosters()
+            }
+        case .back, .menu: toolsOpen = false
+        default: break
+        }
+    }
+
+    /// Step 3.1: the whole poster measurement, off the main actor; progress comes back here.
+    private func startPosters() {
+        guard posterTask == nil, let server else { return }
+        toolsOpen = false
+        notice = nil
+        posterGeneration += 1
+        let generation = posterGeneration
+        posterProgress = PlexProbeImages.Progress(stage: .listing, done: 0, total: 0)
+        let network = environment.network
+        let fetch = environment.posterFetch
+        let storage = environment.posterStorage
+        let client = environment.client
+        let pixelScale = environment.pixelScale()
+        PlexProbeLog.logger.notice("Probe posters: started (scale \(pixelScale, format: .fixed(precision: 3)))")
+        posterTask = Task { [weak self] in
+            let outcome: String
+            do {
+                let report = try await PlexProbeImages.run(
+                    network: network, fetch: fetch, server: server.url, token: server.token, client: client,
+                    pixelScale: pixelScale, storage: storage,
+                    progress: { [weak self] progress in
+                        Task { @MainActor [weak self] in
+                            guard let self, posterTask != nil, generation == posterGeneration else { return }
+                            posterProgress = progress
+                        }
+                    })
+                outcome = PlexProbeImages.summaryText(report)
+            } catch is CancellationError {
+                return
+            } catch let error as PlexProbeImages.RunError {
+                outcome = error == .noMovieLibrary ? "Posters: the server has no movie library."
+                    : "Posters: the largest movie library has no posters."
+                PlexProbeLog.logger.error("Probe posters: \(String(describing: error), privacy: .public)")
+            } catch let error as PlexProbeCatalog.ScanError {
+                outcome = error == .unauthorized ? "Posters: Plex refused the sign-in."
+                    : "Posters: the server answered \(Self.code(of: error))."
+                PlexProbeLog.logger.error("Probe posters: the library failed: \(String(describing: error), privacy: .public)")
+            } catch {
+                outcome = "Posters: the run failed (see the log)."
+                PlexProbeLog.logger.error("Probe posters: failed: \((error as NSError).domain, privacy: .public) \((error as NSError).code)")
+            }
+            guard let self, generation == posterGeneration else { return }
+            posterTask = nil
+            posterProgress = nil
+            notice = outcome
+        }
+    }
+
+    /// Back during the run, or leaving the probe: nothing is saved.
+    private func cancelPosters(notice showsNotice: Bool) {
+        posterTask?.cancel()
+        posterTask = nil
+        posterGeneration += 1
+        posterProgress = nil
+        PlexProbeLog.logger.notice("Probe posters: stopped")
+        if showsNotice { notice = "Posters stopped; nothing saved." }
     }
 
     private func move(by delta: Int) {

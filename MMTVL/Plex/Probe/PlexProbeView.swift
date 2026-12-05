@@ -33,15 +33,24 @@ struct PlexProbeView: View {
                 .foregroundStyle(Theme.secondaryText)
                 .lineLimit(2)
             if model.phase == .ready {
-                HStack(alignment: .top, spacing: Theme.settingsColumnGap) {
-                    column(rows: model.classes.map { ($0.mediaClass.title, $0.summary) },
-                           focused: model.classIndex, isActive: model.column == .classes)
-                    column(rows: model.files.map { (Self.title(of: $0), Self.facts(of: $0)) },
-                           focused: model.fileIndex, isActive: model.column == .files)
+                if model.toolsOpen {
+                    // Step 3.1: the list's Menu.
+                    column(rows: model.tools.map(toolRow), focused: model.toolIndex, isActive: true)
+                    Text("Select: run · Back: close")
+                        .font(Theme.settingsHintFont)
+                        .foregroundStyle(Theme.secondaryText)
+                } else {
+                    HStack(alignment: .top, spacing: Theme.settingsColumnGap) {
+                        column(rows: model.classes.map { ($0.mediaClass.title, $0.summary) },
+                               focused: model.classIndex, isActive: model.column == .classes)
+                        column(rows: model.files.map { (Self.title(of: $0), Self.facts(of: $0)) },
+                               focused: model.fileIndex, isActive: model.column == .files)
+                    }
+                    Text(model.isRunningPosters ? "Back: stop"
+                         : "Select: play · Play/Pause: play from 40 % · Menu: tools · Back: leave")
+                        .font(Theme.settingsHintFont)
+                        .foregroundStyle(Theme.secondaryText)
                 }
-                Text("Select: play · Play/Pause: play from 40 % · Back: leave")
-                    .font(Theme.settingsHintFont)
-                    .foregroundStyle(Theme.secondaryText)
             }
         }
         .padding(.horizontal, Theme.settingsSideMargin)
@@ -57,6 +66,7 @@ struct PlexProbeView: View {
                 : "Reading stream details (\(progress.done) of \(progress.total))…"
         case .failed(let text): return text
         case .ready:
+            if let progress = model.posterProgress { return PlexProbeImages.progressText(progress) }
             if let notice = model.notice { return notice }
             guard let report = model.report else { return "" }
             return "\(report.itemsScanned) items in \(report.sectionsScanned) libraries · "
@@ -101,6 +111,12 @@ struct PlexProbeView: View {
         .padding(Theme.menuPanelPadding)
         .frame(width: Theme.settingsColumnWidth, alignment: .topLeading)
         .glassPanel()
+    }
+
+    private func toolRow(_ tool: PlexProbeModel.Tool) -> (title: String, detail: String) {
+        switch tool {
+        case .posters: ("Posters", "the largest movie library, up to \(PlexProbeImages.maxItems) items")
+        }
     }
 
     static func title(of entry: PlexProbeCatalog.Entry) -> String {

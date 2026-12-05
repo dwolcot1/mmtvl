@@ -1,0 +1,408 @@
+#if MMTVL_DEV || DEBUG
+import CoreGraphics
+import Foundation
+import ImageIO
+import Testing
+import UniformTypeIdentifiers
+@testable import MMTVL
+
+/// M17 step 3.1: the poster measurement, with a fake server and fake image fetches (no network, made-up values).
+struct PlexProbeImagesTests {
+    private typealias F = PlexProbeFixtures
+    private typealias I = PlexProbeImages
+
+    // MARK: Fixtures
+
+    /// Two movie libraries (3 and 5 items) and a show library that isn't read.
+    nonisolated static let sections = """
+    {"MediaContainer":{"size":3,"Directory":[
+      {"key":"1","type":"movie","title":"Small Films"},
+      {"key":"4","type":"movie","title":"Big Films"},
+      {"key":"2","type":"show","title":"Test Shows"}
+    ]}}
+    """
+
+    nonisolated static func item(_ key: Int, thumb: String? = nil) -> String {
+        let thumbJSON = #","thumb":"\#(thumb ?? "/library/metadata/\(key)/thumb/1700000000")""#
+        return #"{"ratingKey":"\#(key)","type":"movie","title":"Film \#(key)"\#(thumbJSON)}"#
+    }
+
+    nonisolated static func page(_ items: [String], total: Int? = nil) -> String {
+        let totalJSON = total.map { #","totalSize":\#($0)"# } ?? ""
+        return #"{"MediaContainer":{"size":\#(items.count)\#(totalJSON),"Metadata":[\#(items.joined(separator: ","))]}}"#
+    }
+
+    /// Library 4's items: 501 (a poster that 404s), 502 (too large), 503 (a transport error), 504, 505, and 506 with an
+    /// outside URL as its thumb (never asked for).
+    static func server() -> FakePlexServer {
+        let server = FakePlexServer()
+        server.on("GET \(F.host)/library/sections", json: sections)
+        server.on("GET \(F.host)/library/sections/1/all", json: page([item(101), item(102), item(103)]))
+        server.on("GET \(F.host)/library/sections/4/all",
+                  json: page([item(501), item(502), item(503), item(504), item(505),
+                              item(506, thumb: "http://elsewhere.example/poster.jpg")]))
+        // For the probe's own scan when the screen opens.
+        server.on("GET \(F.host)/library/sections/2/all", json: page([]))
+        return server
+    }
+
+    /// A small real JPEG.
+    nonisolated static let jpeg: Data = {
+        let context = CGContext(data: nil, width: 20, height: 30, bitsPerComponent: 8, bytesPerRow: 0,
+                                space: CGColorSpaceCreateDeviceRGB(),
+                                bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+        context.setFillColor(CGColor(red: 0.2, green: 0.4, blue: 0.8, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: 20, height: 30))
+        let image = context.makeImage()!
+        let data = NSMutableData()
+        let destination = CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil)!
+        CGImageDestinationAddImage(destination, image, nil)
+        CGImageDestinationFinalize(destination)
+        return data as Data
+    }()
+
+    /// Records every request; answers by the thumb's rating key; tracks how many run at once.
+    nonisolated final class FakeImages: @unchecked Sendable {
+        private let lock = NSLock()
+        private var log: [URLRequest] = []
+        private var inFlight = 0
+        private(set) var maxInFlight = 0
+        var delay: Duration = .milliseconds(2)
+
+        var requests: [URLRequest] { lock.withLock { log } }
+
+        var fetch: PlexProbeImages.Fetch {
+            { [self] request, maxBytes in
+                lock.withLock {
+                    log.append(request)
+                    inFlight += 1
+                    maxInFlight = max(maxInFlight, inFlight)
+                }
+                defer { lock.withLock { inFlight -= 1 } }
+                try await Task.sleep(for: delay)
+                let thumb = URLComponents(url: request.url!, resolvingAgainstBaseURL: false)?
+                    .queryItems?.first { $0.name == "url" }?.value ?? ""
+                if thumb.contains("/501/") { return I.FetchResult(status: 404, data: Data()) }
+                if thumb.contains("/502/") { return I.FetchResult(status: 200, data: Data(), tooLarge: true) }
+                if thumb.contains("/503/") { throw URLError(.timedOut) }
+                #expect(maxBytes == I.maxImageBytes)
+                return I.FetchResult(status: 200, data: PlexProbeImagesTests.jpeg)
+            }
+        }
+
+        func resetMax() { lock.withLock { maxInFlight = 0 } }
+    }
+
+    private func temporaryStorage() -> (I.Storage, URL) {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "PlexProbeImagesTests-\(UUID().uuidString)")
+        let storage = I.Storage(folder: directory.appending(path: "ProbePosters"),
+                                resultsURL: directory.appending(path: "probe").appending(path: I.resultsFileName))
+        return (storage, directory)
+    }
+
+    // MARK: Requests
+
+    @Test func posterURLAsksForTheGridSizeAsJPEGWithoutTheToken() {
+        let url = I.posterURL(server: F.server, thumb: "/library/metadata/7/thumb/1700000000",
+                              size: I.PixelSize(width: 432, height: 648))
+        let items = URLComponents(url: url, resolvingAgainstBaseURL: false)!.queryItems!
+        func value(_ name: String) -> String? { items.first { $0.name == name }?.value }
+        #expect(url.host() == F.host)
+        #expect(url.path() == "/photo/:/transcode")
+        #expect(value("width") == "432")
+        #expect(value("height") == "648")
+        #expect(value("format") == "jpg")
+        #expect(value("minSize") == "1")
+        #expect(value("url") == "/library/metadata/7/thumb/1700000000")
+        #expect(!url.absoluteString.contains(F.token))
+    }
+
+    @Test func posterRequestCarriesTheTokenInTheHeaderOnly() {
+        let request = I.posterRequest(server: F.server, token: F.token, F.client, thumb: "/library/metadata/7/thumb/1",
+                                      size: I.PixelSize(width: 10, height: 15))
+        #expect(request.httpMethod == "GET")
+        #expect(request.value(forHTTPHeaderField: "X-Plex-Token") == F.token)
+        #expect(request.value(forHTTPHeaderField: "Accept") == "image/jpeg")
+        #expect(!(request.url?.absoluteString.contains(F.token) ?? true))
+        #expect(request.url?.scheme == "https")
+    }
+
+    @Test func fileNamesAreTheURLsSHA256() {
+        let url = URL(string: "https://pms.example:32400/photo/:/transcode?width=1")!
+        let name = I.fileName(for: url)
+        #expect(name.hasSuffix(".jpg"))
+        #expect(name.count == 64 + 4)
+        #expect(name == I.fileName(for: url))
+        #expect(!name.contains("pms"))
+    }
+
+    @Test func onlyServerPathsAreUsedAsThumbs() {
+        #expect(I.isUsableThumb("/library/metadata/101/thumb/1700000000"))
+        #expect(!I.isUsableThumb("http://elsewhere.example/poster.jpg"))
+        #expect(!I.isUsableThumb("//elsewhere.example/poster.jpg"))
+        #expect(!I.isUsableThumb("library/metadata/1"))
+        #expect(!I.isUsableThumb("/a b"))
+        #expect(!I.isUsableThumb(""))
+        #expect(!I.isUsableThumb("/" + String(repeating: "a", count: 600)))
+    }
+
+    // MARK: Sizes and numbers
+
+    @Test func sizesAreTheGridsCellAtThePixelScaleThenFresh() {
+        let grid = I.gridPixelSize(scale: 2)
+        #expect(grid == I.PixelSize(width: 432, height: 648))
+        #expect(I.passSizes(grid: grid) == [grid, I.PixelSize(width: 648, height: 972), I.PixelSize(width: 972, height: 1458)])
+        #expect(I.gridPixelSize(scale: 0) == I.PixelSize(width: 216, height: 324))
+        #expect(I.gridPixelSize(scale: 1.575) == I.PixelSize(width: 340, height: 510))
+    }
+
+    @Test func percentilesAreNearestRank() {
+        let values = (1...100).map(Double.init)
+        #expect(I.percentile(values, 50) == 50)
+        #expect(I.percentile(values, 95) == 95)
+        #expect(I.percentile(values, 99) == 99)
+        #expect(I.percentile([], 50) == 0)
+        #expect(I.percentile([7], 99) == 7)
+        let bytes = I.ByteSummary([10, 20, 30])
+        #expect(bytes.p50 == 20 && bytes.p95 == 30 && bytes.total == 60)
+    }
+
+    // MARK: The library
+
+    @Test func theLargestMovieLibraryWinsAndShowsAreSkipped() async throws {
+        let server = Self.server()
+        let library = try await I.largestMovieLibrary(network: server.network, server: F.server, token: F.token,
+                                                      client: F.client)
+        #expect(library.movieLibraries == 2)
+        #expect(library.items == 6)
+        // 506's outside URL isn't a poster to ask for.
+        #expect(library.posters.map(\.ratingKey) == ["501", "502", "503", "504", "505"])
+        #expect(!library.capped)
+        #expect(server.count("GET \(F.host)/library/sections/2/all") == 0)
+        #expect(server.count("GET \(F.host)/library/sections/1/all") == 1)
+    }
+
+    @Test func theLibraryStopsAtMaxItems() async throws {
+        let server = FakePlexServer()
+        server.on("GET \(F.host)/library/sections", json: Self.sections)
+        server.on("GET \(F.host)/library/sections/1/all", json: Self.page([Self.item(1)]))
+        server.on("GET \(F.host)/library/sections/4/all", json: Self.page((1...4).map { Self.item(400 + $0) }, total: 9))
+        let library = try await I.largestMovieLibrary(network: server.network, server: F.server, token: F.token,
+                                                      client: F.client, maxItems: 3)
+        #expect(library.items == 3)
+        #expect(library.posters.count == 3)
+        #expect(library.capped)
+    }
+
+    @Test func aRefusedLibraryIsUnauthorized() async {
+        let server = FakePlexServer()
+        server.on("GET \(F.host)/library/sections", status: 401, json: "{}")
+        await #expect(throws: PlexProbeCatalog.ScanError.unauthorized) {
+            _ = try await I.largestMovieLibrary(network: server.network, server: F.server, token: F.token, client: F.client)
+        }
+    }
+
+    // MARK: The run
+
+    @Test func aRunMeasuresEveryPassDecodesAndSavesEveryNumber() async throws {
+        let server = Self.server()
+        let images = FakeImages()
+        let (storage, directory) = temporaryStorage()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let report = try await I.run(network: server.network, fetch: images.fetch, server: F.server, token: F.token,
+                                     client: F.client, pixelScale: 2, storage: storage)
+
+        // 4, 8 and 16 at a time, each cold on a fresh size and warm on the same.
+        #expect(report.passes.map(\.concurrency) == [4, 4, 8, 8, 16, 16])
+        #expect(report.passes.map(\.temperature) == ["cold", "warm", "cold", "warm", "cold", "warm"])
+        let grid = I.PixelSize(width: 432, height: 648)
+        #expect(report.gridSize == grid)
+        #expect(report.passes.map(\.size) == [grid, grid, grid.scaled(by: 1.5), grid.scaled(by: 1.5),
+                                              grid.scaled(by: 2.25), grid.scaled(by: 2.25)])
+        for pass in report.passes {
+            #expect(pass.requests == 5)
+            #expect(pass.ok == 2)
+            #expect(pass.failures == ["404": 1, "tooLarge": 1, "transport": 1])
+            #expect(pass.bytes.total == 2 * Self.jpeg.count)
+            #expect(pass.bytes.p50 == Self.jpeg.count)
+            #expect(pass.responseMilliseconds.p50 > 0)
+        }
+        #expect(report.items == 6)
+        #expect(report.itemsWithPoster == 5)
+        #expect(images.requests.count == 30)
+
+        // Every request: https to the server, the token in the header, never in the URL.
+        for request in images.requests {
+            #expect(request.url?.host() == F.host)
+            #expect(request.url?.scheme == "https")
+            #expect(request.value(forHTTPHeaderField: "X-Plex-Token") == F.token)
+            #expect(!(request.url?.absoluteString.contains(F.token) ?? true))
+        }
+
+        // Only the grid's size is kept: two files, named by their URLs, listed in library order.
+        let folder = try #require(storage.folder)
+        let manifest = try #require(I.readManifest(folder: folder))
+        let expected = ["504", "505"].map {
+            I.fileName(for: I.posterURL(server: F.server, thumb: "/library/metadata/\($0)/thumb/1700000000", size: grid))
+        }
+        #expect(manifest.size == grid)
+        #expect(manifest.files == expected)
+        let onDisk = try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0.hasSuffix(".jpg") }
+        #expect(Set(onDisk) == Set(expected))
+
+        // Both decodes, every file.
+        let decode = try #require(report.decode)
+        #expect(decode.files == 2)
+        #expect(decode.thumbnail.failed == 0 && decode.full.failed == 0)
+        #expect(decode.full.decodedBytesP50 >= 20 * 30 * 4)
+        #expect(decode.thumbnail.decodedBytesMax > 0)
+        #expect(decode.thumbnail.milliseconds.p99 >= decode.thumbnail.milliseconds.p50)
+
+        // images.json holds the same numbers, 0600 in a 0700 folder, and no token, host or thumb path.
+        let data = try Data(contentsOf: storage.resultsURL)
+        var saved = try PlexProbeResults.decoder().decode(I.Report.self, from: data)
+        saved.date = report.date
+        #expect(saved == report)
+        let text = String(decoding: data, as: UTF8.self)
+        for key in ["passes", "responseMilliseconds", "p50", "p95", "p99", "bytes", "total", "failures", "decode",
+                    "thumbnail", "full", "decodedBytesP50", "wallSeconds", "gridSize", "pixelScale"] {
+            #expect(text.contains("\"\(key)\""), "images.json lacks \(key)")
+        }
+        #expect(!text.contains(F.token))
+        #expect(!text.contains(F.host))
+        #expect(!text.contains("/library/metadata"))
+        #expect(!text.contains("Film"))
+        let fileMode = try FileManager.default.attributesOfItem(atPath: storage.resultsURL.path)[.posixPermissions] as? Int
+        let folderMode = try FileManager.default.attributesOfItem(
+            atPath: storage.resultsURL.deletingLastPathComponent().path)[.posixPermissions] as? Int
+        #expect(fileMode == 0o600)
+        #expect(folderMode == 0o700)
+    }
+
+    @Test func aPassNeverRunsMoreThanItsConcurrency() async throws {
+        let images = FakeImages()
+        images.delay = .milliseconds(5)
+        let posters = (1...40).map { I.Poster(ratingKey: "\($0)", thumb: "/library/metadata/\($0 + 600)/thumb/1") }
+        for concurrency in [4, 8] {
+            images.resetMax()
+            let (pass, files) = try await I.fetchPass(posters: posters, concurrency: concurrency, warm: false,
+                                                      size: I.PixelSize(width: 10, height: 15), fetch: images.fetch,
+                                                      server: F.server, token: F.token, client: F.client, folder: nil,
+                                                      progress: nil)
+            #expect(pass.ok == 40)
+            #expect(files.isEmpty)
+            #expect(images.maxInFlight <= concurrency)
+            #expect(images.maxInFlight > 1)
+        }
+    }
+
+    @Test func savingReplacesALinkRatherThanFollowingIt() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "PlexProbeImagesTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let target = directory.appending(path: "elsewhere.txt")
+        try Data("keep".utf8).write(to: target)
+        let url = directory.appending(path: I.resultsFileName)
+        try FileManager.default.createSymbolicLink(at: url, withDestinationURL: target)
+        let report = I.Report(date: Date(timeIntervalSince1970: 0), movieLibraries: 1, items: 0, itemsWithPoster: 0,
+                              capped: false, pixelScale: 2, gridSize: I.PixelSize(width: 1, height: 1),
+                              maxImageBytes: 1, passes: [], decode: nil, wallSeconds: 0)
+        try I.save(report, to: url)
+        #expect(try String(contentsOf: target, encoding: .utf8) == "keep")
+        let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
+        #expect(attributes[.type] as? FileAttributeType == .typeRegular)
+    }
+
+    @Test func logLinesCarryNumbersOnly() {
+        let pass = I.Pass(concurrency: 8, temperature: "cold", size: I.PixelSize(width: 648, height: 972), requests: 10,
+                          ok: 9, failures: ["404": 1], responseMilliseconds: I.Percentiles([10, 20, 30]),
+                          bytes: I.ByteSummary([100, 200]), wallSeconds: 1.25)
+        let line = I.line(pass)
+        #expect(line.contains("cold, 8 at a time, 648×972: 9 of 10 ok (404 ×1)"))
+        #expect(line.contains("p50 20.0 / p95 30.0 / p99 30.0 ms"))
+        #expect(!line.contains("http"))
+    }
+
+    // MARK: The probe screen
+
+    private func makeModel(fetch: @escaping I.Fetch, storage: I.Storage) -> (PlexProbeModel, FakePlexServer) {
+        let server = Self.server()
+        let model = PlexProbeModel(environment: PlexProbeModel.Environment(
+            server: { (F.server, F.token) }, client: F.client, network: server.network,
+            makePlayer: { StubProbePlayer() }, posterFetch: fetch, posterStorage: storage, pixelScale: { 2 }))
+        return (model, server)
+    }
+
+    @Test func menuOpensTheToolsAndPostersRunToTheEnd() async throws {
+        let (storage, directory) = temporaryStorage()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let images = FakeImages()
+        let (model, _) = makeModel(fetch: images.fetch, storage: storage)
+        model.open()
+        await model.loadTask?.value
+        #expect(model.handle(.menu) == .handled)
+        #expect(model.toolsOpen)
+        #expect(model.tools == [.posters])
+        _ = model.handle(.select)
+        #expect(!model.toolsOpen)
+        #expect(model.isRunningPosters)
+        #expect(model.posterProgress != nil)
+        // Keys other than Back do nothing while it runs.
+        #expect(model.handle(.down) == .handled)
+        await model.posterTask?.value
+        #expect(!model.isRunningPosters)
+        #expect(model.posterProgress == nil)
+        #expect(model.notice?.hasPrefix("Posters: 5 posters, 6 passes") == true)
+        #expect(FileManager.default.fileExists(atPath: storage.resultsURL.path))
+    }
+
+    @Test func backStopsThePostersAndNothingIsSaved() async throws {
+        let (storage, directory) = temporaryStorage()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let images = FakeImages()
+        images.delay = .seconds(30)
+        let (model, _) = makeModel(fetch: images.fetch, storage: storage)
+        model.open()
+        await model.loadTask?.value
+        _ = model.handle(.menu)
+        _ = model.handle(.select)
+        let task = try #require(model.posterTask)
+        // Back stops the run; it doesn't leave the probe.
+        #expect(model.handle(.back) == .handled)
+        #expect(!model.isRunningPosters)
+        #expect(model.notice == "Posters stopped; nothing saved.")
+        await task.value
+        #expect(!FileManager.default.fileExists(atPath: storage.resultsURL.path))
+        // Back again leaves.
+        #expect(model.handle(.back) == .leave)
+    }
+
+    @Test func closingTheProbeStopsThePosters() async throws {
+        let (storage, directory) = temporaryStorage()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let images = FakeImages()
+        images.delay = .seconds(30)
+        let (model, _) = makeModel(fetch: images.fetch, storage: storage)
+        model.open()
+        await model.loadTask?.value
+        _ = model.handle(.menu)
+        _ = model.handle(.select)
+        let task = try #require(model.posterTask)
+        model.close()
+        #expect(!model.isRunningPosters)
+        await task.value
+        #expect(!FileManager.default.fileExists(atPath: storage.resultsURL.path))
+    }
+
+    @Test func backClosesTheToolsMenu() async {
+        let (storage, _) = temporaryStorage()
+        let (model, _) = makeModel(fetch: FakeImages().fetch, storage: storage)
+        model.open()
+        await model.loadTask?.value
+        _ = model.handle(.menu)
+        #expect(model.handle(.back) == .handled)
+        #expect(!model.toolsOpen)
+        #expect(!model.isRunningPosters)
+    }
+}
+#endif

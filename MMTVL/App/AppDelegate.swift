@@ -216,7 +216,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             displayModes: PlexProbeDisplayModes.Live(),
             saveRecord: { try PlexProbeResults.Store.live.append($0) },
             // Step 2.4: a transcode session's stop when MMTVL quits (waited for, at most 2 s).
-            sendStopNow: { _ = PlexProbeNetwork.sendBlocking($0) }))
+            sendStopNow: { _ = PlexProbeNetwork.sendBlocking($0) },
+            // Step 3.1: the posters (this build's caches folder, `probe/images.json`) at the window's pixel scale.
+            posterFetch: PlexProbeImages.liveFetch,
+            posterStorage: .live,
+            pixelScale: { [weak windowController] in
+                guard let window = windowController?.window else { return 2 }
+                return Double(Theme.scale(for: window.contentLayoutRect.size) * window.backingScaleFactor)
+            }))
         #endif
         launcher.onReturnToLauncher = { [weak windowController] in windowController?.show(reason: "appQuit") }
         launcher.onOpened = { [weak self] in self?.kioskGuard.opened(bundleIDs: $0) }
