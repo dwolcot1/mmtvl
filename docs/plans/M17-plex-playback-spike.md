@@ -2,20 +2,20 @@
 
 ## Status
 
-**Overall: ⬜ Planned** · 0 / 22 steps done · Updated 2026-12-05
+**Overall: 🔵 In progress** · 0 / 22 steps done · Updated 2026-12-05
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
-| 0.1 | `AppVariant` and variant-aware paths | implementer | ⬜ Not started | – | |
+| 0.1 | `AppVariant` and variant-aware paths | implementer | 🔵 In progress | – | |
 | 0.2 | `Staging` configuration: MMTVL Dev builds | implementer | ⬜ Not started | – | |
 | 0.3 | Dev icon | designer | ⬜ Not started | – | |
 | 0.4 | `-syncToDev`: production copies its setup to Dev | implementer, security | ⬜ Not started | – | |
-| 0.5 | Scripts: `release.sh --dev`, `deploy-mm.sh --dev` / `--switch` | implementer, security | ⬜ Not started | – | |
+| 0.5 | Scripts: `release.sh --dev`, `deploy-mm.sh --dev` / `--switch` | implementer, security | 🔵 In progress | – | worktree |
 | 0.6 | Security review of phase 0, PR, merge | security-reviewer, release | ⬜ Not started | – | |
 | 0.7 | Docs for phase 0 | doc | ⬜ Not started | – | |
 | 0.8 | Production release 1.4.1 (carries the sync) | human, release | ⬜ Not started | – | |
 | 0.9 | Dev build D1 on the mini: install, grants, sync, switch back | human, release | ⬜ Not started | – | |
-| 1.1 | Build our own libmpv (time-boxed, with a ladder) | implementer, security | ⬜ Not started | – | |
+| 1.1 | Build our own libmpv (time-boxed, with a ladder) | implementer, security | 🔵 In progress | – | in `~/Developer/mpvkit-build` |
 | 1.2 | Probe branch uses the local package | implementer | ⬜ Not started | – | |
 | 2.1 | Probe API, models and the test matrix | implementer | ⬜ Not started | – | |
 | 2.2 | Probe player and screen | implementer, security | ⬜ Not started | – | |
@@ -42,7 +42,8 @@ This table is the source of truth for progress; the step checkboxes below mirror
 > `m17-dev-variant` (push `master` first if it is ahead of `origin/master`). Read: `CLAUDE.md`, this
 > file's *Design → Phase 0* and step 0.1. Verify with:
 > `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test`.
-> Ask every question under *Decisions needed from the user* before starting.
+> Every question under *Decisions needed from the user* is answered (2026-12-05). In flight: 0.1 (main
+> tree), 0.5 (a worktree, not yet merged back), 1.1 (the build outside the repo).
 
 | | |
 |---|---|
@@ -937,26 +938,38 @@ On this Mac: steps 0.2, 0.4, 2.2–3.2 and 4.1 (`-windowed YES`).
 
 ## Decisions needed from the user
 
-Asked once, before the run starts.
+Asked once, before the run starts. **All answered by the user on 2026-12-05** (start of the
+`/build-plan` run); the answers are this run's approval for the actions they cover.
 
-1. **Reading of "3 the fall back to 1"** (the mpv question): our own build first; if it can't be
-   built in the time box, the baseline on MPVKit 1.0.0 now and a second pass on newer mpv later.
-   *Recommended: yes, as L12 has it.*
-2. **Time box for step 1.1.** *Recommended: one working session (about 4 hours of agent time), then
-   down the ladder.*
-3. **Phase 0's PR:** squash-merge to `master` after QA and the security review pass, without asking
-   again? *Recommended: yes.* Pushing "Build N (Dev)" bump commits to `master`: *recommended: yes,
-   each time, without asking again.*
+1. ~~**Reading of "3 the fall back to 1"**~~ **Answered: yes, as L12 has it** (own build first, rung
+   A then B; else the baseline on MPVKit 1.0.0 now and a second pass later).
+2. ~~**Time box for step 1.1.**~~ **Answered: one working session, about 4 hours of agent time,**
+   then down the ladder.
+3. ~~**Phase 0's PR**~~ **Answered: yes.** After QA and the security review pass (no High or Medium
+   open) and gitleaks is clean: push the branch, open the PR, squash-merge, delete the merged branch,
+   without asking again. ~~Pushing "Build N (Dev)" bump commits to `master`~~ **Answered: yes, each
+   time, without asking again** (after the gitleaks scan).
 4. **Production release 1.4.1** (step 0.8): the user's yes is asked at that step, as always; it
    isn't covered by this list.
-5. **Dev builds and deploys** (D1, D2, maybe D3): each `release.sh --dev` is started by the user in
-   Terminal. Deploying a finished Dev build to the mini: *recommended: ask each time* (it takes the
-   TV away from production).
-6. **The probe branch stays unmerged** (L13). *Recommended: yes.*
-7. **Which libraries the probe scans.** *Recommended: every movie and show library the signed-in
-   account can see.*
+5. ~~**Dev builds and deploys**~~ **Answered: ask each time** before a Dev deploy or a `--switch` on
+   the mini. Each `release.sh --dev` is started by the user in Terminal.
+6. **The probe branch stays unmerged** (L13): as planned.
+7. ~~**Which libraries the probe scans.**~~ **Answered: every movie and show library** the signed-in
+   account can see.
 8. **Sound checks** (part B) need a normal listening level, unlike the usual −75 dB for TV tests:
    the user sets it by hand for that part.
+
+Run questions (2026-12-05):
+
+- **Push `master`** (1 ahead, `995d96e`): yes, now, after the gitleaks scan; plan-status commits on
+  `master` during the run are pushed the same way.
+- **Parallel groups:** steps 0.1 → 0.2 → 0.3 → 0.4 in order in the main tree (they share
+  `AppDelegate.swift` and the Xcode project, and one `build/`). Alongside them: **step 0.5** in its
+  own worktree (scripts only, no Xcode build) and **step 1.1's libmpv build** in
+  `~/Developer/mpvkit-build` (outside the repo; its `Vendor/MPVKit-local/` recipe files are written
+  to `m17-probe` once that branch exists). Merge order: 0.5 after 0.4.
+- **Human steps:** the run keeps going. After phase 0 merges and step 0.7, steps 1.1–4.2 run on the
+  probe branch; 0.8, 0.9 and 4.3 are listed for the user and done when they are ready.
 
 ## Deviations & questions
 
