@@ -49,6 +49,19 @@ namespace ProbeKitTests
         t.assertEqual(ProbeKit.tunerHost("127.0.0.1"), "")
     end sub
 
+    ' Probe c (Q30): HasComponent's answer, and "-" on an OS whose roUtils doesn't have it.
+    sub test_asksWhetherAComponentIsRegistered(t as object)
+        utils = {
+            hasComponent: function(name as string) as boolean
+                return name = "roThere"
+            end function
+        }
+        t.assertEqual(ProbeKit.componentRegistered(utils, "roThere"), "y")
+        t.assertEqual(ProbeKit.componentRegistered(utils, "roMissing"), "n")
+        t.assertEqual(ProbeKit.componentRegistered({}, "roThere"), "-", "no such function")
+        t.assertEqual(ProbeKit.componentRegistered(invalid, "roThere"), "-", "no roUtils")
+    end sub
+
     sub test_dropsAddressesFromTextShownOnScreen(t as object)
         t.assertEqual(ProbeKit.safeText("connect ECONNREFUSED 10.0.0.2:8080 at http://iptv.example/x"), "connect ECONNREFUSED … at …")
         t.assertEqual(ProbeKit.safeText("Malformed data in stream.example now"), "Malformed data in … now")
