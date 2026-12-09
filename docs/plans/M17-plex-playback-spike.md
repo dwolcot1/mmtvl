@@ -29,8 +29,8 @@
 | 4.1c | Transcode measurements: stalls, seek waits, the server's transcode speed | implementer, security | ✅ Done; the user's run (2026-12-09): SDR 1080p at 4.1× with hardware decode, no stall; 4K DV in software at 0.83–1.10×, 3 stalls in 78 s; records read by qa-deep: PASS | ✅ PASS | `54060be` on `m17-probe` (not pushed); suite 2464 tests passed (QA's run), Staging builds; security: nothing Medium or above, 3 lows accepted for the spike; QA: 3 minors (Deviations); **the server's sessions answer is unverified until the user's run**; Pending approvals 20 |
 | 4.2 | Security review of the probe branch | security-reviewer | 🟡 Done, lows open | ✅ PASS | over `master...62bc982`: **nothing High or Medium**; 8 lows (7 new, 1 carried), none fixed yet; Pending approvals 15 |
 | 4.2a | The four cheap lows of 4.2's review (Pending approvals 15) | implementer | 🟡 Done, pending approval | ✅ PASS | `e548d79` on `m17-probe`; suite 2409 tests passed (QA's own run); scripts: variant 143, release-checks 83, make-appcast 50; QA minors: multi-picture JPEGs are skipped, the strict path shape (Pending approvals 16); then `master` merged in (`b7d7d7f`: 1.4.1, build 53) |
-| 4.3 | Dev build D2 and the TV session | human, release | 🔵 In progress: D2 deployed (sync ok); first sitting done and read, **not complete** (Deviations); the rest waits for D3 | – | D2 = MMTVL Dev 1.4.1 build 54 from `m17-probe` @ `54060be` (2026-12-09): notarized and stapled, `spctl` accepted, Developer ID, bundle id `dev.mmtvl.launcher.dev`, no `SUFeedURL`, probe present; zip SHA-256 `7fc889e3…313a48a`; bump `72b2bdf` on `m17-probe`, `89b8866` on `master` |
-| 4.4 | Fixes or fallback pass (Dev build D3, only if needed) | implementer, human | 🔵 In progress: **needed** (menus run off the TV screen) | – | implementer at work in the worktree |
+| 4.3 | Dev build D2 and the TV session | human, release | 🔵 In progress: D2 deployed (sync ok); first sitting done and read, **not complete** (Deviations); the rest waits for D3; the mini is back on production (2026-12-09) | – | D2 = MMTVL Dev 1.4.1 build 54 from `m17-probe` @ `54060be` (2026-12-09): notarized and stapled, `spctl` accepted, Developer ID, bundle id `dev.mmtvl.launcher.dev`, no `SUFeedURL`, probe present; zip SHA-256 `7fc889e3…313a48a`; bump `72b2bdf` on `m17-probe`, `89b8866` on `master` |
+| 4.4 | Fixes or fallback pass (Dev build D3, only if needed) | implementer, human | 🔵 In progress: the fix is built; Dev build D3 and the user's look on the TV open | ✅ PASS (round 2) | `6620f94` on `m17-probe` (not pushed); suite 2473 tests passed (QA's run), Staging builds; security PASS, 1 low fixed (run number clamp); layout verified by measurement only (glass panels don't draw off screen) |
 | 4.5 | Findings report | doc | ⬜ Not started | – | |
 | 4.6 | Go or no-go | human | ⬜ Not started | – | |
 | – | Final QA (phase 0 range; the probe branch) | qa | 🟡 Done for the code; after the TV session, again if step 4.4 changes anything | ✅ PASS | phase 0: step 0.6. Probe branch at `b7d7d7f` (2026-12-09): suite 2409 tests passed; Staging builds MMTVL Dev 1.4.1 / 53, arm64, no `SU` key, probe present; scripts 143 / 83 / 50; `verify-checksums.sh` OK (29); counter equals `origin/master`'s; no findings. Security pass on `e548d79`: nothing Medium or above, 4 lows (Pending approvals 17) |
@@ -42,16 +42,18 @@ QA column: ✅ PASS · ❌ FAIL (round n) · – not run.
 
 This table is the source of truth for progress; the step checkboxes below mirror it.
 
-> **Next session starts here:** **step 4.4** (in flight in worktree `.claude/worktrees/m17-probe`,
-> on top of `72b2bdf`, pushed): the probe's lists, menus and verdict sheet run off the TV's 1080
-> canvas, so rows couldn't be reached in the first TV sitting (Deviations, 2026-12-09). The fix also
-> records the audio output device and makes the poster run's cold pass cold. After implementer →
-> QA → commit: the user runs `scripts/release.sh --dev` on `m17-probe` (Dev build D3, build 55),
-> deploy (**ask**), then the rest of the TV session: the 8 classes without a verdict, renderer and
-> target peak, interpolation, seek test, transcode rows (a 1080p SDR file), grid scripts, Part B
-> (the receiver's display, passthrough), Part C (Plex HTPC). The first sitting's files are in the
-> scratchpad folder `tv-session/` on this Mac (never the repo). The mini runs **MMTVL Dev build 54**
-> until `--switch prod` (**ask**); production is 1.4.1 build 52.
+> **Next session starts here:** **Dev build D3** for step 4.4. The fix is committed (`6620f94` on
+> `m17-probe`, worktree `.claude/worktrees/m17-probe`, **not pushed**): the probe's lists fit the
+> TV's 1080 canvas, each playback records its audio output device, poster cold sizes change per
+> run. Next: the user runs `scripts/release.sh --dev` in that worktree (build 55; the counter
+> equals `origin/master`'s 54), read the zip back, commit "Build 55 (Dev)" there and cherry-pick it
+> to `master`, push (ask for `m17-probe`), `scripts/deploy-mm.sh --dev` (**ask**), then the rest of
+> the TV session: the 8 classes without a verdict, renderer and target peak, interpolation, seek
+> test, transcode rows (a 1080p SDR file), grid scripts, Posters again, the DTS-HD MA file again,
+> Part B (the receiver's display, passthrough; no speaker walk: the user's decision), Part C (Plex
+> HTPC); then `--switch prod` (**ask**). The first sitting's files are in the scratchpad folder
+> `tv-session/` on this Mac (never the repo). The mini runs **production 1.4.1 build 52**; Dev
+> build 54 is installed beside it.
 > Verify with: `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test`.
 
 | | |
@@ -1359,6 +1361,22 @@ Run questions (2026-12-09, the resumed run):
   `client-profile-generic` alone can't (2000 / 4005). **Taken:** step 4.4 is needed (its "a probe
   fault blocked verdicts" condition): fix the layout, record the audio device, make the cold pass
   cold; then Dev build D3 and the rest of the session.
+- **2026-12-09, step 4.4, built (`6620f94`):** new `PlexProbeRowWindow.swift`: a list longer than
+  its window shows a window that follows the focus, with "N more" lines above and below that
+  together take one row's height. Windows: list 8 rows, verdict sheet 9, playback menu 9; the
+  Decision Check table scrolls with Up/Down; every screen's last line ends at or above 1040 pt
+  (measured in `NSHostingView` at 1920 wide: list 956, playback menu with the seek panel 1012,
+  verdict sheet 1036, stats 781). **Not seen on a screen:** the glass panels don't draw off screen,
+  so the look and the TV's overscan are the user's check. Records are version 4: `audioOutput`
+  (mpv's `audio-device`, macOS's default output name and transport, channels, layout; the log gets
+  only `hdmi` / `built-in` / `other` and a channel count). Posters: each run's cold sizes are
+  2 × 3 px larger per run (`run` and `coldSizes` in `images.json`, the run number wraps at 1000),
+  and the previous run's poster files are removed after the new `posters.json` is written.
+  **No speaker walk (the user, 2026-12-09):** the row stays with its reason ("Not in this build:
+  mpv has no lavfi input"); Part B rests on the receiver's display. Security: PASS; lows left: a
+  same-user race on the poster folder between the run's start and the clean-up. QA minors left:
+  the layout test estimates a two-line status and a wrapped seek summary (1–2 pt of slack at the
+  worst case). The mini was switched back to production after the first sitting (the user's yes).
 
 ## Pending approvals
 
