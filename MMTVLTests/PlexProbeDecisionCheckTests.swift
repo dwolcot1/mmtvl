@@ -937,9 +937,10 @@ struct PlexProbeDecisionCheckTests {
         #expect(text.contains(#""verdict":{"rating":"skipped","tags":[]}"#))
         #expect(text.contains(#""decisionStatus":400"#))
         #expect(text.contains(#""renderer":"gpu-next""#))
-        #expect(text.contains(#""version":2"#))
+        // Step 4.1c: version 3.
+        #expect(text.contains(#""version":3"#))
         // A version 1 line still reads.
-        let old = text.replacingOccurrences(of: #""version":2"#, with: #""version":1"#)
+        let old = text.replacingOccurrences(of: #""version":3"#, with: #""version":1"#)
             .replacingOccurrences(of: #""renderer":"gpu-next","#, with: "")
         #expect(PlexProbeResults.records(in: Data(old.utf8)).first?.renderer == nil)
     }

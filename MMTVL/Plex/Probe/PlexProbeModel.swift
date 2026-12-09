@@ -145,6 +145,8 @@ final class PlexProbeModel {
         /// Step 4.1a: writes the last decision check's table (the app gives `PlexProbeDecisionCheck.save` to
         /// `probe/decision-check.json`).
         var saveDecisionCheck: (PlexProbeDecisionCheck.Report) throws -> Void = { _ in }
+        /// Step 4.1c: how often a transcode row reads the server's transcode sessions (one GET each).
+        var serverPollInterval: Duration = .seconds(5)
     }
 
     /// Step 3.1: the list's Menu (the probe's tools).
@@ -233,6 +235,16 @@ final class PlexProbeModel {
     /// The tools menu's Decision Check: its table while shown (Back closes it).
     private(set) var decisionCheckRows: [PlexProbeDecisionCheck.Row]?
     @ObservationIgnored private(set) var decisionCheckTask: Task<Void, Never>?
+
+    // Step 4.1c.
+    /// The server's view of the transcode playing (polled every `serverPollInterval`); nil for direct playbacks.
+    private(set) var serverView: PlexProbeMeasures.ServerView?
+    /// The transcode's media playlist's shape when it was first fetched.
+    private(set) var playlistShape: PlexProbeMeasures.PlaylistShape?
+    @ObservationIgnored private(set) var serverPollTask: Task<Void, Never>?
+    @ObservationIgnored private var serverFailuresInARow = 0
+    /// After this many failed polls in a row the polling stops for the playback (no retry storm).
+    static let maxServerFailuresInARow = 6
 
     @ObservationIgnored private let environment: Environment
     @ObservationIgnored private var server: (url: URL, token: String)?
@@ -906,6 +918,7 @@ final class PlexProbeModel {
         case .ended:
             finish("eof")
         case .failed(let text):
+            captureMeasures()
             record?.ended = "failed"
             record?.error = text
             stopTimers()
@@ -919,6 +932,7 @@ final class PlexProbeModel {
 
     private func fail(_ text: String, generation: Int) {
         guard generation == playGeneration else { return }
+        stopServerPolls()
         record?.ended = "failed"
         record?.error = text
         playback = .failed(text)
@@ -939,6 +953,7 @@ final class PlexProbeModel {
         if record?.ended == nil { record?.ended = ended }
         if ended == "eof" { notice = "Playback ended." }
         PlexProbeLog.logger.notice("Probe: playback of \(self.record?.ratingKey ?? "?", privacy: .public) ended (\(self.record?.ended ?? ended, privacy: .public))")
+        captureMeasures()
         endPlayback()
         if asksVerdict {
             verdictIndex = 0
@@ -963,6 +978,8 @@ final class PlexProbeModel {
         if overlay != .verdict { overlay = .none }
         isPaused = false
         snapshot = nil
+        serverView = nil
+        playlistShape = nil
         seekTest = nil
         audioTrackText = nil
         subtitleTrackText = nil
@@ -974,6 +991,7 @@ final class PlexProbeModel {
     private func stopTimers() {
         statsTask?.cancel()
         statsTask = nil
+        stopServerPolls()
         cancelSeekTest()
     }
 
@@ -986,6 +1004,13 @@ final class PlexProbeModel {
         self.record = nil
         record.verdict = verdict
         record.options = optionsInForce
+        // Step 4.1c: the fixed sentence when a transcode stalled below real time, and one numbers-only line.
+        let isTranscode = record.mode != "direct"
+        record.diagnosis = PlexProbeMeasures.diagnosis(isTranscode: isTranscode, playback: record.measures,
+                                                       server: record.server)
+        if isTranscode, record.server != nil || record.measures != nil {
+            PlexProbeLog.logger.notice("\(PlexProbeMeasures.logLine(mode: record.mode, playback: record.measures, server: record.server, playlist: record.playlist), privacy: .public)")
+        }
         let verdictText = verdict.map {
             switch $0.rating {
             case .good: "good"
@@ -995,7 +1020,8 @@ final class PlexProbeModel {
         } ?? "none"
         do {
             try environment.saveRecord(record)
-            notice = record.ended == "eof" ? "Playback ended. Result saved to results.jsonl." : "Result saved to results.jsonl."
+            notice = (record.ended == "eof" ? "Playback ended. Result saved to results.jsonl." : "Result saved to results.jsonl.")
+                + (record.diagnosis.map { " " + $0 } ?? "")
             PlexProbeLog.logger.notice("Probe: result saved for \(record.ratingKey, privacy: .public) (\(record.ended ?? "?", privacy: .public), verdict \(verdictText, privacy: .public))")
         } catch {
             notice = "Couldn't save the result (see the log)."
@@ -1255,8 +1281,13 @@ final class PlexProbeModel {
                 lastCode = code
                 if (200..<300).contains(code) {
                     do {
-                        _ = try PlexProbeTranscode.checkedURIs(in: String(decoding: data, as: UTF8.self), base: mediaURL,
-                                                               server: server.url)
+                        let text = String(decoding: data, as: UTF8.self)
+                        _ = try PlexProbeTranscode.checkedURIs(in: text, base: mediaURL, server: server.url)
+                        // Step 4.1c: the playlist's shape, once (tags and counts only, never a URI).
+                        let shape = PlexProbeMeasures.PlaylistShape.parse(text)
+                        playlistShape = shape
+                        record?.playlist = shape
+                        PlexProbeLog.logger.notice("Probe: transcode playlist: \(shape.summary, privacy: .public)")
                         // 4. mpv loads the checked playlist; FFmpeg fetches the segments it names.
                         let player = player ?? makePlayer()
                         guard player.playStream(url: mediaURL, token: server.token, session: session.id) else {
@@ -1264,6 +1295,7 @@ final class PlexProbeModel {
                             fail("mpv couldn't load the transcode (see the log).", generation: generation)
                             return
                         }
+                        startServerPolls(session, generation: generation)
                         return
                     } catch PlexProbeTranscode.PlaylistError.otherOrigin {
                         refusePlaylist(PlexProbeTranscode.PlaylistError.otherOrigin, generation: generation)
@@ -1345,7 +1377,78 @@ final class PlexProbeModel {
         self.snapshot = snapshot
         record?.mpv = snapshot.properties
         record?.render = snapshot.render
+        record?.measures = snapshot.measures
         if let drawn = snapshot.drawnRenderer { record?.renderer = drawn }
+    }
+
+    // MARK: Step 4.1c: measures and the server's view
+
+    /// The player's measures into the record, for a playback that showed a frame.
+    private func captureMeasures() {
+        guard reachedPlaying, record != nil, let player else { return }
+        record?.measures = player.measures
+    }
+
+    /// Every `serverPollInterval` while the transcode plays: one GET of the server's transcode sessions. Stops with the
+    /// playback (`stopTimers`, `fail`), when the session is stopped, or after `maxServerFailuresInARow` failures.
+    private func startServerPolls(_ session: TranscodeSession, generation: Int) {
+        serverPollTask?.cancel()
+        serverView = PlexProbeMeasures.ServerView()
+        record?.server = serverView
+        serverFailuresInARow = 0
+        let interval = environment.serverPollInterval
+        serverPollTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: interval)
+                guard !Task.isCancelled, let self, generation == playGeneration,
+                      transcodeSession?.id == session.id else { return }
+                guard await pollServer(session, generation: generation) else { return }
+            }
+        }
+    }
+
+    private func stopServerPolls() {
+        serverPollTask?.cancel()
+        serverPollTask = nil
+    }
+
+    /// One poll; tests call it directly. Returns false when polling should stop.
+    @discardableResult
+    func pollServer(_ session: TranscodeSession, generation: Int) async -> Bool {
+        guard let request = PlexProbeServerSessions.request(server: session.server, token: session.token,
+                                                            environment.client, variant: session.variant) else {
+            return false
+        }
+        var outcome: PlexProbeServerSessions.Outcome?
+        var status = 0
+        do {
+            let (data, code) = try await environment.network.send(request)
+            status = code
+            if (200..<300).contains(code) { outcome = PlexProbeServerSessions.parse(data, session: session.id) }
+        } catch {
+            status = 0
+        }
+        guard !Task.isCancelled, generation == playGeneration, serverView != nil else { return false }
+        switch outcome {
+        case .found(let poll):
+            serverFailuresInARow = 0
+            serverView?.add(poll, position: player?.measures.lastPosition)
+        case .absent:
+            serverFailuresInARow = 0
+            serverView?.absentPolls += 1
+        case .unreadable, nil:
+            serverFailuresInARow += 1
+            serverView?.failedPolls += 1
+            if serverFailuresInARow == 1 {
+                PlexProbeLog.logger.error("Probe: transcode sessions poll failed (\(status)\(outcome == .unreadable ? ", unreadable" : "", privacy: .public))")
+            }
+        }
+        record?.server = serverView
+        if serverFailuresInARow >= Self.maxServerFailuresInARow {
+            PlexProbeLog.logger.error("Probe: transcode sessions polling stopped after \(self.serverFailuresInARow) failures in a row")
+            return false
+        }
+        return true
     }
 
     // MARK: Seek test

@@ -45,6 +45,8 @@ nonisolated struct PlexProbeSnapshot: Equatable, Sendable {
     /// Step 4.1a: the renderer that draws, as mpv said when it made the render context (`gpu` or `gpu-next`); nil
     /// until it has said.
     var drawnRenderer: String? = nil
+    /// Step 4.1c: stalls, seek waits and the cache lead so far.
+    var measures = PlexProbeMeasures.Playback()
 
     static let empty = PlexProbeSnapshot(properties: [:], render: PlexProbeResults.RenderTotals(), renderer: "default")
 
@@ -84,6 +86,22 @@ nonisolated struct PlexProbeSnapshot: Equatable, Sendable {
     func double(_ name: String) -> Double? { properties[name].flatMap(Double.init) }
 }
 
+/// Step 4.1c: one reading of the stall meter's properties, with the instant it was taken.
+nonisolated struct PlexProbeMeterReading: Sendable {
+    var at: ContinuousClock.Instant
+    var pausedForCache: Bool?
+    var seeking: Bool?
+    var cacheSeconds: Double?
+    var position: Double?
+
+    /// Off the main actor: a property read waits for mpv's core.
+    static func read(_ mpv: MPVHandle) -> PlexProbeMeterReading {
+        func flag(_ name: String) -> Bool? { mpv.string(name).map { $0 == "yes" } }
+        return PlexProbeMeterReading(at: .now, pausedForCache: flag("paused-for-cache"), seeking: flag("seeking"),
+                                     cacheSeconds: mpv.double("demuxer-cache-duration"), position: mpv.double("time-pos"))
+    }
+}
+
 /// The probe's player as its model sees it (tests use a stub).
 protocol PlexProbePlaying: AnyObject {
     var onEvent: ((PlexProbePlayerEvent) -> Void)? { get set }
@@ -121,6 +139,8 @@ protocol PlexProbePlaying: AnyObject {
     /// Step 4.1a: the renderer that draws (`gpu` or `gpu-next`, from mpv's line when the render context was made); nil
     /// until mpv has said.
     var drawnRenderer: String? { get }
+    /// Step 4.1c: the playback's measures up to now (an open stall counted to now); read when the record is saved.
+    var measures: PlexProbeMeasures.Playback { get }
 }
 
 /// M17 L14: the probe's own player, beside Live TV's pool (not `MPVPlayerController`): one `MPVHandle` with
@@ -150,8 +170,16 @@ final class PlexProbePlayer: PlexProbePlaying {
     /// Step 2.3: the file in use again, from a position (a renderer change replaces the render context, which turns
     /// mpv's video off until the next load). Holds the token; nil after `stop()` and `forgetSecrets()`.
     private var reloadCommand: ((Double?) -> [String]?)?
-    /// Step 2.3: the layer's draws since the load.
-    private var renderTotals = PlexProbeResults.RenderTotals()
+    /// Step 2.3: the layer's draws since the load. Step 4.1c: with seek and reload windows left out of the gap.
+    private var ledger = PlexProbeRenderLedger()
+    /// Step 4.1c: stalls, seek waits, the cache lead and the last position, fed by `pollTask`.
+    private var meter = PlexProbePlaybackMeter()
+    /// Step 4.1c: reads `paused-for-cache`, `seeking`, `demuxer-cache-duration` and `time-pos` every `pollInterval`
+    /// from a load until `stop()` or the file's end (MPVHandle has no property observation; polling keeps the shared
+    /// player code unchanged). Stall times are therefore exact to about one interval.
+    private var pollTask: Task<Void, Never>?
+    private var pollGeneration = 0
+    static let pollInterval: Duration = .milliseconds(200)
     /// Step 2.2's TLS check: `-plexProbeCAFile <path>` (Debug builds, launch arguments only, `PlexProbeLaunch`) points
     /// `tls-ca-file` at another bundle (e.g. an empty file, which must make the load fail). nil = `/etc/ssl/cert.pem`.
     let caFile: String?
@@ -223,8 +251,10 @@ final class PlexProbePlayer: PlexProbePlaying {
         isLoading = true
         seekClock.forget()
         reloadCommand = reload
-        renderTotals = PlexProbeResults.RenderTotals()
+        ledger = PlexProbeRenderLedger()
+        meter = PlexProbePlaybackMeter()
         _ = videoView?.videoLayer.takeRenderTimings(restart: true)
+        startPolling()
         sleep.hold(true)
         // mpv keeps `pause` across loads.
         mpv.setString("pause", "no")
@@ -235,6 +265,7 @@ final class PlexProbePlayer: PlexProbePlaying {
         isLoading = false
         loadStartedAt = nil
         seekClock.forget()
+        stopPolling()
         reloadCommand = nil
         mpv?.command(["stop"])
         sleep.hold(false)
@@ -258,16 +289,53 @@ final class PlexProbePlayer: PlexProbePlaying {
     func seek(by seconds: Double) {
         guard let mpv else { return }
         seekClock.start()
+        openSeekWindow()
         mpv.command(["seek", String(format: "%.3f", seconds), "relative"])
     }
 
     func seek(toFraction fraction: Double) {
         guard let mpv else { return }
         seekClock.start()
+        openSeekWindow()
         mpv.command(["seek", String(format: "%.3f", min(max(fraction, 0), 1) * 100), "absolute-percent"])
     }
 
     func forgetSeek() { seekClock.forget() }
+
+    var measures: PlexProbeMeasures.Playback { meter.finished(at: .now) }
+
+    /// Step 4.1c: a seek's wait isn't a draw gap; the stall meter leaves it out too.
+    private func openSeekWindow() {
+        if let layer = videoView?.videoLayer { ledger.openWindow(taking: layer.takeRenderTimings(restart:)) }
+        meter.seekStarted(at: .now)
+    }
+
+    private func closeWindow() {
+        if let layer = videoView?.videoLayer { ledger.closeWindow(taking: layer.takeRenderTimings(restart:)) }
+    }
+
+    private func startPolling() {
+        pollTask?.cancel()
+        pollGeneration += 1
+        let generation = pollGeneration
+        let interval = Self.pollInterval
+        pollTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: interval)
+                guard !Task.isCancelled, let self, generation == pollGeneration, let mpv else { return }
+                let reading = await Task.detached { PlexProbeMeterReading.read(mpv) }.value
+                guard !Task.isCancelled, generation == pollGeneration else { return }
+                meter.sample(at: reading.at, pausedForCache: reading.pausedForCache, seeking: reading.seeking,
+                             cacheSeconds: reading.cacheSeconds, position: reading.position)
+            }
+        }
+    }
+
+    private func stopPolling() {
+        pollGeneration += 1
+        pollTask?.cancel()
+        pollTask = nil
+    }
 
     func apply(_ assignments: [(name: String, value: String)]) {
         guard let mpv else { return }
@@ -291,22 +359,27 @@ final class PlexProbePlayer: PlexProbePlaying {
     }
 
     func snapshot() async -> PlexProbeSnapshot {
-        if let layer = videoView?.videoLayer { renderTotals.add(layer.takeRenderTimings(restart: false)) }
+        if let layer = videoView?.videoLayer { ledger.add(layer.takeRenderTimings(restart: false)) }
         let renderer = videoView?.videoLayer.renderer ?? "default"
         guard let mpv else {
-            return PlexProbeSnapshot(properties: [:], render: renderTotals, renderer: renderer, drawnRenderer: drawnRenderer)
+            return PlexProbeSnapshot(properties: [:], render: ledger.totals, renderer: renderer,
+                                     drawnRenderer: drawnRenderer, measures: measures)
         }
         let properties = await Task.detached { PlexProbeSnapshot.read(mpv) }.value
-        return PlexProbeSnapshot(properties: properties, render: renderTotals, renderer: renderer,
-                                 drawnRenderer: drawnRenderer)
+        return PlexProbeSnapshot(properties: properties, render: ledger.totals, renderer: renderer,
+                                 drawnRenderer: drawnRenderer, measures: measures)
     }
 
     /// A render context was made. One that replaced another (a renderer change, or Core Animation's own) leaves mpv's
     /// video off until the next load, so a file in use is loaded again where it was (M7h 13g).
     private func renderContextReady(replaced: Bool) {
         guard replaced, let mpv, let reloadCommand else { return }
-        let position = mpv.double("time-pos")
+        // Step 4.1c: while an earlier reload still opens there's no `time-pos`: the last known one, not 0.
+        let position = PlexProbeReloadPosition.position(current: mpv.double("time-pos"),
+                                                        lastKnown: meter.playback.lastPosition)
         guard let command = reloadCommand(position) else { return }
+        if let layer = videoView?.videoLayer { ledger.openWindow(taking: layer.takeRenderTimings(restart:)) }
+        meter.reloadStarted(at: .now)
         PlexProbeLog.logger.notice("Probe: new render context (\(self.videoView?.videoLayer.renderer ?? "default", privacy: .public)); loading the file again where it was")
         loadStartedAt = .now
         isLoading = true
@@ -329,12 +402,20 @@ final class PlexProbePlayer: PlexProbePlaying {
             // The first one of a load is its first frame; later ones are seeks.
             if isLoading, let start = loadStartedAt {
                 isLoading = false
+                // Step 4.1c: a reload's window (if any) ends at its first frame; stalls count from here.
+                closeWindow()
+                meter.firstFrame(at: .now)
                 let milliseconds = Self.milliseconds(since: start)
                 PlexProbeLog.logger.notice("Probe: playing after \(milliseconds) ms")
                 onEvent?(.playing(milliseconds: milliseconds))
-            } else if let milliseconds = seekClock.restarted() {
-                PlexProbeLog.logger.info("Probe: seek took \(milliseconds) ms")
-                onEvent?(.seeked(milliseconds: milliseconds))
+            } else {
+                // Step 4.1c: any restart ends the seek window (a timed-out seek's too, which `seekClock` forgot).
+                closeWindow()
+                meter.restarted(at: .now)
+                if let milliseconds = seekClock.restarted() {
+                    PlexProbeLog.logger.info("Probe: seek took \(milliseconds) ms")
+                    onEvent?(.seeked(milliseconds: milliseconds))
+                }
             }
         case .endFile(let reason, let code):
             switch reason {
@@ -343,11 +424,13 @@ final class PlexProbePlayer: PlexProbePlaying {
                 return
             case .eof:
                 isLoading = false
+                stopPolling()
                 sleep.hold(false)
                 PlexProbeLog.logger.notice("Probe: playback ended")
                 onEvent?(.ended)
             case .error, .other:
                 isLoading = false
+                stopPolling()
                 sleep.hold(false)
                 let text = lastError ?? String(cString: mpv_error_string(code))
                 PlexProbeLog.logger.error("Probe: the load failed (\(code)): \(text, privacy: .public)")

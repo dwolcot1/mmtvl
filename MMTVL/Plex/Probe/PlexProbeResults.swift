@@ -162,22 +162,26 @@ nonisolated enum PlexProbeResults {
         var longestUpdateToDrawMilliseconds = 0.0
         var longestDrawGapMilliseconds = 0.0
 
-        mutating func add(_ timings: PlaybackStats.RenderTimings) {
+        /// Step 4.1c: `countingGap` false inside a seek window (`PlexProbeRenderLedger`): the gap isn't a stutter.
+        mutating func add(_ timings: PlaybackStats.RenderTimings, countingGap: Bool = true) {
             draws += timings.draws
             updates += timings.updates
             slowDraws += timings.slowDraws
             longestRenderMilliseconds = max(longestRenderMilliseconds, Double(timings.longestNanos) / 1_000_000)
             longestUpdateToDrawMilliseconds = max(longestUpdateToDrawMilliseconds,
                                                   Double(timings.longestUpdateToDrawNanos) / 1_000_000)
-            longestDrawGapMilliseconds = max(longestDrawGapMilliseconds, Double(timings.longestDrawGapNanos) / 1_000_000)
+            if countingGap {
+                longestDrawGapMilliseconds = max(longestDrawGapMilliseconds,
+                                                 Double(timings.longestDrawGapNanos) / 1_000_000)
+            }
         }
     }
 
     /// One playback (L19).
     struct Record: Codable, Equatable, Sendable {
         /// The record's layout version (2: step 4.1a's `decisionStatus`, `decisionVariant`, `renderer` and the skipped
-        /// verdict).
-        var version = 2
+        /// verdict; 3: step 4.1c's `measures`, `playlist`, `server` and `diagnosis`).
+        var version = 3
         /// When the playback started.
         var date: Date
         var ratingKey: String
@@ -217,6 +221,15 @@ nonisolated enum PlexProbeResults {
         /// nil: never asked (the playback failed, never showed a frame, or was replaced); `skipped`: the sheet showed
         /// and was left without an answer.
         var verdict: Verdict?
+        /// Step 4.1c: stalls, seek waits and the cache lead (`render.longestDrawGapMilliseconds` leaves seeks out
+        /// from version 3); nil when the playback never showed a frame.
+        var measures: PlexProbeMeasures.Playback?
+        /// Step 4.1c, transcodes: the media playlist's shape when it was first fetched.
+        var playlist: PlexProbeMeasures.PlaylistShape?
+        /// Step 4.1c, transcodes: the server's own view of the session (`GET /transcode/sessions`, every 5 s).
+        var server: PlexProbeMeasures.ServerView?
+        /// Step 4.1c: `PlexProbeMeasures.belowRealTime` when it applies; a fixed sentence.
+        var diagnosis: String?
     }
 
     // MARK: Encoding

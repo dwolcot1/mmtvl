@@ -75,6 +75,9 @@ final class StubProbePlayer: PlexProbePlaying {
 
     /// Step 4.1a: what mpv said drew.
     var drawnRenderer: String? = "gpu-next"
+
+    /// Step 4.1c: what the player measured.
+    var measures = PlexProbeMeasures.Playback()
 }
 
 /// M17 step 2.2: the probe screen's states and keys, with a fake server and a stub player (no mpv, no network).

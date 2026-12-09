@@ -232,7 +232,8 @@ struct PlexProbeView: View {
             HStack(alignment: .top, spacing: Theme.settingsColumnGap) {
                 if model.overlay == .stats {
                     panel(title: "Stats", lines: Self.statsLines(model.snapshot, firstFrame: model.record?.firstFrameMilliseconds,
-                                                                 decision: model.decisionText, paused: model.isPaused))
+                                                                 decision: model.decisionText, paused: model.isPaused,
+                                                                 server: model.serverView, playlist: model.playlistShape))
                 }
                 Spacer(minLength: 0)
                 if model.overlay == .menu {
@@ -344,7 +345,10 @@ struct PlexProbeView: View {
     }
 
     /// L19's facts, one line each. Numbers, codecs and colour names only.
-    static func statsLines(_ snapshot: PlexProbeSnapshot?, firstFrame: Int?, decision: String?, paused: Bool) -> [String] {
+    /// Step 4.1c: then the stalls, seek waits, cache lead and (transcodes) the server's view and the playlist's shape.
+    static func statsLines(_ snapshot: PlexProbeSnapshot?, firstFrame: Int?, decision: String?, paused: Bool,
+                           server: PlexProbeMeasures.ServerView? = nil,
+                           playlist: PlexProbeMeasures.PlaylistShape? = nil) -> [String] {
         guard let snapshot else { return ["Reading mpv…"] }
         let p = snapshot.properties
         func join(_ parts: [String?]) -> String { parts.compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ") }
@@ -385,7 +389,8 @@ struct PlexProbeView: View {
                    render.slowDraws, render.longestRenderMilliseconds, render.longestDrawGapMilliseconds),
             "Position \(clock(snapshot.double("time-pos"))) / \(clock(snapshot.double("duration")))"
                 + (paused ? " · paused" : "") + (firstFrame.map { " · first frame \($0) ms" } ?? ""),
-        ] + (decision.map { ["Server: \($0)"] } ?? [])
+        ] + PlexProbeMeasures.lines(snapshot.measures, server: server, playlist: playlist)
+            + (decision.map { ["Server: \($0)"] } ?? [])
     }
 }
 #endif
