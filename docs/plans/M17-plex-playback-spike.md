@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress** · 16 / 22 steps done · Updated 2026-12-05
+**Overall: 🔵 In progress** · 16 / 23 steps done · Updated 2026-12-09
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -13,7 +13,7 @@
 | 0.5 | Scripts: `release.sh --dev`, `deploy-mm.sh --dev` / `--switch` | implementer, security | 🟡 Done, pending approval | ✅ PASS (round 2) | this commit; security: 1 Medium fixed; Pending approvals 3–6 |
 | 0.6 | Security review of phase 0, PR, merge | security-reviewer, release | ✅ Done | ✅ PASS | PR #23, squash `bdeb85d` on `master` (read back MERGED; suite on master: 2251 tests passed); 1 High (in 0.4) fixed, no Medium open |
 | 0.7 | Docs for phase 0 | doc | ✅ Done | – | this commit |
-| 0.8 | Production release 1.4.1 (carries the sync) | human, release | ⬜ Not started | – | |
+| 0.8 | Production release 1.4.1 (carries the sync) | human, release | 🔵 In progress | – | approved to prepare 2026-12-09: bump and push, then the user runs `scripts/release.sh` |
 | 0.9 | Dev build D1 on the mini: install, grants, sync, switch back | human, release | ⬜ Not started | – | |
 | 1.1 | Build our own libmpv (time-boxed, with a ladder) | implementer, security | 🟡 Done, pending approval | ✅ PASS | **rung A**; `3040521` on `m17-probe` (recipe, pins, patches, checksums; `verify-checksums.sh` OK, 29 xcframeworks); security: 1 Medium (recipe) fixed, lows fixed; Pending approvals 7 |
 | 1.2 | Probe branch uses the local package | implementer | 🟡 Done, playback unverified | ✅ PASS | `7c0846d` on `m17-probe`; suite 2251 tests passed, Staging builds; **Live TV playback not checked: this Mac's screen was locked** (Deviations) |
@@ -25,6 +25,7 @@
 | 3.2 | Grid benchmarks | implementer | 🟡 Done, pending approval, not seen on screen | ✅ PASS | `62bc982` on `m17-probe`; suite 2402 tests, 1 known failure (Pending approvals 1); QA: 1 minor fixed; grids A/B draw a shadow and a spring that C doesn't (for the findings report); **no grid seen on screen yet**; Pending approvals 14 |
 | 4.1 | Dry run on the dev Mac | qa-deep | ⬜ Not started | – | |
 | 4.2 | Security review of the probe branch | security-reviewer | 🟡 Done, lows open | ✅ PASS | over `master...62bc982`: **nothing High or Medium**; 8 lows (7 new, 1 carried), none fixed yet; Pending approvals 15 |
+| 4.2a | The four cheap lows of 4.2's review (Pending approvals 15) | implementer | 🔵 In progress | – | worktree `m17-probe` |
 | 4.3 | Dev build D2 and the TV session | human, release | ⬜ Not started | – | |
 | 4.4 | Fixes or fallback pass (Dev build D3, only if needed) | implementer, human | ⬜ Not started | – | |
 | 4.5 | Findings report | doc | ⬜ Not started | – | |
@@ -972,6 +973,23 @@ Run questions (2026-12-05):
 - **Human steps:** the run keeps going. After phase 0 merges and step 0.7, steps 1.1–4.2 run on the
   probe branch; 0.8, 0.9 and 4.3 are listed for the user and done when they are ready.
 
+Run questions (2026-12-09, the resumed run):
+
+- **Pending approvals 1–15:** approved as taken. Row 15's four cheap fixes (poster path pattern,
+  poster name pattern, JPEG-only decode, `verify-checksums.sh` in `release.sh --dev`) are done in
+  this run as step 4.2a; its other four lows stay open, accepted for a Dev-only spike.
+- **Step 4.1:** the user drives the dry run after this run, from a checklist; a later session has
+  `qa-deep` read the result files and the log.
+- **Step 0.8:** yes, prepare it now: `MARKETING_VERSION` 1.4.1 on a clean `master`, gitleaks, push
+  `master`. The user then runs `scripts/release.sh`. The draft release, the mini's install and
+  publishing are each asked again.
+- **`m17-probe`:** after step 4.2a and its QA, merge `master` in, run both gitleaks scans, push the
+  branch (no PR; L13).
+- **The old worktree** `.claude/worktrees/agent-a74e9ad4c77b73a17` (step 0.5's, its work is in
+  PR #23): removed, with its branch. `m16-calls` is left alone.
+- **Parallel:** step 4.2a (the `m17-probe` worktree) alongside step 0.8's bump (`master`, main
+  tree): no shared files, the bump builds nothing.
+
 ## Deviations & questions
 
 *(Executors append here: date, step, what happened, what they need.)*
@@ -1154,21 +1172,21 @@ Run questions (2026-12-05):
 
 | # | Date | Step | Question | Taken (recommended) | Alternatives | Effect if overridden | Approved? |
 |---|---|---|---|---|---|---|---|
-| 1 | 2026-12-05 | 0.1 | A test that already fails on this Mac (`TileArtTests/plainIconsGetGlyphArtOnTheirBackground()`, Retina main display): fix it in M17? | Leave it; count it as known in every step's suite run | (a) give `cgImage` an explicit 1x context in `TileArt.glyph(of:)`; (b) loosen the test to 512 × the screen's scale | A small fix step with its own QA; (a) changes the glyph art's pixel size on HiDPI screens | |
-| 2 | 2026-12-05 | 0.2 | Dev's About page and label wording the plan doesn't give | Version row "<version> Dev"; empty Branch/Commit rows "Not Recorded"; label "… · Dev" alone when either is missing | Leave the Version row as production's; other wording | Text-only change in `SettingsModel+Pages.swift` / `AppVersion.swift` and their tests | |
-| 3 | 2026-12-05 | 0.5 | How the deploy script knows production has the sync | Production's version ≥ 1.4.1 | An Info.plist marker key read by the script | A key in `Config/Updater-Info.plist` and a script change | |
-| 4 | 2026-12-05 | 0.5 | What a failed or timed-out sync does | Reopen production, exit 1; Dev installed, not opened | Open Dev anyway with a warning; leave both stopped | A few lines in `deploy-mm.sh`'s remote script | |
-| 5 | 2026-12-05 | 0.5 | Production script changes beyond L8 (the fetch and counter check in production `release.sh`; zip-name restriction, option checks in `deploy-mm.sh`; `.sha256` pruning) | Keep them | Limit the counter check to `--dev`; revert the deploy checks | The counter rule could again be bypassed from the production side | |
-| 6 | 2026-12-05 | 0.5 | Open minors and untaken lows: a test for `run_sync`'s failure returns; reopen production when Sparkle reappears during a failed sync; `spctl` and bundle-id checks on the **production** deploy path | Not done now (step 0.6's review may raise them again) | Fix in a small follow-up before the merge | One more implementer + QA round on `scripts/` | |
-| 7 | 2026-12-05 | 1.1 | The local libmpv: libcurl on or off; which libplacebo | libcurl off; libplacebo master `bfdb8dec` + MR 962 from the contributor's fork, pinned by commit | libcurl on with `curl-enabled=no` set by the app; hand-port MR 962 onto 7.387.0 | A rebuild (about 8 min) and new checksums | |
-| 8 | 2026-12-05 | 0.4 | Should release builds accept only a Developer ID-signed MMTVL Dev for the sync (the plan's requirement accepted any certificate of the team) | Yes: non-DEBUG builds pin Developer ID; Debug keeps the team-only check | Team-only everywhere, as the plan wrote | One line in `DevSync.devRequirement` and its test | |
-| 9 | 2026-12-05 | 0.4 | Open lows on the sync (path-compared trusted apps, descriptor-relative writes, the extra-keychain tripwire, L6 signature check, `isTerminated` test) and production's `Keychain.set` naming no keychain | Not done now; `Keychain.set` left for a later milestone | Fix `Keychain.set` (confine to the login keychain) before 1.4.1; use the private requirement SPI | An implementer + QA + security round on `App/Keychain.swift` / `DevSync.swift` | |
-| 10 | 2026-12-05 | 1.2 | A Release build on `m17-probe` doesn't link (arm64-only libmpv) | Leave it: the branch is never merged and Dev builds use Staging, which is set to arm64 | `ARCHS = arm64` on Release too | One build setting | |
-| 11 | 2026-12-05 | 2.1 | Which items the scan reads stream details for | At most 60 per class, highest bitrate first (L18's wording) | Separate sampling for the stream-only classes (subtitles, HDR kinds), e.g. lowest bitrate too | More metadata requests per scan; a change in `PlexProbeCatalog.candidateKeys` | |
-| 12 | 2026-12-05 | 2.2 | Open lows on the probe player (account-token fallback, no response size cap, cache sizes, split-line redaction) | Not done now: Dev-only spike code | Require the server token; cap responses | A small implementer + QA round | |
-| 13 | 2026-12-05 | 2.4 | mpv fetches the transcode's media playlist itself, and reloads it, without the app's origin check (the app checks the copy it fetched). Only the server could abuse it, and it already holds the token | Left as is for the probe (security review: acceptable) | A loopback relay for transcode loads that re-checks every reload | A larger implementer + QA round | |
-| 14 | 2026-12-05 | 3.1, 3.2 | How to read four loose points of the plan | Cold passes at 1×, 1.5× and 2.25× the grid's size (4, 8, 16 at a time), each followed by a warm pass; only grid-size posters kept on disk; "then pages" = 10 s of Channel Down at the repeat rate; blank cells sampled per frame over the visible rows, the same rule for all three grids | Fresh sizes a few pixels apart so cold times compare across concurrencies; keep every size (2.5–3 GB); a fixed page count; per-grid draw hooks | A small implementer + QA round | |
-| 15 | 2026-12-05 | 4.2 | Eight lows from the security review of the probe branch: a poster path may name any path on the server (L17's read-only rule rests on the server's own metadata); `posters.json` names aren't checked before they are read; the poster folder's parent may be a link; posters are decoded whatever their real format; the poster cache is never cleaned; a SIGTERM (`--switch prod`) during a transcode check leaves the session to time out; `release.sh --dev` doesn't run `verify-checksums.sh`; the account-token fallback now also covers poster requests | Left open while the on-screen run is in progress; the cheap ones (poster path pattern, name pattern, JPEG-only decode, checksums in `release.sh --dev`) are to be fixed before the Dev build of this branch | Fix all eight; or accept all for a Dev-only spike | One implementer + QA round | |
+| 1 | 2026-12-05 | 0.1 | A test that already fails on this Mac (`TileArtTests/plainIconsGetGlyphArtOnTheirBackground()`, Retina main display): fix it in M17? | Leave it; count it as known in every step's suite run | (a) give `cgImage` an explicit 1x context in `TileArt.glyph(of:)`; (b) loosen the test to 512 × the screen's scale | A small fix step with its own QA; (a) changes the glyph art's pixel size on HiDPI screens | Approved 2026-12-09 |
+| 2 | 2026-12-05 | 0.2 | Dev's About page and label wording the plan doesn't give | Version row "<version> Dev"; empty Branch/Commit rows "Not Recorded"; label "… · Dev" alone when either is missing | Leave the Version row as production's; other wording | Text-only change in `SettingsModel+Pages.swift` / `AppVersion.swift` and their tests | Approved 2026-12-09 |
+| 3 | 2026-12-05 | 0.5 | How the deploy script knows production has the sync | Production's version ≥ 1.4.1 | An Info.plist marker key read by the script | A key in `Config/Updater-Info.plist` and a script change | Approved 2026-12-09 |
+| 4 | 2026-12-05 | 0.5 | What a failed or timed-out sync does | Reopen production, exit 1; Dev installed, not opened | Open Dev anyway with a warning; leave both stopped | A few lines in `deploy-mm.sh`'s remote script | Approved 2026-12-09 |
+| 5 | 2026-12-05 | 0.5 | Production script changes beyond L8 (the fetch and counter check in production `release.sh`; zip-name restriction, option checks in `deploy-mm.sh`; `.sha256` pruning) | Keep them | Limit the counter check to `--dev`; revert the deploy checks | The counter rule could again be bypassed from the production side | Approved 2026-12-09 |
+| 6 | 2026-12-05 | 0.5 | Open minors and untaken lows: a test for `run_sync`'s failure returns; reopen production when Sparkle reappears during a failed sync; `spctl` and bundle-id checks on the **production** deploy path | Not done now (step 0.6's review may raise them again) | Fix in a small follow-up before the merge | One more implementer + QA round on `scripts/` | Approved 2026-12-09 |
+| 7 | 2026-12-05 | 1.1 | The local libmpv: libcurl on or off; which libplacebo | libcurl off; libplacebo master `bfdb8dec` + MR 962 from the contributor's fork, pinned by commit | libcurl on with `curl-enabled=no` set by the app; hand-port MR 962 onto 7.387.0 | A rebuild (about 8 min) and new checksums | Approved 2026-12-09 |
+| 8 | 2026-12-05 | 0.4 | Should release builds accept only a Developer ID-signed MMTVL Dev for the sync (the plan's requirement accepted any certificate of the team) | Yes: non-DEBUG builds pin Developer ID; Debug keeps the team-only check | Team-only everywhere, as the plan wrote | One line in `DevSync.devRequirement` and its test | Approved 2026-12-09 |
+| 9 | 2026-12-05 | 0.4 | Open lows on the sync (path-compared trusted apps, descriptor-relative writes, the extra-keychain tripwire, L6 signature check, `isTerminated` test) and production's `Keychain.set` naming no keychain | Not done now; `Keychain.set` left for a later milestone | Fix `Keychain.set` (confine to the login keychain) before 1.4.1; use the private requirement SPI | An implementer + QA + security round on `App/Keychain.swift` / `DevSync.swift` | Approved 2026-12-09 |
+| 10 | 2026-12-05 | 1.2 | A Release build on `m17-probe` doesn't link (arm64-only libmpv) | Leave it: the branch is never merged and Dev builds use Staging, which is set to arm64 | `ARCHS = arm64` on Release too | One build setting | Approved 2026-12-09 |
+| 11 | 2026-12-05 | 2.1 | Which items the scan reads stream details for | At most 60 per class, highest bitrate first (L18's wording) | Separate sampling for the stream-only classes (subtitles, HDR kinds), e.g. lowest bitrate too | More metadata requests per scan; a change in `PlexProbeCatalog.candidateKeys` | Approved 2026-12-09 |
+| 12 | 2026-12-05 | 2.2 | Open lows on the probe player (account-token fallback, no response size cap, cache sizes, split-line redaction) | Not done now: Dev-only spike code | Require the server token; cap responses | A small implementer + QA round | Approved 2026-12-09 |
+| 13 | 2026-12-05 | 2.4 | mpv fetches the transcode's media playlist itself, and reloads it, without the app's origin check (the app checks the copy it fetched). Only the server could abuse it, and it already holds the token | Left as is for the probe (security review: acceptable) | A loopback relay for transcode loads that re-checks every reload | A larger implementer + QA round | Approved 2026-12-09 |
+| 14 | 2026-12-05 | 3.1, 3.2 | How to read four loose points of the plan | Cold passes at 1×, 1.5× and 2.25× the grid's size (4, 8, 16 at a time), each followed by a warm pass; only grid-size posters kept on disk; "then pages" = 10 s of Channel Down at the repeat rate; blank cells sampled per frame over the visible rows, the same rule for all three grids | Fresh sizes a few pixels apart so cold times compare across concurrencies; keep every size (2.5–3 GB); a fixed page count; per-grid draw hooks | A small implementer + QA round | Approved 2026-12-09 |
+| 15 | 2026-12-05 | 4.2 | Eight lows from the security review of the probe branch: a poster path may name any path on the server (L17's read-only rule rests on the server's own metadata); `posters.json` names aren't checked before they are read; the poster folder's parent may be a link; posters are decoded whatever their real format; the poster cache is never cleaned; a SIGTERM (`--switch prod`) during a transcode check leaves the session to time out; `release.sh --dev` doesn't run `verify-checksums.sh`; the account-token fallback now also covers poster requests | Left open while the on-screen run is in progress; the cheap ones (poster path pattern, name pattern, JPEG-only decode, checksums in `release.sh --dev`) are to be fixed before the Dev build of this branch | Fix all eight; or accept all for a Dev-only spike | One implementer + QA round | Approved 2026-12-09 |
 
 ## Closing
 
