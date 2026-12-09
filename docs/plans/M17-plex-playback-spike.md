@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress** · 18 / 23 steps done · Updated 2026-12-09
+**Overall: 🔵 In progress** · 19 / 23 steps done · Updated 2026-12-09
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -14,7 +14,7 @@
 | 0.6 | Security review of phase 0, PR, merge | security-reviewer, release | ✅ Done | ✅ PASS | PR #23, squash `bdeb85d` on `master` (read back MERGED; suite on master: 2251 tests passed); 1 High (in 0.4) fixed, no Medium open |
 | 0.7 | Docs for phase 0 | doc | ✅ Done | – | this commit |
 | 0.8 | Production release 1.4.1 (carries the sync) | human, release | ✅ Done | – | build 52 (`e04105b`, tag `v1.4.1`); published 2026-12-09 after the user's check on the mini (read back: 1.4.1 / 52 installed; release Latest; live feed 52 / 1.4.1; published zip's SHA-256 matches) |
-| 0.9 | Dev build D1 on the mini: install, grants, sync, switch back | human, release | 👤 Waiting on the user (the restart) | – | Dev build **53** (`8039f54`, label `master @ a2182f8`) deployed 2026-12-09; first sync `ok: true` (11 files, 6 accounts). **The user (2026-12-09): Dev checks out on the mini.** `--switch prod` done (read back: production 52 running, Dev stopped). Left: restart the mini once, production opens at login and Dev doesn't |
+| 0.9 | Dev build D1 on the mini: install, grants, sync, switch back | human, release | ✅ Done | – | Dev build **53** (`8039f54`, label `master @ a2182f8`) deployed 2026-12-09; first sync `ok: true` (11 files, 6 accounts). The user (2026-12-09): Dev checks out on the mini; after `--switch prod` and a restart, production opened at login as expected |
 | 1.1 | Build our own libmpv (time-boxed, with a ladder) | implementer, security | 🟡 Done, pending approval | ✅ PASS | **rung A**; `3040521` on `m17-probe` (recipe, pins, patches, checksums; `verify-checksums.sh` OK, 29 xcframeworks); security: 1 Medium (recipe) fixed, lows fixed; Pending approvals 7 |
 | 1.2 | Probe branch uses the local package | implementer | 🟡 Done, playback unverified | ✅ PASS | `7c0846d` on `m17-probe`; suite 2251 tests passed, Staging builds; **Live TV playback not checked: this Mac's screen was locked** (Deviations) |
 | 2.1 | Probe API, models and the test matrix | implementer | 🟡 Done, pending approval | ✅ PASS | `e2d5bae` on `m17-probe`; suite 2281 tests passed; QA minors fixed; Pending approvals 11 |
@@ -23,7 +23,7 @@
 | 2.4 | Transcode check | implementer, security | 🟡 Done, on-screen checks open | ✅ PASS | `381c182` on `m17-probe`; suite 2364 tests, 1 known failure (Pending approvals 1); security: nothing Medium or above, 4 lows fixed; QA minors fixed; request paths and profile directives **unverified against a real server**; Pending approvals 13 |
 | 3.1 | Poster measurements | implementer | 🟡 Done, pending approval, no real run yet | ✅ PASS | `344c328` on `m17-probe` (review fixes in `62bc982`); suite 2402 tests, 1 known failure (Pending approvals 1); QA: 2 majors (untested live fetch; cache folder permissions) and 3 minors fixed; **no run against a real server yet**; Pending approvals 14 |
 | 3.2 | Grid benchmarks | implementer | 🟡 Done, pending approval, not seen on screen | ✅ PASS | `62bc982` on `m17-probe`; suite 2402 tests, 1 known failure (Pending approvals 1); QA: 1 minor fixed; grids A/B draw a shadow and a spring that C doesn't (for the findings report); **no grid seen on screen yet**; Pending approvals 14 |
-| 4.1 | Dry run on the dev Mac | qa-deep | ⬜ Not started | – | |
+| 4.1 | Dry run on the dev Mac | qa-deep | 🔵 In progress (the user is driving it) | – | 2026-12-09, the user: no file in HLG, DV profile 5, DV profile 8.4 (list not complete yet); several films played down the classes with no issue |
 | 4.2 | Security review of the probe branch | security-reviewer | 🟡 Done, lows open | ✅ PASS | over `master...62bc982`: **nothing High or Medium**; 8 lows (7 new, 1 carried), none fixed yet; Pending approvals 15 |
 | 4.2a | The four cheap lows of 4.2's review (Pending approvals 15) | implementer | 🟡 Done, pending approval | ✅ PASS | `e548d79` on `m17-probe`; suite 2409 tests passed (QA's own run); scripts: variant 143, release-checks 83, make-appcast 50; QA minors: multi-picture JPEGs are skipped, the strict path shape (Pending approvals 16); then `master` merged in (`b7d7d7f`: 1.4.1, build 53) |
 | 4.3 | Dev build D2 and the TV session | human, release | ⬜ Not started | – | |
@@ -700,7 +700,7 @@ Every step builds and passes the full suite:
   - Done when: `ssh mm "defaults read /Applications/MMTVL.app/Contents/Info CFBundleShortVersionString"`
     prints 1.4.1, and the appcast read-back shows it.
 
-- [ ] **0.9 Dev build D1 on the mini** `[human]` (`release` after the user's yes)
+- [x] **0.9 Dev build D1 on the mini** `[human]` (`release` after the user's yes)
   - Build: on a branch cut from `master` (or `master` itself), the user runs
     `scripts/release.sh --dev` in Terminal; the orchestrator commits "Build N (Dev)" and brings it to
     `master` (push: ask). Deploy: `scripts/deploy-mm.sh --dev`.
