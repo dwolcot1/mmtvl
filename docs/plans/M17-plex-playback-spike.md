@@ -29,10 +29,10 @@
 | 4.1c | Transcode measurements: stalls, seek waits, the server's transcode speed | implementer, security | ✅ Done; the user's run (2026-12-09): SDR 1080p at 4.1× with hardware decode, no stall; 4K DV in software at 0.83–1.10×, 3 stalls in 78 s; records read by qa-deep: PASS | ✅ PASS | `54060be` on `m17-probe` (not pushed); suite 2464 tests passed (QA's run), Staging builds; security: nothing Medium or above, 3 lows accepted for the spike; QA: 3 minors (Deviations); **the server's sessions answer is unverified until the user's run**; Pending approvals 20 |
 | 4.2 | Security review of the probe branch | security-reviewer | 🟡 Done, lows open | ✅ PASS | over `master...62bc982`: **nothing High or Medium**; 8 lows (7 new, 1 carried), none fixed yet; Pending approvals 15 |
 | 4.2a | The four cheap lows of 4.2's review (Pending approvals 15) | implementer | 🟡 Done, pending approval | ✅ PASS | `e548d79` on `m17-probe`; suite 2409 tests passed (QA's own run); scripts: variant 143, release-checks 83, make-appcast 50; QA minors: multi-picture JPEGs are skipped, the strict path shape (Pending approvals 16); then `master` merged in (`b7d7d7f`: 1.4.1, build 53) |
-| 4.3 | Dev build D2 and the TV session | human, release | 🔵 In progress: D2 deployed (sync ok); first sitting done and read, **not complete** (Deviations); the rest waits for D3; the mini is back on production (2026-12-09) | – | D2 = MMTVL Dev 1.4.1 build 54 from `m17-probe` @ `54060be` (2026-12-09): notarized and stapled, `spctl` accepted, Developer ID, bundle id `dev.mmtvl.launcher.dev`, no `SUFeedURL`, probe present; zip SHA-256 `7fc889e3…313a48a`; bump `72b2bdf` on `m17-probe`, `89b8866` on `master` |
-| 4.4 | Fixes or fallback pass (Dev build D3, only if needed) | implementer, human | 🔵 In progress: the fix is built; Dev build D3 and D3 = build 55 from `6620f94` built and read back (notarized, stapled, `spctl` accepted, no `SUFeedURL`; zip SHA-256 `cf1f726e…bd601f8f`); deployed to the mini 2026-12-09 (sync ok), `m17-probe` pushed at `e84b9c9`; second TV sitting done: menus and margins fit on the TV (the user) | ✅ PASS (round 2) | `6620f94` on `m17-probe`; suite 2473 tests passed (QA's run), Staging builds; security PASS, 1 low fixed (run number clamp); layout verified by measurement only (glass panels don't draw off screen) |
-| 4.5 | Findings report | doc | ⬜ Not started | – | |
-| 4.6 | Go or no-go | human | ⬜ Not started | – | |
+| 4.3 | Dev build D2 and the TV session | 🟡 Done 2026-12-09 in two sittings (Dev builds 54 and 55); Part C and the DTS-HD MA repeat closed by the user without a run; sidecar, passthrough and the grid scripts not tested (see the findings report); the mini is back on production | 🔵 In progress: D2 deployed (sync ok); first sitting done and read, **not complete** (Deviations); the rest waits for D3; the mini is back on production (2026-12-09) | – | D2 = MMTVL Dev 1.4.1 build 54 from `m17-probe` @ `54060be` (2026-12-09): notarized and stapled, `spctl` accepted, Developer ID, bundle id `dev.mmtvl.launcher.dev`, no `SUFeedURL`, probe present; zip SHA-256 `7fc889e3…313a48a`; bump `72b2bdf` on `m17-probe`, `89b8866` on `master` |
+| 4.4 | Fixes or fallback pass (Dev build D3, only if needed) | implementer, human | ✅ Done: Dev build D3 and D3 = build 55 from `6620f94` built and read back (notarized, stapled, `spctl` accepted, no `SUFeedURL`; zip SHA-256 `cf1f726e…bd601f8f`); deployed to the mini 2026-12-09 (sync ok), `m17-probe` pushed at `e84b9c9`; second TV sitting done: menus and margins fit on the TV (the user) | ✅ PASS (round 2) | `6620f94` on `m17-probe`; suite 2473 tests passed (QA's run), Staging builds; security PASS, 1 low fixed (run number clamp); layout verified by measurement only (glass panels don't draw off screen) |
+| 4.5 | Findings report | doc | ✅ Done 2026-12-09: [M17-findings.md](M17-findings.md) | – (checked against the records' titles, hosts and names: none; gitleaks clean) | |
+| 4.6 | Go or no-go | human | 👤 Waiting for the user | – | |
 | – | Final QA (phase 0 range; the probe branch) | qa | 🟡 Done for the code; after the TV session, again if step 4.4 changes anything | ✅ PASS | phase 0: step 0.6. Probe branch at `b7d7d7f` (2026-12-09): suite 2409 tests passed; Staging builds MMTVL Dev 1.4.1 / 53, arm64, no `SU` key, probe present; scripts 143 / 83 / 50; `verify-checksums.sh` OK (29); counter equals `origin/master`'s; no findings. Security pass on `e548d79`: nothing Medium or above, 4 lows (Pending approvals 17) |
 | – | Close-out & archive | orchestrator | ⬜ Not started | – | |
 
@@ -42,12 +42,13 @@ QA column: ✅ PASS · ❌ FAIL (round n) · – not run.
 
 This table is the source of truth for progress; the step checkboxes below mirror it.
 
-> **Next session starts here:** the **second TV sitting** on Dev build D3 is done (the user, 2026-12-09; the DTS-HD MA repeat and Part C closed without a run). D3 = build
-> 55 (`6620f94`, bump `e84b9c9`) is deployed to the mini (sync ok) and `m17-probe` is pushed. **The
-> mini runs production 1.4.1 build 52** again (switched and read back 2026-12-09, the user's yes); Dev build 55 stays installed. The user's
-> notes so far are in *Deviations & questions* (2026-12-09, second sitting). Next: collect the mini's probe files and log into the scratchpad (`qa-deep`,
-> read-only, never the repo), TV and receiver off; then step 4.5 (findings report), 4.6 (go/no-go).
-> The first sitting's files are in the scratchpad folder `tv-session/` on this Mac.
+> **Next session starts here:** **step 4.6, the user's go or no-go**, on the findings report
+> [M17-findings.md](M17-findings.md) (step 4.5, written 2026-12-09). Both TV sittings are done; the
+> mini runs production 1.4.1 build 52, Dev build 55 stays installed. After the decision: write it
+> and its date in *Closing* and the master plan's M17 row; final QA only if code changes; then the
+> close-out (archive this plan, clean up the worktree and branch as the user decides). The
+> sittings' records are in the scratchpad folders `tv-session/` and `tv-session-2/` on this Mac
+> (never the repo; a restart may clear them).
 > Verify with: `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test`.
 
 | | |
@@ -1391,7 +1392,21 @@ Run questions (2026-12-09, the resumed run):
   the user without a further run:** the DTS-HD MA repeat and Part C (the Plex HTPC comparison on
   six files): "I haven't seen anything that makes me regret". Not reported: what the receiver's
   display showed for AC-3/DTS passthrough (the records' `audioOutput` is the evidence left).
-  Records are being collected from the mini (read-only) into the scratchpad folder `tv-session-2/`.
+  Records collected from the mini (read-only) into the scratchpad folder `tv-session-2/`; the mini
+  was switched back to production (the user's yes; read back, and the TV checked by the user).
+- **2026-12-09, step 4.3, the second sitting's records (read by qa-deep, PASS):** 19 version-4
+  records, 14 files: 16 direct, 3 transcode rows; 10 good, 6 skipped. All on HDMI as PCM (17 at
+  8 channels, 2 stereo); no passthrough selected anywhere. Verdicts now for DTS:X, ASS, 60 fps,
+  interlaced, MPEG-2, VC-1, AV1. **Sidecar has none:** the probe never loads a sidecar file.
+  The "60 fps" file delivered 29.97 fps; it and the interlaced file decoded in software
+  (VideoToolbox refused them) with no deinterlacer. **The heavy remux's seek test:** all four
+  seeks timed out at 15 s; mpv reports the file's MKV index missing at load (cause inferred).
+  Transcode rows on a 1080p SDR file: speeds 5.3× / 10.9× / 4.5×, 0 stalls, stops answered 200.
+  Posters: the cold pass was cold this time (p50 115 / 134 / 425 ms). **No grid script ran**, so
+  the grids have no frame times from the mini. The numbers are in the findings report.
+- **2026-12-09, step 4.5:** the findings report is written. Not answered there, each with its
+  reason: D62's margin and memory limit, grid frame times on the mini, sidecar subtitles,
+  passthrough, channel order by speaker, HLG / DV 5 / DV 8.4, the Plex HTPC side-by-side.
 
 ## Pending approvals
 
