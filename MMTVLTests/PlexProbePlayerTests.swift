@@ -21,7 +21,9 @@ struct PlexProbeOptionsTests {
         #expect(value("demuxer-max-back-bytes") == "256MiB")
         #expect(value("sub-auto") == "no")
         #expect(value("blend-subtitles") == "no")
-        #expect(value("msg-level") == "all=warn")
+        // Step 4.1a: warnings, plus libmpv_render's verbose lines for the renderer it used.
+        #expect(value("msg-level") == "all=warn,libmpv_render=v")
+        #expect(PlexProbeOptions.logLevel == "terminal-default")
         #expect(value("video-sync") == "display-resample")
         #expect(value("idle") == "yes")
         for script in MPVOptions.scriptsOff { #expect(value(script.name) == script.value) }

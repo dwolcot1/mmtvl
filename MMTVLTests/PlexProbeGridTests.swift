@@ -328,7 +328,7 @@ struct PlexProbeGridTests {
         empty.open()
         await empty.loadTask?.value
         _ = empty.handle(.menu)
-        #expect(empty.tools == [.posters, .grid(.lazy), .grid(.windowed), .grid(.collection)])
+        #expect(empty.tools == [.posters, .grid(.lazy), .grid(.windowed), .grid(.collection), .decisionCheck])
         _ = empty.handle(.down)
         _ = empty.handle(.select)
         #expect(empty.grid == nil)

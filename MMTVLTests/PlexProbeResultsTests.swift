@@ -53,8 +53,9 @@ struct PlexProbeResultsTests {
         #expect(text.contains(#""verdict":{"rating":"problem","tags":["tooDark","stutter","lipSync"]}"#))
         let good = String(decoding: try PlexProbeResults.line(Self.sampleRecord()), as: UTF8.self)
         #expect(good.contains(#""verdict":{"rating":"good","tags":[]}"#))
-        let skipped = String(decoding: try PlexProbeResults.line(Self.sampleRecord(verdict: nil)), as: UTF8.self)
-        #expect(!skipped.contains(#""verdict""#))
+        // Never asked (step 4.1a: a skipped sheet is `skipped`, not absent).
+        let neverAsked = String(decoding: try PlexProbeResults.line(Self.sampleRecord(verdict: nil)), as: UTF8.self)
+        #expect(!neverAsked.contains(#""verdict""#))
     }
 
     @Test func theFileIsAppendedNeverRewritten() throws {

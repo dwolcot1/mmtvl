@@ -58,15 +58,16 @@ nonisolated enum PlexProbeAPI {
 
     /// `GET /video/:/transcode/universal/decision` (findings F: asked before a part is played). `profileExtra`
     /// entries (e.g. `directPlayProfile(…)`) go in `X-Plex-Client-Profile-Extra`, joined with `+`. nil for a rating
-    /// key that isn't plain digits.
+    /// key that isn't plain digits. Step 4.1a: `variant`'s tweaks on top (`baseline`: the request as before).
     static func decisionRequest(server: URL, token: String, _ client: PlexAPI.ClientInfo, ratingKey: String,
                                 mediaIndex: Int, partIndex: Int, directPlay: Bool = true, directStream: Bool = true,
                                 protocol: String = "http", subtitles: String = "none",
-                                profileExtra: [String] = []) -> URLRequest? {
+                                profileExtra: [String] = [],
+                                variant: PlexProbeDecisionVariant = .baseline) -> URLRequest? {
         guard isPlainKey(ratingKey) else { return nil }
         var components = URLComponents(url: server.appending(path: "video/:/transcode/universal/decision"),
                                        resolvingAgainstBaseURL: false)!
-        components.queryItems = [
+        let items = [
             URLQueryItem(name: "path", value: "/library/metadata/\(ratingKey)"),
             URLQueryItem(name: "mediaIndex", value: "\(mediaIndex)"),
             URLQueryItem(name: "partIndex", value: "\(partIndex)"),
@@ -75,7 +76,9 @@ nonisolated enum PlexProbeAPI {
             URLQueryItem(name: "protocol", value: `protocol`),
             URLQueryItem(name: "subtitles", value: subtitles),
         ]
+        variant.setQuery(items, on: &components, kind: .direct)
         var request = request(components.url!, token: token, client)
+        variant.applyHeaders(to: &request)
         if !profileExtra.isEmpty {
             request.setValue(profileExtra.joined(separator: "+"), forHTTPHeaderField: "X-Plex-Client-Profile-Extra")
         }

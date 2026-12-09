@@ -42,6 +42,9 @@ nonisolated struct PlexProbeSnapshot: Equatable, Sendable {
     var render: PlexProbeResults.RenderTotals
     /// The render API's renderer asked for (`default`: the library's).
     var renderer: String
+    /// Step 4.1a: the renderer that draws, as mpv said when it made the render context (`gpu` or `gpu-next`); nil
+    /// until it has said.
+    var drawnRenderer: String? = nil
 
     static let empty = PlexProbeSnapshot(properties: [:], render: PlexProbeResults.RenderTotals(), renderer: "default")
 
@@ -115,6 +118,9 @@ protocol PlexProbePlaying: AnyObject {
     func cycleTrack(_ kind: PlexProbeTrackKind, forward: Bool) -> String
     /// mpv's properties (L19) and the draws since the load.
     func snapshot() async -> PlexProbeSnapshot
+    /// Step 4.1a: the renderer that draws (`gpu` or `gpu-next`, from mpv's line when the render context was made); nil
+    /// until mpv has said.
+    var drawnRenderer: String? { get }
 }
 
 /// M17 L14: the probe's own player, beside Live TV's pool (not `MPVPlayerController`): one `MPVHandle` with
@@ -124,6 +130,8 @@ protocol PlexProbePlaying: AnyObject {
 final class PlexProbePlayer: PlexProbePlaying {
     var onEvent: ((PlexProbePlayerEvent) -> Void)?
     private(set) var videoView: MPVVideoView?
+    /// Step 4.1a: from mpv's "Using the … renderer." line (`PlexProbeRendererReport`), on each new render context.
+    private(set) var drawnRenderer: String?
 
     private var mpv: MPVHandle?
     private var coreFailed = false
@@ -285,9 +293,12 @@ final class PlexProbePlayer: PlexProbePlaying {
     func snapshot() async -> PlexProbeSnapshot {
         if let layer = videoView?.videoLayer { renderTotals.add(layer.takeRenderTimings(restart: false)) }
         let renderer = videoView?.videoLayer.renderer ?? "default"
-        guard let mpv else { return PlexProbeSnapshot(properties: [:], render: renderTotals, renderer: renderer) }
+        guard let mpv else {
+            return PlexProbeSnapshot(properties: [:], render: renderTotals, renderer: renderer, drawnRenderer: drawnRenderer)
+        }
         let properties = await Task.detached { PlexProbeSnapshot.read(mpv) }.value
-        return PlexProbeSnapshot(properties: properties, render: renderTotals, renderer: renderer)
+        return PlexProbeSnapshot(properties: properties, render: renderTotals, renderer: renderer,
+                                 drawnRenderer: drawnRenderer)
     }
 
     /// A render context was made. One that replaced another (a renderer change, or Core Animation's own) leaves mpv's
@@ -309,7 +320,8 @@ final class PlexProbePlayer: PlexProbePlaying {
         dropsLines ? nil : PlexProbeLog.redacted(text, secrets: secrets)
     }
 
-    private func handle(_ event: MPVEvent) {
+    /// mpv's events, on the main actor (internal for tests: the renderer line).
+    func handle(_ event: MPVEvent) {
         switch event {
         case .fileLoaded:
             PlexProbeLog.logger.info("Probe: file loaded")
@@ -344,6 +356,12 @@ final class PlexProbePlayer: PlexProbePlaying {
         case .shutdown:
             break
         case .log(let level, let text):
+            if let drawn = PlexProbeRendererReport.renderer(level: level, line: text) {
+                // Step 4.1a: a constant line (no URL, title or token); it says which renderer the context uses.
+                drawnRenderer = drawn
+                PlexProbeLog.logger.notice("Probe: the render context uses \(drawn, privacy: .public) (asked: \(self.videoView?.videoLayer.renderer ?? "default", privacy: .public))")
+                return
+            }
             guard let line = loggedLine(text) else { return }
             if level == "error" || level == "fatal" { lastError = line }
             PlexProbeLog.logger.notice("Probe mpv \(level, privacy: .public): \(line, privacy: .public)")

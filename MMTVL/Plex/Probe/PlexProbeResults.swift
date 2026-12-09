@@ -37,13 +37,15 @@ nonisolated enum PlexProbeResults {
         }
     }
 
-    /// Good, or Problem with tags (in `Tag.allCases` order).
+    /// Good, or Problem with tags (in `Tag.allCases` order), or (step 4.1a, L19's "explicit skip") skipped: the sheet
+    /// showed and was left without an answer (Back, Home, power-off), unlike a record with no verdict, never asked.
     struct Verdict: Codable, Equatable, Sendable {
-        enum Rating: String, Codable, Sendable { case good, problem }
+        enum Rating: String, Codable, Sendable { case good, problem, skipped }
         var rating: Rating
         var tags: [Tag]
 
         static let good = Verdict(rating: .good, tags: [])
+        static let skipped = Verdict(rating: .skipped, tags: [])
         static func problem(_ tags: Set<Tag>) -> Verdict {
             Verdict(rating: .problem, tags: Tag.allCases.filter(tags.contains))
         }
@@ -173,8 +175,9 @@ nonisolated enum PlexProbeResults {
 
     /// One playback (L19).
     struct Record: Codable, Equatable, Sendable {
-        /// The record's layout version.
-        var version = 1
+        /// The record's layout version (2: step 4.1a's `decisionStatus`, `decisionVariant`, `renderer` and the skipped
+        /// verdict).
+        var version = 2
         /// When the playback started.
         var date: Date
         var ratingKey: String
@@ -189,6 +192,13 @@ nonisolated enum PlexProbeResults {
         var mode: String
         var startPercent: Int?
         var decision: DecisionFacts?
+        /// Step 4.1a: the decision's HTTP status when it wasn't 2xx (0: no answer); nil when it was, or none was asked.
+        var decisionStatus: Int?
+        /// Step 4.1a: the `PlexProbeDecisionVariant` the decision was asked with ("baseline", …).
+        var decisionVariant: String?
+        /// Step 4.1a: the renderer that drew (`gpu` or `gpu-next`), as mpv reported when it made the render context;
+        /// nil when mpv didn't say (the asked-for one is `options["renderer"]`).
+        var renderer: String?
         /// The options in force when the playback ended (L20), by name.
         var options: [String: String]
         var optionChanges: [OptionChange] = []
@@ -204,7 +214,8 @@ nonisolated enum PlexProbeResults {
         var ended: String?
         /// mpv's redacted error line, for a failed load.
         var error: String?
-        /// nil: skipped (Back on the verdict sheet), or the playback never showed a frame.
+        /// nil: never asked (the playback failed, never showed a frame, or was replaced); `skipped`: the sheet showed
+        /// and was left without an answer.
         var verdict: Verdict?
     }
 

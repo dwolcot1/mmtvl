@@ -381,7 +381,8 @@ struct PlexProbeControlsTests {
         _ = setup.model.handle(.back)
         _ = setup.model.handle(.back)
         #expect(setup.saved.records.count == 2)
-        #expect(setup.saved.records.last?.verdict == nil)
+        // Step 4.1a: recorded as skipped, not as never asked.
+        #expect(setup.saved.records.last?.verdict == .skipped)
         #expect(setup.saved.records.last?.ended == "back")
     }
 

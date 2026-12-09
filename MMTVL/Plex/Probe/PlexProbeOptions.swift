@@ -6,8 +6,12 @@ nonisolated enum PlexProbeOptions {
     /// L16: macOS's bundle of root certificates (plex.direct certificates are Let's Encrypt's).
     static let systemCAFile = "/etc/ssl/cert.pem"
 
-    /// L15: mpv's log stays at warnings and errors.
-    static let logLevel = "warn"
+    /// L15: mpv's log stays at warnings and errors. Step 4.1a: `msg-level`'s per-module levels decide
+    /// (`messageLevels`), as for Live TV's cores; `MPVHandle` passes on only warnings, errors and the renderer line.
+    static let logLevel = "terminal-default"
+    /// Warnings from every module, plus libmpv_render's verbose lines for its "Using the gpu-next renderer." (step 4.1a:
+    /// which renderer the library's default turned out to be). Every other verbose line is dropped (`MPVLogText.forwards`).
+    static let messageLevels = "all=warn,libmpv_render=v"
 
     /// L14: applied in order before `mpv_initialize`; `video-timing-offset=0` last, as in `MPVOptions.all`.
     /// `caFile` (step 2.2's check, `-plexProbeCAFile <path>`): another CA bundle for the TLS check; nil = the system's.
@@ -22,7 +26,7 @@ nonisolated enum PlexProbeOptions {
                 // L16: mpv's default is `tls-verify=no`.
                 ("tls-verify", "yes"), ("tls-ca-file", caFile ?? systemCAFile),
                 ("sub-auto", "no"), ("blend-subtitles", "no"),
-                ("msg-level", "all=warn"),
+                ("msg-level", messageLevels),
                 ("video-sync", "display-resample"),
                 ("video-timing-offset", "0"),
             ]
@@ -176,6 +180,30 @@ nonisolated enum PlexProbeLaunch {
         #else
         return nil
         #endif
+    }
+}
+
+/// M17 step 4.1a (L19, "the renderer"): which renderer drew. With no `MPV_RENDER_PARAM_RENDERER` (the probe's "default"),
+/// libmpv tries its backends in order, gpu-next first and gpu if that fails (`video/out/vo_libmpv.c`,
+/// `render_backends`, mpv `fada47d1`), and says which at verbose level: "Using the %s renderer." from module
+/// `libmpv_render`, once per render context. That line is the probe's answer; nothing else reports it.
+nonisolated enum PlexProbeRendererReport {
+    /// mpv's log prefix for the render API (`mp_log_new(ctx, global->log, "libmpv_render")`; checked in the vendored
+    /// libmpv's strings and the source at `fada47d1`).
+    static let module = "libmpv_render"
+
+    /// Whether `MPVHandle` should pass a message on: exactly that sentence (the text without its prefix, as
+    /// `MPVLogText.forwards` sees it).
+    static func isRendererText(_ text: String) -> Bool {
+        text.wholeMatch(of: /Using the (gpu-next|gpu) renderer\./) != nil
+    }
+
+    /// Security low 2: `gpu` or `gpu-next`, only from a verbose line of mpv's render module (`MPVHandle` writes
+    /// "[<prefix>] <text>"), so another module's line (a demuxer's warning quoting it) can't set the record's renderer.
+    static func renderer(level: String, line: String) -> String? {
+        guard level == "v",
+              let match = line.wholeMatch(of: /\[libmpv_render\] Using the (gpu-next|gpu) renderer\./) else { return nil }
+        return String(match.1)
     }
 }
 #endif

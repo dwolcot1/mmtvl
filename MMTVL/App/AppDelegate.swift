@@ -229,7 +229,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 makeMeter: { [weak windowController] in
                     PlexProbeFrameMeter(screen: { [weak windowController] in windowController?.window.screen ?? NSScreen.main })
                 },
-                save: { try $0.append(to: PlexProbeGridRecord.defaultURL) })))
+                save: { try $0.append(to: PlexProbeGridRecord.defaultURL) }),
+            // Step 4.1a: the last decision check's table, `probe/decision-check.json` (names and status codes only).
+            saveDecisionCheck: { try PlexProbeDecisionCheck.save($0, to: PlexProbeDecisionCheck.defaultURL) }))
         #endif
         launcher.onReturnToLauncher = { [weak windowController] in windowController?.show(reason: "appQuit") }
         launcher.onOpened = { [weak self] in self?.kioskGuard.opened(bundleIDs: $0) }

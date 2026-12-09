@@ -35,7 +35,13 @@ struct PlexProbeView: View {
                 .foregroundStyle(Theme.secondaryText)
                 .lineLimit(2)
             if model.phase == .ready {
-                if model.toolsOpen {
+                if let rows = model.decisionCheckRows {
+                    // Step 4.1a: the Decision Check's table, variant → status.
+                    column(rows: rows.map { ($0.variant, Self.statusText($0.status)) }, focused: -1, isActive: false)
+                    Text("Back: close")
+                        .font(Theme.settingsHintFont)
+                        .foregroundStyle(Theme.secondaryText)
+                } else if model.toolsOpen {
                     // Step 3.1: the list's Menu.
                     column(rows: model.tools.map(toolRow), focused: model.toolIndex, isActive: true)
                     Text("Select: run · Back: close")
@@ -48,7 +54,7 @@ struct PlexProbeView: View {
                         column(rows: model.files.map { (Self.title(of: $0), Self.facts(of: $0)) },
                                focused: model.fileIndex, isActive: model.column == .files)
                     }
-                    Text(model.isRunningPosters ? "Back: stop"
+                    Text(model.isRunningPosters || model.isRunningDecisionCheck ? "Back: stop"
                          : "Select: play · Play/Pause: play from 40 % · Menu: tools · Back: leave")
                         .font(Theme.settingsHintFont)
                         .foregroundStyle(Theme.secondaryText)
@@ -69,6 +75,9 @@ struct PlexProbeView: View {
         case .failed(let text): return text
         case .ready:
             if let progress = model.posterProgress { return PlexProbeImages.progressText(progress) }
+            if model.isRunningDecisionCheck {
+                return "Decision Check: asking the server \(PlexProbeDecisionVariant.checkOrder.count) ways… (Back stops)"
+            }
             if let notice = model.notice { return notice }
             guard let report = model.report else { return "" }
             return "\(report.itemsScanned) items in \(report.sectionsScanned) libraries · "
@@ -119,7 +128,13 @@ struct PlexProbeView: View {
         switch tool {
         case .posters: ("Posters", "the largest movie library, up to \(PlexProbeImages.maxItems) items")
         case .grid(let kind): (kind.title, "\(PlexProbeGridLayout.itemCount) posters")
+        case .decisionCheck: ("Decision Check", "\(PlexProbeDecisionVariant.checkOrder.count) ways to ask, on the focused file")
         }
+    }
+
+    /// Step 4.1a: a status code, or "no answer" (0).
+    static func statusText(_ status: Int) -> String {
+        status == 0 ? "no answer" : PlexProbeDecisionCheck.isSuccess(status) ? "\(status) ✓" : "\(status)"
     }
 
     /// Step 3.2: the grid (the collection grid is drawn by `AppRouter` under the canvas) and its header.
@@ -349,7 +364,8 @@ struct PlexProbeView: View {
             "Decoder: " + join([p["hwdec-current"], p["video-format"]]),
             "Video in: " + video("video-params"),
             "Video out: " + video("video-out-params"),
-            "Renderer: " + join([snapshot.renderer, p["tone-mapping"].map { "tone-mapping \($0)" },
+            "Renderer: " + join([snapshot.drawnRenderer.map { snapshot.renderer == $0 ? $0 : "\(snapshot.renderer) → \($0)" }
+                                    ?? snapshot.renderer, p["tone-mapping"].map { "tone-mapping \($0)" },
                                  p["target-peak"].map { "target-peak \($0)" }]),
             "Audio in: " + join([p["audio-codec-name"], audio("audio-params")]),
             "Audio out: " + join([p["current-ao"], audio("audio-out-params"),

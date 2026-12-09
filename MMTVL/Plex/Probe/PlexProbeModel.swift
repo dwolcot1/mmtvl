@@ -142,6 +142,9 @@ final class PlexProbeModel {
         /// Step 3.2: the grids' frame meter, memory reading and `grids.jsonl` (the app appends to
         /// `PlexProbeGridRecord.defaultURL`).
         var grid = PlexProbeGridModel.Environment()
+        /// Step 4.1a: writes the last decision check's table (the app gives `PlexProbeDecisionCheck.save` to
+        /// `probe/decision-check.json`).
+        var saveDecisionCheck: (PlexProbeDecisionCheck.Report) throws -> Void = { _ in }
     }
 
     /// Step 3.1: the list's Menu (the probe's tools).
@@ -150,6 +153,8 @@ final class PlexProbeModel {
         case posters
         /// Step 3.2: a grid contender over step 3.1's posters.
         case grid(PlexProbeGridKind)
+        /// Step 4.1a: every decision variant on the focused file, shown as a table.
+        case decisionCheck
     }
 
     /// Step 2.4: a transcode session the server may be running, until its stop is sent.
@@ -157,6 +162,9 @@ final class PlexProbeModel {
         var id: String
         var server: URL
         var token: String
+        /// Step 4.1a: the decision variant the session was asked with; its later requests (playlists, stop) take its
+        /// headers too.
+        var variant = PlexProbeDecisionVariant.baseline
     }
 
     static let startPercentForPlayPause = 40
@@ -214,6 +222,15 @@ final class PlexProbeModel {
     /// Step 3.2: the grid open over the list.
     private(set) var grid: PlexProbeGridModel?
 
+    // Step 4.1a.
+    /// The decision variant in force for this app run: the check's winner, else the baseline. Never persisted.
+    private(set) var decisionVariant = PlexProbeDecisionVariant.baseline
+    /// The automatic check has run this app run (a 401 or a cancelled check doesn't count).
+    private(set) var decisionChecked = false
+    /// The tools menu's Decision Check: its table while shown (Back closes it).
+    private(set) var decisionCheckRows: [PlexProbeDecisionCheck.Row]?
+    @ObservationIgnored private(set) var decisionCheckTask: Task<Void, Never>?
+
     @ObservationIgnored private let environment: Environment
     @ObservationIgnored private var server: (url: URL, token: String)?
     @ObservationIgnored private(set) var loadTask: Task<Void, Never>?
@@ -261,7 +278,9 @@ final class PlexProbeModel {
             + PlexProbeTranscode.Request.allCases.map(MenuItem.transcode)
     }
 
-    var tools: [Tool] { [.posters] + PlexProbeGridKind.allCases.map(Tool.grid) }
+    var tools: [Tool] { [.posters] + PlexProbeGridKind.allCases.map(Tool.grid) + [.decisionCheck] }
+
+    var isRunningDecisionCheck: Bool { decisionCheckTask != nil }
 
     var isRunningPosters: Bool { posterTask != nil }
 
@@ -304,6 +323,9 @@ final class PlexProbeModel {
         endPlayback()
         if let quitDuringStart { sendStop(quitDuringStart, again: true) }
         if posterTask != nil { cancelPosters(notice: false) }
+        decisionCheckTask?.cancel()
+        decisionCheckTask = nil
+        decisionCheckRows = nil
         closeGrid()
         toolsOpen = false
         environment.displayModes.restore()
@@ -409,6 +431,21 @@ final class PlexProbeModel {
             if command == .back { cancelPosters(notice: true) }
             return .handled
         }
+        if decisionCheckTask != nil {
+            // Step 4.1a: while the Decision Check runs, only Back, which stops it.
+            if command == .back {
+                decisionCheckTask?.cancel()
+                decisionCheckTask = nil
+                decisionCheckRows = nil
+                notice = "Decision Check stopped."
+            }
+            return .handled
+        }
+        if decisionCheckRows != nil {
+            // Its table: Back (or Select, or Menu) closes it.
+            if command == .back || command == .select || command == .menu { decisionCheckRows = nil }
+            return .handled
+        }
         if toolsOpen {
             handleTools(command)
             return .handled
@@ -450,6 +487,7 @@ final class PlexProbeModel {
             switch items[toolIndex] {
             case .posters: startPosters()
             case .grid(let kind): openGrid(kind)
+            case .decisionCheck: startDecisionCheck()
             }
         case .back, .menu: toolsOpen = false
         default: break
@@ -667,31 +705,60 @@ final class PlexProbeModel {
     private func start(_ entry: PlexProbeCatalog.Entry, server: (url: URL, token: String), startPercent: Int?,
                        generation: Int) async {
         // Findings F: ask for a decision before the part (GET, L17). Its answer is shown and its codes logged; the
-        // part is tried whatever it says, since the probe is about what mpv does with the file.
-        if let request = PlexProbeAPI.decisionRequest(server: server.url, token: server.token, environment.client,
-                                                      ratingKey: entry.ratingKey, mediaIndex: entry.mediaIndex,
-                                                      partIndex: 0) {
+        // part is tried whatever it says, since the probe is about what mpv does with the file. Step 4.1a: the app
+        // run's first decision is the decision check (the baseline, then the candidates until one answers 2xx); later
+        // ones use its winner.
+        var answer: (data: Data, code: Int)?
+        var variant = decisionVariant
+        if !decisionChecked {
+            let outcome: PlexProbeDecisionCheck.Outcome
+            do {
+                outcome = try await runDecisionCheck(entry, server: server, mode: .firstSuccess)
+            } catch {
+                return
+            }
+            guard generation == playGeneration else { return }
+            variant = outcome.winner ?? .baseline
+            if outcome.unauthorized {
+                answer = (Data(), 401)
+            } else if let winner = outcome.winner, let body = outcome.winnerBody {
+                answer = (body, outcome.report.rows.first { $0.variant == winner.name }?.status ?? 200)
+            } else {
+                // Nothing worked: the record keeps the baseline's answer.
+                answer = (Data(), outcome.report.rows.first?.status ?? 0)
+            }
+            record?.decisionVariant = variant.name
+        } else if let request = PlexProbeAPI.decisionRequest(server: server.url, token: server.token, environment.client,
+                                                             ratingKey: entry.ratingKey, mediaIndex: entry.mediaIndex,
+                                                             partIndex: 0, variant: variant) {
+            record?.decisionVariant = variant.name
             do {
                 let (data, code) = try await environment.network.send(request)
                 guard generation == playGeneration else { return }
-                if code == 401 {
-                    fail("Plex refused the sign-in. Sign in again in Settings → Plex.", generation: generation)
-                    return
-                }
-                if (200..<300).contains(code), let decision = try? PlexProbeAPI.decodeDecision(data) {
-                    decisionText = decision.generalDecisionText
-                    record?.decision = PlexProbeResults.DecisionFacts(decision)
-                    PlexProbeLog.logger.notice("""
-                        Probe: decision \(decision.generalDecisionCode ?? -1) direct play \
-                        \(decision.directPlayDecisionCode ?? -1) transcode \(decision.transcodeDecisionCode ?? -1) \
-                        parts \(decision.partDecisions.joined(separator: ","), privacy: .public)
-                        """)
-                } else {
-                    PlexProbeLog.logger.error("Probe: the decision request answered \(code)")
-                }
+                answer = (data, code)
             } catch {
                 guard generation == playGeneration else { return }
+                record?.decisionStatus = 0
                 PlexProbeLog.logger.error("Probe: the decision request failed: \((error as NSError).domain, privacy: .public) \((error as NSError).code)")
+            }
+        }
+        if let answer {
+            if answer.code == 401 {
+                record?.decisionStatus = 401
+                fail("Plex refused the sign-in. Sign in again in Settings → Plex.", generation: generation)
+                return
+            }
+            if PlexProbeDecisionCheck.isSuccess(answer.code), let decision = try? PlexProbeAPI.decodeDecision(answer.data) {
+                decisionText = decision.generalDecisionText
+                record?.decision = PlexProbeResults.DecisionFacts(decision)
+                PlexProbeLog.logger.notice("""
+                    Probe: decision \(decision.generalDecisionCode ?? -1) direct play \
+                    \(decision.directPlayDecisionCode ?? -1) transcode \(decision.transcodeDecisionCode ?? -1) \
+                    parts \(decision.partDecisions.joined(separator: ","), privacy: .public)
+                    """)
+            } else {
+                if !PlexProbeDecisionCheck.isSuccess(answer.code) { record?.decisionStatus = answer.code }
+                PlexProbeLog.logger.error("Probe: the decision request answered \(answer.code)")
             }
         }
         guard generation == playGeneration, !Task.isCancelled else { return }
@@ -703,6 +770,71 @@ final class PlexProbeModel {
         guard player.play(url: url, token: server.token, startPercent: startPercent) else {
             fail("mpv couldn't load the file (see the log).", generation: generation)
             return
+        }
+    }
+
+    /// Step 4.1a: the decision check on `entry` (GETs of the direct decision only, no session; L17). Keeps the winner
+    /// for the app run (none: the baseline) and writes `decision-check.json`. Throws only when cancelled.
+    private func runDecisionCheck(_ entry: PlexProbeCatalog.Entry, server: (url: URL, token: String),
+                                  mode: PlexProbeDecisionCheck.Mode) async throws -> PlexProbeDecisionCheck.Outcome {
+        let network = environment.network
+        let client = environment.client
+        PlexProbeLog.logger.notice("Probe: decision check (\(mode.rawValue, privacy: .public)) on \(entry.ratingKey, privacy: .public)")
+        let outcome = try await PlexProbeDecisionCheck.run(
+            mode: mode, date: environment.now(),
+            send: { variant in
+                guard let request = PlexProbeAPI.decisionRequest(
+                    server: server.url, token: server.token, client, ratingKey: entry.ratingKey,
+                    mediaIndex: entry.mediaIndex, partIndex: 0, variant: variant)
+                else { throw URLError(.badURL) }
+                return try await network.send(request)
+            },
+            log: { PlexProbeLog.logger.notice("\($0, privacy: .public)") })
+        // QA Q2: a check where nothing answered (every row 0) isn't done: the next decision tries again.
+        let answered = outcome.report.rows.contains { $0.status != 0 }
+        if !outcome.unauthorized, answered {
+            decisionChecked = true
+            decisionVariant = outcome.winner ?? .baseline
+        }
+        do {
+            try environment.saveDecisionCheck(outcome.report)
+        } catch {
+            // Security low 4: the domain and code only (a file error's text can carry the home folder's path).
+            PlexProbeLog.logger.error("Probe: saving the decision check failed: \((error as NSError).domain, privacy: .public) \((error as NSError).code)")
+        }
+        return outcome
+    }
+
+    /// Step 4.1a: the file the tools menu's Decision Check asks about: the focused file, else the first one listed.
+    private var decisionCheckEntry: PlexProbeCatalog.Entry? {
+        if files.indices.contains(fileIndex) { return files[fileIndex] }
+        return classes.lazy.compactMap(\.picks.first).first
+    }
+
+    /// Step 4.1a: the tools menu's Decision Check: every variant, its table on screen, the winner kept.
+    private func startDecisionCheck() {
+        toolsOpen = false
+        guard decisionCheckTask == nil, let server else { return }
+        guard let entry = decisionCheckEntry else {
+            notice = "Decision Check: no file to ask about."
+            return
+        }
+        notice = nil
+        decisionCheckRows = nil
+        decisionCheckTask = Task { [weak self] in
+            guard let self else { return }
+            let outcome: PlexProbeDecisionCheck.Outcome
+            do {
+                outcome = try await runDecisionCheck(entry, server: server, mode: .all)
+            } catch {
+                return
+            }
+            guard !Task.isCancelled else { return }
+            decisionCheckTask = nil
+            decisionCheckRows = outcome.report.rows
+            notice = outcome.unauthorized ? "Decision Check: Plex refused the sign-in."
+                : outcome.winner.map { "Decision Check: decisions use \($0.name). Saved to decision-check.json." }
+                ?? "Decision Check: no variant worked; decisions use baseline. Saved to decision-check.json."
         }
     }
 
@@ -727,6 +859,8 @@ final class PlexProbeModel {
         case .playing(let milliseconds):
             // Again after a renderer change (the file is loaded again): the first one counts.
             if record?.firstFrameMilliseconds == nil { record?.firstFrameMilliseconds = milliseconds }
+            // Step 4.1a: the render context exists by now, and mpv has said which renderer it uses.
+            if let drawn = player?.drawnRenderer { record?.renderer = drawn }
             playback = .playing
             if !reachedPlaying {
                 reachedPlaying = true
@@ -806,14 +940,22 @@ final class PlexProbeModel {
         cancelSeekTest()
     }
 
-    /// Writes the playback's record (once) and leaves the verdict sheet.
+    /// Writes the playback's record (once) and leaves the verdict sheet. Step 4.1a: a sheet left without an answer
+    /// (Back, Home, power-off) is recorded as `skipped`, unlike a playback never asked (no verdict).
     private func saveRecord(verdict: PlexProbeResults.Verdict?) {
+        let verdict = verdict ?? (overlay == .verdict ? .skipped : nil)
         if overlay == .verdict { overlay = .none }
         guard var record else { return }
         self.record = nil
         record.verdict = verdict
         record.options = optionsInForce
-        let verdictText = verdict.map { $0.rating == .good ? "good" : "problem (\($0.tags.map(\.rawValue).joined(separator: ",")))" } ?? "none"
+        let verdictText = verdict.map {
+            switch $0.rating {
+            case .good: "good"
+            case .skipped: "skipped"
+            case .problem: "problem (\($0.tags.map(\.rawValue).joined(separator: ",")))"
+            }
+        } ?? "none"
         do {
             try environment.saveRecord(record)
             notice = record.ended == "eof" ? "Playback ended. Result saved to results.jsonl." : "Result saved to results.jsonl."
@@ -951,21 +1093,37 @@ final class PlexProbeModel {
     /// against the server's origin (`PlexProbeTranscode`) before mpv gets anything.
     private func startTranscode(_ entry: PlexProbeCatalog.Entry, _ request: PlexProbeTranscode.Request,
                                 server: (url: URL, token: String), generation: Int) async {
-        let session = TranscodeSession(id: environment.makeSessionID(), server: server.url, token: server.token)
+        // QA Q3: a transcode row is reachable only while a direct playback plays, so its decision (the check) has
+        // always been asked; but a check where nothing answered isn't done (Q2). Then the check runs here first (GETs
+        // of the direct decision, no session yet).
+        if !decisionChecked {
+            do {
+                _ = try await runDecisionCheck(entry, server: server, mode: .firstSuccess)
+            } catch {
+                return
+            }
+            guard generation == playGeneration else { return }
+        }
+        // Step 4.1a: the app run's decision variant (the check's winner, else the baseline), for the whole session.
+        let variant = decisionVariant
+        let session = TranscodeSession(id: environment.makeSessionID(), server: server.url, token: server.token,
+                                       variant: variant)
         guard let decisionRequest = PlexProbeTranscode.decisionRequest(
                 server: server.url, token: server.token, environment.client, request, ratingKey: entry.ratingKey,
-                mediaIndex: entry.mediaIndex, container: entry.media.container, session: session.id),
+                mediaIndex: entry.mediaIndex, container: entry.media.container, session: session.id, variant: variant),
               let startRequest = PlexProbeTranscode.startRequest(
                 server: server.url, token: server.token, environment.client, request, ratingKey: entry.ratingKey,
-                mediaIndex: entry.mediaIndex, container: entry.media.container, session: session.id)
+                mediaIndex: entry.mediaIndex, container: entry.media.container, session: session.id, variant: variant)
         else {
             fail("This file can't be asked for a transcode.", generation: generation)
             return
         }
         // 1. The decision (no session yet).
+        record?.decisionVariant = variant.name
         do {
             let (data, code) = try await environment.network.send(decisionRequest)
             guard generation == playGeneration else { return }
+            if !PlexProbeDecisionCheck.isSuccess(code) { record?.decisionStatus = code }
             guard code != 401 else {
                 fail("Plex refused the sign-in. Sign in again in Settings → Plex.", generation: generation)
                 return
@@ -989,6 +1147,7 @@ final class PlexProbeModel {
             }
         } catch {
             guard generation == playGeneration else { return }
+            record?.decisionStatus = 0
             PlexProbeLog.logger.error("Probe: the transcode decision failed: \((error as NSError).domain, privacy: .public) \((error as NSError).code)")
             fail("The decision request failed.", generation: generation)
             return
@@ -1040,7 +1199,8 @@ final class PlexProbeModel {
         for attempt in 1...PlexProbeTranscode.playlistAttempts {
             do {
                 let (data, code) = try await environment.network.send(
-                    PlexProbeTranscode.playlistRequest(mediaURL, token: server.token, environment.client))
+                    PlexProbeTranscode.playlistRequest(mediaURL, token: server.token, environment.client,
+                                                       variant: session.variant))
                 guard generation == playGeneration else { return }
                 lastCode = code
                 if (200..<300).contains(code) {
@@ -1093,7 +1253,8 @@ final class PlexProbeModel {
 
     private func sendStop(_ session: TranscodeSession, again: Bool = false) {
         guard let request = PlexProbeTranscode.stopRequest(server: session.server, token: session.token,
-                                                           environment.client, session: session.id) else { return }
+                                                           environment.client, session: session.id,
+                                                           variant: session.variant) else { return }
         PlexProbeLog.logger.notice("Probe: stopping the transcode session\(self.stopsBlocking ? " (quitting)" : "", privacy: .public)\(again ? " again: its start was still in flight" : "", privacy: .public)")
         if stopsBlocking {
             environment.sendStopNow(request)
@@ -1134,6 +1295,7 @@ final class PlexProbeModel {
         self.snapshot = snapshot
         record?.mpv = snapshot.properties
         record?.render = snapshot.render
+        if let drawn = snapshot.drawnRenderer { record?.renderer = drawn }
     }
 
     // MARK: Seek test

@@ -43,6 +43,8 @@ nonisolated enum PlexProbeTranscode {
     }
 
     static let maxVideoBitrate = 8000
+    /// Step 4.1a: the spec's range is 0–99 (100 was sent before).
+    static let videoQuality = 99
     /// The media playlist may not exist the moment `start.m3u8` answers: asked again this often, this far apart.
     static let playlistAttempts = 5
     static let playlistRetryDelay: Duration = .seconds(1)
@@ -67,7 +69,8 @@ nonisolated enum PlexProbeTranscode {
             ]
         case .audio6chAC3:
             return [
-                "add-transcode-target-codec(type=videoProfile&context=streaming&protocol=hls&audioCodec=ac3)",
+                // Step 4.1a: the spec's example names the video codec too; one codec, so no comma needs escaping.
+                "add-transcode-target-codec(type=videoProfile&context=streaming&protocol=hls&videoCodec=h264&audioCodec=ac3)",
                 "add-limitation(scope=videoAudioCodec&scopeName=*&type=upperBound&name=audio.channels&value=6&isRequired=true)",
             ]
         case .refusesContainer:
@@ -95,7 +98,7 @@ nonisolated enum PlexProbeTranscode {
             items += [URLQueryItem(name: "directStreamAudio", value: "1"),
                       URLQueryItem(name: "videoResolution", value: "1920x1080"),
                       URLQueryItem(name: "maxVideoBitrate", value: "\(maxVideoBitrate)"),
-                      URLQueryItem(name: "videoQuality", value: "100")]
+                      URLQueryItem(name: "videoQuality", value: "\(videoQuality)")]
         case .audio6chAC3:
             items += [URLQueryItem(name: "directStreamAudio", value: "0")]
         case .refusesContainer:
@@ -105,23 +108,27 @@ nonisolated enum PlexProbeTranscode {
     }
 
     /// `GET /video/:/transcode/universal/decision` for a request. nil for a rating key or session that isn't plain.
+    /// Step 4.1a: `variant`'s tweaks on top (`baseline`: as before); the session's later requests take the same.
     static func decisionRequest(server: URL, token: String, _ client: PlexAPI.ClientInfo, _ request: Request,
-                                ratingKey: String, mediaIndex: Int, container: String?, session: String) -> URLRequest? {
+                                ratingKey: String, mediaIndex: Int, container: String?, session: String,
+                                variant: PlexProbeDecisionVariant = .baseline) -> URLRequest? {
         transcoderRequest("decision", server: server, token: token, client, request, ratingKey: ratingKey,
-                          mediaIndex: mediaIndex, container: container, session: session)
+                          mediaIndex: mediaIndex, container: container, session: session, variant: variant)
     }
 
     /// `GET /video/:/transcode/universal/start.m3u8`: starts the session; the answer is the master playlist.
     static func startRequest(server: URL, token: String, _ client: PlexAPI.ClientInfo, _ request: Request,
-                             ratingKey: String, mediaIndex: Int, container: String?, session: String) -> URLRequest? {
+                             ratingKey: String, mediaIndex: Int, container: String?, session: String,
+                             variant: PlexProbeDecisionVariant = .baseline) -> URLRequest? {
         transcoderRequest("start.m3u8", server: server, token: token, client, request, ratingKey: ratingKey,
-                          mediaIndex: mediaIndex, container: container, session: session)
+                          mediaIndex: mediaIndex, container: container, session: session, variant: variant)
     }
 
     /// `GET /video/:/transcode/universal/stop?session=…` (L17: the probe's one exception to read-only).
     /// nil for a session `makeSessionID` couldn't have made, or a server that isn't https (security low: the token
     /// never travels unencrypted).
-    static func stopRequest(server: URL, token: String, _ client: PlexAPI.ClientInfo, session: String) -> URLRequest? {
+    static func stopRequest(server: URL, token: String, _ client: PlexAPI.ClientInfo, session: String,
+                            variant: PlexProbeDecisionVariant = .baseline) -> URLRequest? {
         guard isSessionID(session), server.scheme?.lowercased() == "https" else { return nil }
         var components = URLComponents(url: server.appending(path: "video/:/transcode/universal/stop"),
                                        resolvingAgainstBaseURL: false)!
@@ -129,24 +136,29 @@ nonisolated enum PlexProbeTranscode {
         var request = base(components.url!, token: token, client)
         request.timeoutInterval = 5
         request.setValue(session, forHTTPHeaderField: "X-Plex-Session-Identifier")
+        variant.applyHeaders(to: &request)
         return request
     }
 
     /// A playlist GET on the server (the media playlist), token in the header.
-    static func playlistRequest(_ url: URL, token: String, _ client: PlexAPI.ClientInfo) -> URLRequest {
+    static func playlistRequest(_ url: URL, token: String, _ client: PlexAPI.ClientInfo,
+                                variant: PlexProbeDecisionVariant = .baseline) -> URLRequest {
         var request = base(url, token: token, client)
         request.setValue(nil, forHTTPHeaderField: "Accept")
+        variant.applyHeaders(to: &request)
         return request
     }
 
     private static func transcoderRequest(_ endpoint: String, server: URL, token: String, _ client: PlexAPI.ClientInfo,
                                           _ request: Request, ratingKey: String, mediaIndex: Int, container: String?,
-                                          session: String) -> URLRequest? {
+                                          session: String, variant: PlexProbeDecisionVariant) -> URLRequest? {
         guard PlexProbeAPI.isPlainKey(ratingKey), isSessionID(session), mediaIndex >= 0 else { return nil }
         var components = URLComponents(url: server.appending(path: "video/:/transcode/universal")
             .appending(path: endpoint), resolvingAgainstBaseURL: false)!
-        components.queryItems = queryItems(request, ratingKey: ratingKey, mediaIndex: mediaIndex, session: session)
+        variant.setQuery(queryItems(request, ratingKey: ratingKey, mediaIndex: mediaIndex, session: session),
+                         on: &components, kind: .transcode)
         var urlRequest = base(components.url!, token: token, client)
+        variant.applyHeaders(to: &urlRequest)
         urlRequest.setValue(profileExtra(request, container: container).joined(separator: "+"),
                             forHTTPHeaderField: "X-Plex-Client-Profile-Extra")
         urlRequest.setValue(session, forHTTPHeaderField: "X-Plex-Session-Identifier")

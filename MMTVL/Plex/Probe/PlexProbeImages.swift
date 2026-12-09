@@ -707,10 +707,36 @@ nonisolated enum PlexProbeImages {
         return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
     }
 
-    /// The whole image, decoded now. JPEG only.
+    /// Security low 3: the largest image the full decode draws (4096 × 4096 pixels in all, 64 MB as a bitmap; a grid
+    /// poster is well under 1 megapixel). A larger declared size is refused, counted as a full-decode failure.
+    static let maxFullDecodePixels = 4096 * 4096
+
+    /// The whole image, decoded now. JPEG only. Step 4.1a: the dry run's full decodes read 0.0 ms, below the
+    /// thumbnail's 0.4 ms: `CGImageSourceCreateImageAtIndex` may hand back an image whose pixels are decoded lazily, or
+    /// reuse ImageIO's work on the same bytes. So the decode starts from its own copy of the bytes and a new source with
+    /// caching off, and the pixels are forced by drawing the image into a bitmap context at its full size (8 bits per
+    /// component, sRGB); the result is that bitmap. Callers time this whole function.
     static func fullDecode(_ data: Data) -> CGImage? {
-        guard let source = jpegSource(data) else { return nil }
-        return CGImageSourceCreateImageAtIndex(source, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary)
+        // A copy into new storage, so no work ImageIO kept for `data` (the thumbnail's) can be reused.
+        let fresh = Data(Array(data))
+        // Security low 3: the header's size is checked before anything is decoded or allocated.
+        guard let source = jpegSource(fresh),
+              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let declaredWidth = properties[kCGImagePropertyPixelWidth] as? Int,
+              let declaredHeight = properties[kCGImagePropertyPixelHeight] as? Int,
+              declaredWidth > 0, declaredHeight > 0, declaredWidth <= maxFullDecodePixels / declaredHeight,
+              let image = CGImageSourceCreateImageAtIndex(source, 0, [kCGImageSourceShouldCache: false] as CFDictionary),
+              image.width > 0, image.height > 0,
+              // The image's own size, not only the header's, stays under the cap (before the bitmap is made).
+              image.width <= maxFullDecodePixels / image.height,
+              let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let context = CGContext(data: nil, width: image.width, height: image.height, bitsPerComponent: 8,
+                                      bytesPerRow: 0, space: space,
+                                      bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+        else { return nil }
+        context.interpolationQuality = .none
+        context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        return context.makeImage()
     }
 
     // MARK: Files

@@ -16,8 +16,14 @@ nonisolated enum MPVLogText {
     /// which `MPVOptions.messageLevels` lets through at verbose level from `vo/libmpv` only.
     static func forwards(level: String, text: String) -> Bool {
         switch level {
-        case "fatal", "error", "warn": true
-        default: text.contains(renderStuckText)
+        case "fatal", "error", "warn": return true
+        default:
+            #if MMTVL_DEV || DEBUG
+            // M17 step 4.1a: the probe's core lets libmpv_render's verbose lines through, for the one that names the
+            // renderer that draws (`PlexProbeRendererReport`). Live TV's cores never ask for them.
+            if PlexProbeRendererReport.isRendererText(text) { return true }
+            #endif
+            return text.contains(renderStuckText)
         }
     }
 

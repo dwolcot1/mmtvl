@@ -72,6 +72,9 @@ final class StubProbePlayer: PlexProbePlaying {
     }
 
     func snapshot() async -> PlexProbeSnapshot { snapshotToReturn }
+
+    /// Step 4.1a: what mpv said drew.
+    var drawnRenderer: String? = "gpu-next"
 }
 
 /// M17 step 2.2: the probe screen's states and keys, with a fake server and a stub player (no mpv, no network).

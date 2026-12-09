@@ -55,7 +55,7 @@ struct PlexProbeTranscodeTests {
         #expect(T.profileExtra(.video1080p8M, container: nil).contains { $0.contains("name=video.height&value=1080") })
         #expect(query(.audio6chAC3)["directStreamAudio"] == "0")
         #expect(T.profileExtra(.audio6chAC3, container: nil)
-                == ["add-transcode-target-codec(type=videoProfile&context=streaming&protocol=hls&audioCodec=ac3)",
+                == ["add-transcode-target-codec(type=videoProfile&context=streaming&protocol=hls&videoCodec=h264&audioCodec=ac3)",
                     "add-limitation(scope=videoAudioCodec&scopeName=*&type=upperBound&name=audio.channels&value=6&isRequired=true)"])
         #expect(T.profileExtra(.refusesContainer, container: "mkv")
                 == ["add-limitation(scope=videoContainer&scopeName=*&type=notMatch&name=media.container&value=mkv&isRequired=true)"])
