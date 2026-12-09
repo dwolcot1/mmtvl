@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress** · 19 / 23 steps done · Updated 2026-12-09
+**Overall: 🔵 In progress** · 19 / 24 steps done · Updated 2026-12-09
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -23,7 +23,8 @@
 | 2.4 | Transcode check | implementer, security | 🟡 Done, on-screen checks open | ✅ PASS | `381c182` on `m17-probe`; suite 2364 tests, 1 known failure (Pending approvals 1); security: nothing Medium or above, 4 lows fixed; QA minors fixed; request paths and profile directives **unverified against a real server**; Pending approvals 13 |
 | 3.1 | Poster measurements | implementer | 🟡 Done, pending approval, no real run yet | ✅ PASS | `344c328` on `m17-probe` (review fixes in `62bc982`); suite 2402 tests, 1 known failure (Pending approvals 1); QA: 2 majors (untested live fetch; cache folder permissions) and 3 minors fixed; **no run against a real server yet**; Pending approvals 14 |
 | 3.2 | Grid benchmarks | implementer | 🟡 Done, pending approval, not seen on screen | ✅ PASS | `62bc982` on `m17-probe`; suite 2402 tests, 1 known failure (Pending approvals 1); QA: 1 minor fixed; grids A/B draw a shadow and a spring that C doesn't (for the findings report); **no grid seen on screen yet**; Pending approvals 14 |
-| 4.1 | Dry run on the dev Mac | qa-deep | 🔵 In progress (the user is driving it) | – | 2026-12-09, the user: no file in HLG, DV profile 5, DV profile 8.4 (list not complete yet); several films played down the classes with no issue |
+| 4.1 | Dry run on the dev Mac | qa-deep | 🟡 Run and read; one fault found (4.1a); a short re-run is open | ✅ PASS (records) | 2026-12-09, driven by the user: no crash or hang; token grep 0; no title in a session log line; 19 records complete; **every decision request answered 400** (Deviations); no file in HLG, DV 5, DV 8.4; 7 classes with files not played (ASS, sidecar, 60 fps, interlaced, MPEG-2, VC-1, AV1); grid margins 2 and 4 and the third transcode row not run |
+| 4.1a | Fixes from the dry run: the decision request's 400 (variants tried by the probe), transcode request defects, record gaps | implementer | 🔵 In progress | – | worktree `m17-probe` |
 | 4.2 | Security review of the probe branch | security-reviewer | 🟡 Done, lows open | ✅ PASS | over `master...62bc982`: **nothing High or Medium**; 8 lows (7 new, 1 carried), none fixed yet; Pending approvals 15 |
 | 4.2a | The four cheap lows of 4.2's review (Pending approvals 15) | implementer | 🟡 Done, pending approval | ✅ PASS | `e548d79` on `m17-probe`; suite 2409 tests passed (QA's own run); scripts: variant 143, release-checks 83, make-appcast 50; QA minors: multi-picture JPEGs are skipped, the strict path shape (Pending approvals 16); then `master` merged in (`b7d7d7f`: 1.4.1, build 53) |
 | 4.3 | Dev build D2 and the TV session | human, release | ⬜ Not started | – | |
@@ -39,15 +40,14 @@ QA column: ✅ PASS · ❌ FAIL (round n) · – not run.
 
 This table is the source of truth for progress; the step checkboxes below mirror it.
 
-> **Next session starts here:** three things wait for the user. (1) **Step 0.9's on-screen checks**: Dev
-> build 53 is running on the mini (production stopped); then `scripts/deploy-mm.sh --switch prod` (ask)
-> and a restart. (2) **Step 4.1's dry run** on this Mac, driven by the user from the checklist in the
-> run's final report (Debug build from the worktree `.claude/worktrees/m17-probe`, branch `m17-probe`,
-> which has `master` merged in at `b7d7d7f`); afterwards `qa-deep` reads `probe/results.jsonl`,
-> `images.json`, `grids.jsonl` and the log. (3) **Step 4.3**: `scripts/release.sh --dev` on `m17-probe`
-> (Dev build D2), deploy (ask), the TV session. Read: `CLAUDE.md`, this file's *Design* and steps
+> **Next session starts here:** step **4.1a** (worktree `.claude/worktrees/m17-probe`, branch `m17-probe`): the
+> fixes from the dry run, above all the decision request's 400 (Deviations, 2026-12-09). When it is
+> built and QA'd: the user runs **Decision Check** and one transcode row on this Mac (Debug build,
+> `-windowed YES -plexProbe YES`), `qa-deep` reads `probe/decision-check.json` and the log, the branch
+> merges `master`, is scanned and pushed. Then step 4.3: `scripts/release.sh --dev` on `m17-probe` (Dev
+> build D2), deploy (ask), the TV session. Steps 0.8 and 0.9 are done; production 1.4.1 build 52 runs on
+> the mini, Dev build 53 is installed beside it. Read: `CLAUDE.md`, this file's *Design* and steps
 > 4.1–4.3. Verify with: `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test`.
-> In flight: none.
 
 | | |
 |---|---|
@@ -1189,6 +1189,32 @@ Run questions (2026-12-09, the resumed run):
   thumb has that shape (a non-zero `unusablePosterPaths` in the dry run says otherwise).
   `m17-probe` then merged `master` (`b7d7d7f`); the untracked `.vscode/settings.json` in the
   worktree was identical to `master`'s and was removed for the merge.
+- **2026-12-09, step 4.1 (the dry run, read by `qa-deep`):** the Debug build writes to
+  `~/Library/Application Support/MMTVL/probe/` (folder 0700, files 0600). No crash, hang or
+  diagnostic report; step 2.2's grep prints 0 over the whole subsystem log; no title in any session
+  log line. `results.jsonl`: 15 direct playbacks over 13 classes (9 Good, 0 Problem, 1 skipped), all
+  with `hwdec-current` videotoolbox, **`current-ao` coreaudio**, no dropped, mistimed or delayed
+  frames, first frame 173–884 ms; seek test 20 seeks, median 323 ms, slowest 814 ms, none timed out;
+  output was 2 channels (this Mac's device). `images.json`: 864 posters, no failure in 6 passes;
+  cold p50 116 / 138 / 471 ms at 4 / 8 / 16 at a time (sizes 216×324, 324×486, 486×729), warm 1.6–9.6
+  ms; 16.7 / 32.1 / 63.0 KB per poster (14.2 / 27.8 / 55.1 MB the library); 81 s in all;
+  `unusablePosterPaths` 0 (Pending approvals 16 holds on this server). `grids.jsonl`, margin 1 only:
+  all three hold 16.67 ms at p99 (frames over 1.5×: lazy 1, windowed 0, collection 10; none over
+  2×), 59–64 MiB, blank cells 619 / 726 / 503. mpv lines worth knowing: one
+  `INVALID_FRAMEBUFFER_OPERATION` on the switch to renderer `gpu`; "Multiple Dolby Vision RPUs"
+  warnings on DV files; no channel-layout, shader, "stuck" or TLS error.
+  **The fault:** every `…/transcode/universal/decision` request got **400** (15 of 15 direct, 4 of 4
+  transcode; same 384-byte answer in 2–14 ms), so direct play ran without a decision (no 503) and
+  no transcode check could start (no session was made). Cause not known; it is in what both
+  requests share. Candidates, from open clients and the community API spec: no client profile
+  matches (`X-Plex-Client-Profile-Name: Generic`, or platform `Chrome`), the non-ASCII
+  `X-Plex-Device-Name`, `subtitles=none`, a missing `hasMDE=1`, the raw `/` in `path`. Findings F's
+  "unverified until a real server answers" stands. **M18's `PlexKit` will meet the same rejection.**
+  Also found: `videoQuality=100` (the spec's maximum is 99); the AC-3 directive names no video
+  codec; a non-2xx decision and a skipped verdict leave no trace in the record; the record doesn't
+  say which renderer drew; the full-decode times (0.0 ms) aren't real decodes. All go to step 4.1a.
+  **Taken (Pending approvals 18).** Not run in the dry run: 7 classes with files, grid margins 2
+  and 4, the third transcode row, a 200-item poster cap (the probe has none; the whole library ran).
 
 ## Pending approvals
 
@@ -1211,6 +1237,7 @@ Run questions (2026-12-09, the resumed run):
 | 15 | 2026-12-05 | 4.2 | Eight lows from the security review of the probe branch: a poster path may name any path on the server (L17's read-only rule rests on the server's own metadata); `posters.json` names aren't checked before they are read; the poster folder's parent may be a link; posters are decoded whatever their real format; the poster cache is never cleaned; a SIGTERM (`--switch prod`) during a transcode check leaves the session to time out; `release.sh --dev` doesn't run `verify-checksums.sh`; the account-token fallback now also covers poster requests | Left open while the on-screen run is in progress; the cheap ones (poster path pattern, name pattern, JPEG-only decode, checksums in `release.sh --dev`) are to be fixed before the Dev build of this branch | Fix all eight; or accept all for a Dev-only spike | One implementer + QA round | Approved 2026-12-09 |
 | 16 | 2026-12-09 | 4.2a | How strict the poster path and JPEG checks are | Paths only `/library/metadata/<digits>/(thumb|art)/<digits>`; multi-picture JPEGs (MPO) skipped; both counted in `images.json` | Widen to other `/library/…` shapes; accept multi-picture JPEGs | A few lines in `PlexProbeImages.swift` and its tests; needed only if the dry run shows a count above 0 | |
 | 17 | 2026-12-09 | 4.2a | Four lows from the security pass on step 4.2a (none new in it; all need the same user or a local account): cached posters and `posters.json` are read through links with no size cap; `check_vendored_frameworks` passes when `verify-checksums.sh` is missing even if the project still links the local package; the archive reuses `build/`, so Xcode may link an older copy of an xcframework than the one hashed (**unverified**: change a byte in the copy under `build/`, archive, see which is linked); `Vendor/MPVKit-local/.swiftpm` is mode 0777 | Left as they are for a Dev-only spike | `chmod 755` the folder; lstat and cap the reads; fail the check when the project links the package and the script is missing | One small implementer + QA round | |
+| 18 | 2026-12-09 | 4.1a | How to settle the decision request's 400 when nobody but the user's server can answer | The probe tries the candidate request variants itself (baseline, then each single change, then all), uses the first that gets a 2xx for the session, logs and records names and status codes, and has a "Decision Check" tool that shows the whole table | A diagnostic-only tool and a second fix round; the user sends the server's own log | Less throwaway code, one more round trip with the user | |
 
 ## Closing
 
