@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress** · 17 / 23 steps done · Updated 2026-12-09
+**Overall: 🔵 In progress** · 18 / 23 steps done · Updated 2026-12-09
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -25,7 +25,7 @@
 | 3.2 | Grid benchmarks | implementer | 🟡 Done, pending approval, not seen on screen | ✅ PASS | `62bc982` on `m17-probe`; suite 2402 tests, 1 known failure (Pending approvals 1); QA: 1 minor fixed; grids A/B draw a shadow and a spring that C doesn't (for the findings report); **no grid seen on screen yet**; Pending approvals 14 |
 | 4.1 | Dry run on the dev Mac | qa-deep | ⬜ Not started | – | |
 | 4.2 | Security review of the probe branch | security-reviewer | 🟡 Done, lows open | ✅ PASS | over `master...62bc982`: **nothing High or Medium**; 8 lows (7 new, 1 carried), none fixed yet; Pending approvals 15 |
-| 4.2a | The four cheap lows of 4.2's review (Pending approvals 15) | implementer | 🔵 In progress | – | worktree `m17-probe` |
+| 4.2a | The four cheap lows of 4.2's review (Pending approvals 15) | implementer | 🟡 Done, pending approval | ✅ PASS | `e548d79` on `m17-probe`; suite 2409 tests passed (QA's own run); scripts: variant 143, release-checks 83, make-appcast 50; QA minors: multi-picture JPEGs are skipped, the strict path shape (Pending approvals 16); then `master` merged in (`b7d7d7f`: 1.4.1, build 53) |
 | 4.3 | Dev build D2 and the TV session | human, release | ⬜ Not started | – | |
 | 4.4 | Fixes or fallback pass (Dev build D3, only if needed) | implementer, human | ⬜ Not started | – | |
 | 4.5 | Findings report | doc | ⬜ Not started | – | |
@@ -39,13 +39,15 @@ QA column: ✅ PASS · ❌ FAIL (round n) · – not run.
 
 This table is the source of truth for progress; the step checkboxes below mirror it.
 
-> **Next session starts here:** step 4.1, the dry run on this Mac, which needs a person at the keys (an agent's shell can't send keystrokes or take screenshots here): in the signed-in build, the on-screen checks of steps 2.2–3.2 (and, with this Mac unlocked, step 1.2's Live TV check), on the branch
-> `m17-probe` (worktree `.claude/worktrees/m17-probe`, cut from `master` after PR #23). Steps 0.8 and 0.9 wait for the user.
-> Read: `CLAUDE.md`, this
-> file's *Design* and step 2.3. Verify with:
-> `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test`.
-> Every question under *Decisions needed from the user* is answered (2026-12-05). In flight: none. Step 1.1's
-> package is staged outside the repo (`~/Developer/mpvkit-build/MPVKit-local/`) until `m17-probe` exists.
+> **Next session starts here:** three things wait for the user. (1) **Step 0.9's on-screen checks**: Dev
+> build 53 is running on the mini (production stopped); then `scripts/deploy-mm.sh --switch prod` (ask)
+> and a restart. (2) **Step 4.1's dry run** on this Mac, driven by the user from the checklist in the
+> run's final report (Debug build from the worktree `.claude/worktrees/m17-probe`, branch `m17-probe`,
+> which has `master` merged in at `b7d7d7f`); afterwards `qa-deep` reads `probe/results.jsonl`,
+> `images.json`, `grids.jsonl` and the log. (3) **Step 4.3**: `scripts/release.sh --dev` on `m17-probe`
+> (Dev build D2), deploy (ask), the TV session. Read: `CLAUDE.md`, this file's *Design* and steps
+> 4.1–4.3. Verify with: `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test`.
+> In flight: none.
 
 | | |
 |---|---|
@@ -1167,6 +1169,26 @@ Run questions (2026-12-09, the resumed run):
   account token when there is no server token (as Continue Watching does); no response size cap on
   the probe's requests; the 512 + 256 MiB demuxer cache; a token split across two log lines isn't
   redacted. Noted, not changed: `PlexAccount.connect()` logs the server's host (existing code).
+- **2026-12-09, step 0.8:** 1.4.1 build 52 released (`v1.4.1` on `e04105b`), installed on the mini by
+  `deploy-mm.sh`, published after the user's check. Read back: release Latest, live feed 52 / 1.4.1,
+  the published zip's SHA-256 equal to the built one.
+- **2026-12-09, step 0.9 (so far):** Dev build 53 made from `master` (`a2182f8`), "Build 53 (Dev)"
+  `8039f54` pushed. `deploy-mm.sh --dev`: the first sync on the mini `ok: true` (11 files, 6 accounts
+  copied; `iptv-guide-url` absent), Dev running, production stopped, production's folder untouched.
+  **Settled on the mini:** `open -W -g -n … -syncToDev YES` from SSH, the Developer ID requirement
+  against a notarized Dev, a first sync into an empty Dev Keychain, `spctl`'s text for a stapled Dev.
+  **Still for the user:** the grants, no Keychain prompt on screen, tiles / Live TV / Plex / PIN / a
+  phone, `--switch prod`, a restart (production at login). No `AppVariant` line yet (L6 not exercised).
+- **2026-12-09, step 4.2a:** the four fixes, each checked on every route (the library page and each
+  fetch pass; the manifest, the grids' poster window and the decode pass; both decoders). Counts go
+  to `images.json` (`unusablePosterPaths`, `skippedNotJPEG`, `skippedBadName`) and `grids.jsonl`
+  (`postersSkipped`) and to count-only log lines. `release.sh --dev` runs
+  `check_vendored_frameworks Vendor/MPVKit-local` after the counter check, before the bump.
+  **Taken (Pending approvals 16):** poster paths only as `/library/metadata/<digits>/(thumb|art)/<digits>`;
+  a JPEG must be single-picture. **Unverified until a real server answers:** that every movie's
+  thumb has that shape (a non-zero `unusablePosterPaths` in the dry run says otherwise).
+  `m17-probe` then merged `master` (`b7d7d7f`); the untracked `.vscode/settings.json` in the
+  worktree was identical to `master`'s and was removed for the merge.
 
 ## Pending approvals
 
@@ -1187,6 +1209,7 @@ Run questions (2026-12-09, the resumed run):
 | 13 | 2026-12-05 | 2.4 | mpv fetches the transcode's media playlist itself, and reloads it, without the app's origin check (the app checks the copy it fetched). Only the server could abuse it, and it already holds the token | Left as is for the probe (security review: acceptable) | A loopback relay for transcode loads that re-checks every reload | A larger implementer + QA round | Approved 2026-12-09 |
 | 14 | 2026-12-05 | 3.1, 3.2 | How to read four loose points of the plan | Cold passes at 1×, 1.5× and 2.25× the grid's size (4, 8, 16 at a time), each followed by a warm pass; only grid-size posters kept on disk; "then pages" = 10 s of Channel Down at the repeat rate; blank cells sampled per frame over the visible rows, the same rule for all three grids | Fresh sizes a few pixels apart so cold times compare across concurrencies; keep every size (2.5–3 GB); a fixed page count; per-grid draw hooks | A small implementer + QA round | Approved 2026-12-09 |
 | 15 | 2026-12-05 | 4.2 | Eight lows from the security review of the probe branch: a poster path may name any path on the server (L17's read-only rule rests on the server's own metadata); `posters.json` names aren't checked before they are read; the poster folder's parent may be a link; posters are decoded whatever their real format; the poster cache is never cleaned; a SIGTERM (`--switch prod`) during a transcode check leaves the session to time out; `release.sh --dev` doesn't run `verify-checksums.sh`; the account-token fallback now also covers poster requests | Left open while the on-screen run is in progress; the cheap ones (poster path pattern, name pattern, JPEG-only decode, checksums in `release.sh --dev`) are to be fixed before the Dev build of this branch | Fix all eight; or accept all for a Dev-only spike | One implementer + QA round | Approved 2026-12-09 |
+| 16 | 2026-12-09 | 4.2a | How strict the poster path and JPEG checks are | Paths only `/library/metadata/<digits>/(thumb|art)/<digits>`; multi-picture JPEGs (MPO) skipped; both counted in `images.json` | Widen to other `/library/…` shapes; accept multi-picture JPEGs | A few lines in `PlexProbeImages.swift` and its tests; needed only if the dry run shows a count above 0 | |
 
 ## Closing
 
