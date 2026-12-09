@@ -24,7 +24,8 @@
 | 3.1 | Poster measurements | implementer | 🟡 Done, pending approval, no real run yet | ✅ PASS | `344c328` on `m17-probe` (review fixes in `62bc982`); suite 2402 tests, 1 known failure (Pending approvals 1); QA: 2 majors (untested live fetch; cache folder permissions) and 3 minors fixed; **no run against a real server yet**; Pending approvals 14 |
 | 3.2 | Grid benchmarks | implementer | 🟡 Done, pending approval, not seen on screen | ✅ PASS | `62bc982` on `m17-probe`; suite 2402 tests, 1 known failure (Pending approvals 1); QA: 1 minor fixed; grids A/B draw a shadow and a spring that C doesn't (for the findings report); **no grid seen on screen yet**; Pending approvals 14 |
 | 4.1 | Dry run on the dev Mac | qa-deep | 🟡 Run and read; one fault found (4.1a); a short re-run is open | ✅ PASS (records) | 2026-12-09, driven by the user: no crash or hang; token grep 0; no title in a session log line; 19 records complete; **every decision request answered 400** (Deviations); no file in HLG, DV 5, DV 8.4; 7 classes with files not played (ASS, sidecar, 60 fps, interlaced, MPEG-2, VC-1, AV1); grid margins 2 and 4 and the third transcode row not run |
-| 4.1a | Fixes from the dry run: the decision request's 400 (variants tried by the probe), transcode request defects, record gaps | implementer, security | 🟡 Done, the user's re-run open | ✅ PASS (round 2) | `8e003c5` on `m17-probe` (not pushed yet); suite 2436 tests passed, Staging builds; security: 1 Medium (a body excerpt in the log) fixed and closed by QA, 2 lows fixed; **whether a variant clears the 400 is known only after the user's Decision Check** |
+| 4.1a | Fixes from the dry run: the decision request's 400 (variants tried by the probe), transcode request defects, record gaps | implementer, security | 🟡 Done; re-run 2026-12-09: the 400 is cleared, transcoding still refused (4.1b) | ✅ PASS (round 2) | `8e003c5` on `m17-probe` (not pushed yet); suite 2436 tests passed, Staging builds; security: 1 Medium (a body excerpt in the log) fixed and closed by QA, 2 lows fixed; **the user's Decision Check: 200 for `client-profile-generic`, `platform-chrome` and `all`**, 400 for the other five; the renderer line shows (`gpu-next`) |
+| 4.1b | The decision is 200 but the server has no HLS conversion profile: the probe sends its own transcode target and counts a variant only when conversion is available | implementer | 🔵 In progress | – | Pending approvals 19 |
 | 4.2 | Security review of the probe branch | security-reviewer | 🟡 Done, lows open | ✅ PASS | over `master...62bc982`: **nothing High or Medium**; 8 lows (7 new, 1 carried), none fixed yet; Pending approvals 15 |
 | 4.2a | The four cheap lows of 4.2's review (Pending approvals 15) | implementer | 🟡 Done, pending approval | ✅ PASS | `e548d79` on `m17-probe`; suite 2409 tests passed (QA's own run); scripts: variant 143, release-checks 83, make-appcast 50; QA minors: multi-picture JPEGs are skipped, the strict path shape (Pending approvals 16); then `master` merged in (`b7d7d7f`: 1.4.1, build 53) |
 | 4.3 | Dev build D2 and the TV session | human, release | ⬜ Not started | – | |
@@ -40,12 +41,16 @@ QA column: ✅ PASS · ❌ FAIL (round n) · – not run.
 
 This table is the source of truth for progress; the step checkboxes below mirror it.
 
-> **Next session starts here:** the **user's re-run of step 4.1** on this Mac with step 4.1a's build
-> (`8e003c5` on `m17-probe`, worktree `.claude/worktrees/m17-probe`, committed, **not pushed**): Debug
-> build, `-windowed YES -plexProbe YES`; tools menu → Decision Check; one playback, then a transcode
-> row; ideally Posters again (real full-decode times). Then `qa-deep` reads
-> `~/Library/Application Support/MMTVL/probe/decision-check.json`, the new `results.jsonl` lines and
-> the log. If a variant wins: record it (findings report, M18), push `m17-probe` (ask), then step 4.3:
+> **Next session starts here:** **step 4.1b** (in flight in worktree `.claude/worktrees/m17-probe`,
+> on top of `8e003c5`, committed, **not pushed**): the user's re-run (2026-12-09) got 200 from the
+> decision with the Generic profile or platform Chrome, but the server then said it has no conversion
+> profile for protocol hls, and `start.m3u8` answered 400 (Deviations). 4.1b sends an HLS transcode
+> target (`X-Plex-Client-Profile-Extra`) and reads the decision codes. After implementer → QA (and
+> security: it touches requests and logging) → commit: the **user re-runs** (Debug build,
+> `-windowed YES -plexProbe YES`; tools menu → Decision Check; one playback, then a transcode row),
+> `qa-deep` reads `~/Library/Application Support/MMTVL/probe/decision-check.json`, the new
+> `results.jsonl` lines and the log. When a transcode plays: record the variant (findings report,
+> M18), push `m17-probe` (ask), then step 4.3:
 > `scripts/release.sh --dev` on `m17-probe` (Dev build D2; merge `master` first if it moved), deploy
 > (ask), the TV session. If none wins: the server's own log is the next evidence (Deviations,
 > 2026-12-09). Production 1.4.1 build 52 runs on the mini; Dev build 53 is installed beside it.
@@ -1247,6 +1252,16 @@ Run questions (2026-12-09, the resumed run):
   log `String(describing: error)` (could carry the home folder's path). **Unverified until the
   user's run:** which variant, if any, gets a 2xx; that a real render context prints the renderer
   line; real full-decode times and memory over the whole library.
+- **2026-12-09, step 4.1 re-run (the user, Debug build of `8e003c5`):** Decision Check: 200 for
+  `client-profile-generic`, `platform-chrome` and `all`; 400 for baseline, `ascii-device-name`,
+  `subtitles-auto`, `has-mde`, `encoded-path`. So the 400 was the client identity: the server has no
+  profile for platform "macOS" with MMTVL's product name. Both transcode rows tried (1080p 8 Mb/s,
+  AC-3) then failed differently: the decision is 200 but says there is no conversion profile for
+  protocol hls, direct play is disabled (as asked), and neither is available; `start.m3u8` answers
+  400. A 200 is therefore not a success. The stats panel's renderer line reads "default → gpu-next".
+  **Taken (Pending approvals 19):** step 4.1b: the probe sends its own HLS transcode target with the
+  request (`X-Plex-Client-Profile-Extra`), on the decision and on `start.m3u8`, and a variant counts
+  only when the decision's codes say conversion is available.
 
 ## Pending approvals
 
@@ -1270,6 +1285,7 @@ Run questions (2026-12-09, the resumed run):
 | 16 | 2026-12-09 | 4.2a | How strict the poster path and JPEG checks are | Paths only `/library/metadata/<digits>/(thumb|art)/<digits>`; multi-picture JPEGs (MPO) skipped; both counted in `images.json` | Widen to other `/library/…` shapes; accept multi-picture JPEGs | A few lines in `PlexProbeImages.swift` and its tests; needed only if the dry run shows a count above 0 | Approved 2026-12-09 |
 | 17 | 2026-12-09 | 4.2a | Four lows from the security pass on step 4.2a (none new in it; all need the same user or a local account): cached posters and `posters.json` are read through links with no size cap; `check_vendored_frameworks` passes when `verify-checksums.sh` is missing even if the project still links the local package; the archive reuses `build/`, so Xcode may link an older copy of an xcframework than the one hashed (**unverified**: change a byte in the copy under `build/`, archive, see which is linked); `Vendor/MPVKit-local/.swiftpm` is mode 0777 | Left as they are for a Dev-only spike | `chmod 755` the folder; lstat and cap the reads; fail the check when the project links the package and the script is missing | One small implementer + QA round | Approved 2026-12-09 |
 | 18 | 2026-12-09 | 4.1a | How to settle the decision request's 400 when nobody but the user's server can answer | The probe tries the candidate request variants itself (baseline, then each single change, then all), uses the first that gets a 2xx for the session, logs and records names and status codes, and has a "Decision Check" tool that shows the whole table | A diagnostic-only tool and a second fix round; the user sends the server's own log | Less throwaway code, one more round trip with the user | Approved 2026-12-09 |
+| 19 | 2026-12-09 | 4.1b | The decision now answers 200 but the server has no HLS conversion profile for the Generic or Chrome identity | The probe sends an HLS transcode target of its own (`X-Plex-Client-Profile-Extra`: MPEG-TS, H.264, AAC/AC-3) with the identities that got 200, and counts a variant as working only when the decision's codes say conversion is available | Ask for DASH instead (needs a DASH demuxer in the libmpv build, unverified); drop transcoding from the spike and report it as not working | One more code round and one more short re-run by the user before the TV session | Open |
 
 ## Closing
 
