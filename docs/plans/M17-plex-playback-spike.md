@@ -44,9 +44,8 @@ This table is the source of truth for progress; the step checkboxes below mirror
 
 > **Next session starts here:** the **second TV sitting** on Dev build D3 is done (the user, 2026-12-09; the DTS-HD MA repeat and Part C closed without a run). D3 = build
 > 55 (`6620f94`, bump `e84b9c9`) is deployed to the mini (sync ok) and `m17-probe` is pushed. **The
-> mini runs MMTVL Dev build 55**; production 1.4.1 build 52 is installed and stopped. The user's
-> notes so far are in *Deviations & questions* (2026-12-09, second sitting). Next: `scripts/deploy-mm.sh --switch prod` (**ask**, release
-> agent, read back), collect the mini's probe files and log into the scratchpad (`qa-deep`,
+> mini runs production 1.4.1 build 52** again (switched and read back 2026-12-09, the user's yes); Dev build 55 stays installed. The user's
+> notes so far are in *Deviations & questions* (2026-12-09, second sitting). Next: collect the mini's probe files and log into the scratchpad (`qa-deep`,
 > read-only, never the repo), TV and receiver off; then step 4.5 (findings report), 4.6 (go/no-go).
 > The first sitting's files are in the scratchpad folder `tv-session/` on this Mac.
 > Verify with: `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test`.
