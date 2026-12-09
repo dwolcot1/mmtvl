@@ -98,12 +98,21 @@ final class PlexProbePosterWindow {
     @ObservationIgnored private var loading: Set<Int> = []
     @ObservationIgnored private var blankSeen: Set<Int> = []
     @ObservationIgnored private var closed = false
+    /// Step 4.2a: names that aren't the cache's (`PlexProbeImages.isCacheFileName`), dropped here, never joined to a path.
+    @ObservationIgnored let skippedNames: Int
+    /// Step 4.2a: files found not to be JPEG, never decoded (each counted once).
+    @ObservationIgnored private var notJPEGFiles: Set<String> = []
+
+    /// Posters skipped: a bad name or not JPEG.
+    var skippedPosters: Int { skippedNames + notJPEGFiles.count }
 
     init(files: [String], folder: URL, maxPixelSize: Int, itemCount: Int = PlexProbeGridLayout.itemCount) {
-        self.files = files
+        let usable = files.filter(PlexProbeImages.isCacheFileName)
+        self.files = usable
+        self.skippedNames = files.count - usable.count
         self.folder = folder
         self.maxPixelSize = maxPixelSize
-        self.itemCount = files.isEmpty ? 0 : itemCount
+        self.itemCount = usable.isEmpty ? 0 : itemCount
     }
 
     func slot(_ index: Int) -> PlexProbePosterSlot {
@@ -172,10 +181,19 @@ final class PlexProbePosterWindow {
             loading.insert(index)
             let maxPixelSize = maxPixelSize
             Task { [weak self] in
-                let image = await Self.decode(url, maxPixelSize: maxPixelSize)
-                self?.finish(index, image)
+                let outcome = await Self.decode(url, maxPixelSize: maxPixelSize)
+                if case .notJPEG = outcome { self?.notJPEGFiles.insert(url.lastPathComponent) }
+                self?.finish(index, outcome.image)
             }
         }
+    }
+
+    nonisolated private enum Decoded: Sendable {
+        case image(CGImage)
+        case notJPEG
+        case failed
+
+        var image: CGImage? { if case .image(let image) = self { image } else { nil } }
     }
 
     private func finish(_ index: Int, _ image: CGImage?) {
@@ -191,9 +209,11 @@ final class PlexProbePosterWindow {
         pump()
     }
 
-    @concurrent nonisolated private static func decode(_ url: URL, maxPixelSize: Int) async -> CGImage? {
-        guard let data = try? Data(contentsOf: url) else { return nil }
-        return PlexProbeImages.thumbnail(data, maxPixelSize: maxPixelSize)
+    /// JPEG only (step 4.2a): anything else is never decoded.
+    @concurrent nonisolated private static func decode(_ url: URL, maxPixelSize: Int) async -> Decoded {
+        guard let data = try? Data(contentsOf: url) else { return .failed }
+        guard PlexProbeImages.isJPEG(data) else { return .notJPEG }
+        return PlexProbeImages.thumbnail(data, maxPixelSize: maxPixelSize).map(Decoded.image) ?? .failed
     }
 }
 
@@ -219,6 +239,8 @@ nonisolated struct PlexProbeGridRecord: Codable, Equatable, Sendable {
     var decodedPostersPeak: Int
     var decodedPostersAtEnd: Int
     var blankCellsSeen: Int
+    /// Step 4.2a: posters never decoded, their name not the cache's or their file not JPEG.
+    var postersSkipped = 0
     var downPresses: Int
     var pagePresses: Int
     var seconds: Double
@@ -259,7 +281,7 @@ nonisolated struct PlexProbeGridRecord: Codable, Equatable, Sendable {
             + "\(framesOver150Percent) over 1.5×, \(framesOver200Percent) over 2×, "
             + String(format: "longest %.1f ms; ", longestFrameMilliseconds)
             + "peak \(PlexProbeImages.megabytes(Int(peakPhysFootprintBytes))); \(decodedPostersPeak) posters held at most; "
-            + "\(blankCellsSeen) blank cells"
+            + "\(blankCellsSeen) blank cells" + (postersSkipped > 0 ? "; \(postersSkipped) posters skipped" : "")
     }
 }
 
@@ -454,7 +476,8 @@ final class PlexProbeGridModel {
             framesOver150Percent: summary.over150Percent, framesOver200Percent: summary.over200Percent,
             longestFrameMilliseconds: summary.longestMilliseconds, peakPhysFootprintBytes: peakMemory,
             startPhysFootprintBytes: startMemory, decodedPostersPeak: posters.peakHeld,
-            decodedPostersAtEnd: posters.held, blankCellsSeen: posters.blankCells, downPresses: downs,
+            decodedPostersAtEnd: posters.held, blankCellsSeen: posters.blankCells,
+            postersSkipped: posters.skippedPosters, downPresses: downs,
             pagePresses: pages, seconds: (seconds * 10).rounded() / 10, completed: completed)
         PlexProbeLog.logger.notice("\(record.logLine, privacy: .public)")
         do {

@@ -5,6 +5,7 @@ import Darwin
 import Foundation
 import ImageIO
 import os
+import UniformTypeIdentifiers
 
 /// M17 step 3.1 (D62's numbers): poster fetch and decode times over the largest movie library (at most `maxItems`
 /// items). Every poster comes through `PlexAPI.imageURL` at the grid's exact pixel size (`Grid`'s cell × the canvas
@@ -89,18 +90,25 @@ nonisolated enum PlexProbeImages {
         var itemCount: Int
         var keys: [String]
         var totalSize: Int?
+        /// Rating keys of items whose `thumb` isn't usable (`isUsableThumb`): skipped, counted.
+        var unusableThumbKeys: [String] = []
     }
 
-    /// A `thumb` the server is asked to transcode: a plain absolute path on the server (`/library/metadata/…`), never
-    /// a URL, which would have the server fetch another host.
-    /// QA m4: no `..` path segment either. A query (`?`, normal in Plex's art paths) or `#` is kept: the whole thumb
-    /// is percent-encoded into the `url=` parameter, so neither reaches the request's own query or fragment.
+    /// A `thumb` the server is asked to transcode: exactly the shape of Plex's own item art,
+    /// `/library/metadata/<digits>/thumb/<digits>` (or `/art/`), ASCII only. Step 4.2a (Pending approvals 15): L17's
+    /// read-only rule shouldn't rest on the server's metadata naming a harmless path, so anything else (another path
+    /// on the server, a query, `..`, a scheme or host) is never requested; the library counts it
+    /// (`Library.unusableThumbs`).
     static func isUsableThumb(_ path: String) -> Bool {
-        let pathPart = path.split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false).first ?? ""
-        return path.hasPrefix("/") && !path.hasPrefix("//") && !path.contains("\\") && !path.contains("://")
-            && path.count <= 512 && !path.contains(where: { $0.isWhitespace || $0.isNewline })
-            && !pathPart.split(separator: "/").contains("..")
+        guard path.utf8.count <= 64,
+              path.utf8.allSatisfy({ isASCIIDigit($0) || (0x61...0x7A).contains($0) || $0 == 0x2F }) else { return false }
+        let parts = path.split(separator: "/", omittingEmptySubsequences: false)
+        func number(_ part: Substring) -> Bool { (1...12).contains(part.utf8.count) && part.utf8.allSatisfy(isASCIIDigit) }
+        return parts.count == 6 && parts[0].isEmpty && parts[1] == "library" && parts[2] == "metadata"
+            && number(parts[3]) && (parts[4] == "thumb" || parts[4] == "art") && number(parts[5])
     }
+
+    private static func isASCIIDigit(_ byte: UInt8) -> Bool { (0x30...0x39).contains(byte) }
 
     private struct Envelope: Decodable {
         var MediaContainer: Container
@@ -126,12 +134,15 @@ nonisolated enum PlexProbeImages {
 
     static func decodeLibraryPage(_ data: Data) throws -> LibraryPage {
         let container = try JSONDecoder().decode(Envelope.self, from: data).MediaContainer
-        let posters = container.items.compactMap { row -> Poster? in
-            guard let key = row.ratingKey, let thumb = row.thumb, isUsableThumb(thumb) else { return nil }
-            return Poster(ratingKey: key, thumb: thumb)
+        var posters: [Poster] = []
+        var unusable: [String] = []
+        for row in container.items {
+            guard let key = row.ratingKey, let thumb = row.thumb else { continue }
+            if isUsableThumb(thumb) { posters.append(Poster(ratingKey: key, thumb: thumb)) } else { unusable.append(key) }
         }
         return LibraryPage(posters: posters, itemCount: container.items.count,
-                           keys: container.items.compactMap(\.ratingKey), totalSize: container.totalSize)
+                           keys: container.items.compactMap(\.ratingKey), totalSize: container.totalSize,
+                           unusableThumbKeys: unusable)
     }
 
     struct Library: Equatable, Sendable {
@@ -141,6 +152,8 @@ nonisolated enum PlexProbeImages {
         var posters: [Poster]
         /// The library has more items than were read.
         var capped: Bool
+        /// Items (of those read) whose `thumb` isn't the shape of Plex's item art: never requested.
+        var unusableThumbs = 0
     }
 
     /// Every movie library's items (at most `maxItems` each); the one with the most items wins.
@@ -156,6 +169,7 @@ nonisolated enum PlexProbeImages {
             var posters: [Poster] = []
             var seen = Set<String>()
             var capped = false
+            var unusable = 0
             while items < maxItems {
                 try Task.checkCancellation()
                 guard let request = PlexProbeAPI.sectionItemsRequest(server: server, token: token, client,
@@ -170,6 +184,7 @@ nonisolated enum PlexProbeImages {
                 let newPosters = page.posters.filter { freshKeys.contains($0.ratingKey) }
                 items += min(fresh.count, room)
                 posters += newPosters.prefix(room)
+                unusable += min(page.unusableThumbKeys.filter(freshKeys.contains).count, room)
                 start += page.itemCount
                 if fresh.count > room { capped = true }
                 if let total = page.totalSize {
@@ -181,7 +196,7 @@ nonisolated enum PlexProbeImages {
             }
             if items > best.items {
                 best = Library(movieLibraries: movies.count, items: items, posters: Array(posters.prefix(maxItems)),
-                               capped: capped)
+                               capped: capped, unusableThumbs: unusable)
             }
         }
         return best
@@ -220,6 +235,14 @@ nonisolated enum PlexProbeImages {
     /// The URL's SHA-256, hex, plus `.jpg` (no token or host in a file name).
     static func fileName(for url: URL) -> String {
         SHA256.hash(data: Data(url.absoluteString.utf8)).map { String(format: "%02x", $0) }.joined() + ".jpg"
+    }
+
+    /// Step 4.2a (Pending approvals 15): exactly `fileName(for:)`'s shape, 64 lower-case hex characters and `.jpg`.
+    /// Names read back from `posters.json` are checked with this before they are joined to the folder's path.
+    static func isCacheFileName(_ name: String) -> Bool {
+        let bytes = Array(name.utf8)
+        guard bytes.count == 68, name.hasSuffix(".jpg") else { return false }
+        return bytes.prefix(64).allSatisfy { isASCIIDigit($0) || (0x61...0x66).contains($0) }
     }
 
     // MARK: Fetching
@@ -386,6 +409,10 @@ nonisolated enum PlexProbeImages {
         var thumbnail: DecodeWay
         var full: DecodeWay
         var wallSeconds: Double
+        /// Step 4.2a: files that aren't JPEG (`isJPEG`), never decoded either way.
+        var skippedNotJPEG = 0
+        /// Step 4.2a: names that aren't the cache's (`isCacheFileName`), never opened.
+        var skippedBadName = 0
     }
 
     /// `images.json`.
@@ -395,6 +422,8 @@ nonisolated enum PlexProbeImages {
         var movieLibraries: Int
         var items: Int
         var itemsWithPoster: Int
+        /// Step 4.2a: items whose `thumb` isn't the shape of Plex's item art (`isUsableThumb`), never requested.
+        var unusablePosterPaths = 0
         /// The library has more than `maxItems` items.
         var capped: Bool
         /// Points to pixels (canvas scale × backing scale) on the screen it ran on.
@@ -455,7 +484,8 @@ nonisolated enum PlexProbeImages {
         guard !library.posters.isEmpty else { throw RunError.noPosters }
         PlexProbeLog.logger.notice("""
             Probe posters: \(library.items) items in the largest of \(library.movieLibraries) movie libraries\
-            \(library.capped ? " (capped)" : "", privacy: .public), \(library.posters.count) with a poster
+            \(library.capped ? " (capped)" : "", privacy: .public), \(library.posters.count) with a poster, \
+            \(library.unusableThumbs) with a poster path not asked for
             """)
         let grid = gridPixelSize(scale: pixelScale)
         var seenBefore = false
@@ -484,10 +514,14 @@ nonisolated enum PlexProbeImages {
                 for (name, way) in [("thumbnail", decode.thumbnail), ("full", decode.full)] {
                     PlexProbeLog.logger.notice("\(line(name, way, files: decode.files), privacy: .public)")
                 }
+                if decode.skippedNotJPEG + decode.skippedBadName > 0 {
+                    PlexProbeLog.logger.notice("Probe posters: decode skipped \(decode.skippedNotJPEG) not JPEG, \(decode.skippedBadName) with a bad name")
+                }
             }
         }
         let report = Report(date: date, movieLibraries: library.movieLibraries, items: library.items,
-                            itemsWithPoster: library.posters.count, capped: library.capped, pixelScale: pixelScale,
+                            itemsWithPoster: library.posters.count, unusablePosterPaths: library.unusableThumbs,
+                            capped: library.capped, pixelScale: pixelScale,
                             gridSize: grid, gridSizeSeenBefore: seenBefore, maxImageBytes: maxImageBytes,
                             passes: passes, decode: decode,
                             wallSeconds: seconds(clock.now - began))
@@ -512,10 +546,13 @@ nonisolated enum PlexProbeImages {
     }
 
     /// One pass, `concurrency` requests at a time. With `folder`, each body is written there. Returns the pass and the
-    /// written file names in library order.
-    static func fetchPass(posters: [Poster], concurrency: Int, warm: Bool, size: PixelSize, fetch: @escaping Fetch, server: URL,
-                          token: String, client: PlexAPI.ClientInfo, folder: URL?,
+    /// written file names in library order. A poster whose `thumb` isn't usable (`isUsableThumb`) is never requested:
+    /// it's counted as the failure `badPath`, outside `requests` and the response times.
+    static func fetchPass(posters allPosters: [Poster], concurrency: Int, warm: Bool, size: PixelSize, fetch: @escaping Fetch,
+                          server: URL, token: String, client: PlexAPI.ClientInfo, folder: URL?,
                           progress: (@Sendable (Progress) -> Void)?) async throws -> (Pass, [String]) {
+        let posters = allPosters.filter { isUsableThumb($0.thumb) }
+        let badPaths = allPosters.count - posters.count
         let clock = ContinuousClock()
         let began = clock.now
         var samples: [Sample] = []
@@ -573,6 +610,7 @@ nonisolated enum PlexProbeImages {
         let successes = samples.filter { $0.failure == nil }
         var failures: [String: Int] = [:]
         for sample in samples { if let failure = sample.failure { failures[failure, default: 0] += 1 } }
+        if badPaths > 0 { failures["badPath"] = badPaths }
         let pass = Pass(concurrency: concurrency, temperature: warm ? "warm" : "cold", size: size, requests: samples.count,
                         ok: successes.count, failures: failures, responseMilliseconds: Percentiles(samples.map(\.milliseconds)),
                         bytes: ByteSummary(successes.map(\.bytes)), wallSeconds: seconds(clock.now - began))
@@ -583,6 +621,8 @@ nonisolated enum PlexProbeImages {
     // MARK: Decoding
 
     /// Every file, one at a time: a thumbnail at the grid's size, then a full decode, each from a fresh image source.
+    /// A name that isn't the cache's is never opened, and a file that isn't JPEG never decoded: each is counted
+    /// (`skippedBadName`, `skippedNotJPEG`), not as a decode failure.
     static func decodeAll(_ files: [String], folder: URL, size: PixelSize,
                           progress: (@Sendable (Progress) -> Void)?) async throws -> Decode {
         let clock = ContinuousClock()
@@ -590,13 +630,22 @@ nonisolated enum PlexProbeImages {
         var thumbTimes: [Double] = [], fullTimes: [Double] = []
         var thumbBytes: [Int] = [], fullBytes: [Int] = []
         var thumbFailed = 0, fullFailed = 0
+        var notJPEG = 0, badName = 0
         let maxPixel = max(size.width, size.height)
         progress?(Progress(stage: .decoding, done: 0, total: files.count))
         for (index, name) in files.enumerated() {
             try Task.checkCancellation()
+            guard isCacheFileName(name) else {
+                badName += 1
+                continue
+            }
             guard let data = try? Data(contentsOf: folder.appending(path: name)) else {
                 thumbFailed += 1
                 fullFailed += 1
+                continue
+            }
+            guard isJPEG(data) else {
+                notJPEG += 1
                 continue
             }
             var start = clock.now
@@ -623,13 +672,32 @@ nonisolated enum PlexProbeImages {
                              decodedBytesMax: bytes.max() ?? 0, decodedBytesTotal: bytes.reduce(0, +), failed: failed)
         }
         return Decode(files: files.count, thumbnail: way(thumbTimes, thumbBytes, thumbFailed),
-                      full: way(fullTimes, fullBytes, fullFailed), wallSeconds: seconds(clock.now - began))
+                      full: way(fullTimes, fullBytes, fullFailed), wallSeconds: seconds(clock.now - began),
+                      skippedNotJPEG: notJPEG, skippedBadName: badName)
     }
 
-    /// The decoded bitmap at most `maxPixelSize` on its long side (decoded now, not when first drawn).
-    static func thumbnail(_ data: Data, maxPixelSize: Int) -> CGImage? {
-        guard let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary)
+    /// Step 4.2a (Pending approvals 15): posters are asked for as JPEG, so only JPEG is decoded, whatever the server
+    /// sent: the SOI marker (`FF D8 FF`), ImageIO's own reading of the type, `public.jpeg`, and a JPEG header it can
+    /// read (a pixel size). ImageIO calls anything starting with the marker `public.jpeg`, so the header is what
+    /// turns away another format behind JPEG's first bytes.
+    static func isJPEG(_ data: Data) -> Bool { jpegSource(data) != nil }
+
+    /// An image source over `data`, only when it's a JPEG (`isJPEG`).
+    private static func jpegSource(_ data: Data) -> CGImageSource? {
+        guard data.starts(with: [0xFF, 0xD8, 0xFF]),
+              let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary),
+              let type = CGImageSourceGetType(source), type as String == UTType.jpeg.identifier,
+              CGImageSourceGetCount(source) == 1,
+              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let width = properties[kCGImagePropertyPixelWidth] as? Int, width > 0,
+              let height = properties[kCGImagePropertyPixelHeight] as? Int, height > 0
         else { return nil }
+        return source
+    }
+
+    /// The decoded bitmap at most `maxPixelSize` on its long side (decoded now, not when first drawn). JPEG only.
+    static func thumbnail(_ data: Data, maxPixelSize: Int) -> CGImage? {
+        guard let source = jpegSource(data) else { return nil }
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
@@ -639,10 +707,9 @@ nonisolated enum PlexProbeImages {
         return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
     }
 
-    /// The whole image, decoded now.
+    /// The whole image, decoded now. JPEG only.
     static func fullDecode(_ data: Data) -> CGImage? {
-        guard let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary)
-        else { return nil }
+        guard let source = jpegSource(data) else { return nil }
         return CGImageSourceCreateImageAtIndex(source, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary)
     }
 
@@ -652,6 +719,10 @@ nonisolated enum PlexProbeImages {
     struct Manifest: Codable, Equatable, Sendable {
         var size: PixelSize
         var files: [String]
+        /// Set by `readManifest`, never written: names dropped because they aren't the cache's (`isCacheFileName`).
+        var ignoredFiles = 0
+
+        private enum CodingKeys: String, CodingKey { case size, files }
     }
 
     static func writeManifest(_ files: [String], size: PixelSize, folder: URL) throws {
@@ -682,9 +753,15 @@ nonisolated enum PlexProbeImages {
         guard chmod(folder.path, 0o700) == 0 else { throw FolderError.create(errno) }
     }
 
+    /// `posters.json`, keeping only names that are the cache's (`isCacheFileName`); the rest are counted in
+    /// `ignoredFiles`, never joined to a path.
     static func readManifest(folder: URL) -> Manifest? {
-        guard let data = try? Data(contentsOf: folder.appending(path: manifestFileName)) else { return nil }
-        return try? JSONDecoder().decode(Manifest.self, from: data)
+        guard let data = try? Data(contentsOf: folder.appending(path: manifestFileName)),
+              var manifest = try? JSONDecoder().decode(Manifest.self, from: data) else { return nil }
+        let files = manifest.files.filter(isCacheFileName)
+        manifest.ignoredFiles = manifest.files.count - files.count
+        manifest.files = files
+        return manifest
     }
 
     static func encoder() -> JSONEncoder {

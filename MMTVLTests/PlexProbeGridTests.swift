@@ -31,12 +31,15 @@ struct PlexProbeGridTests {
     private func posterFolder(count: Int = 3) throws -> (URL, PlexProbeImages.Manifest) {
         let folder = FileManager.default.temporaryDirectory.appending(path: "PlexProbeGridTests-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let files = (0..<count).map { "poster\($0).jpg" }
+        let files = (0..<count).map { Self.cacheName($0) }
         for file in files { try PlexProbeImagesTests.jpeg.write(to: folder.appending(path: file)) }
         let size = PlexProbeImages.PixelSize(width: 20, height: 30)
         try PlexProbeImages.writeManifest(files, size: size, folder: folder)
         return (folder, PlexProbeImages.Manifest(size: size, files: files))
     }
+
+    /// A name in the poster cache's shape (step 4.2a: 64 lower-case hex characters, `.jpg`).
+    nonisolated static func cacheName(_ n: Int) -> String { String(format: "%064x", n) + ".jpg" }
 
     private func waitUntil(_ condition: () -> Bool) async {
         for _ in 0..<500 where !condition() { try? await Task.sleep(for: .milliseconds(10)) }
@@ -91,7 +94,7 @@ struct PlexProbeGridTests {
         let (folder, manifest) = try posterFolder()
         defer { try? FileManager.default.removeItem(at: folder) }
         let window = PlexProbePosterWindow(files: manifest.files, folder: folder, maxPixelSize: 30, itemCount: 100)
-        #expect(window.file(4)?.lastPathComponent == "poster1.jpg")
+        #expect(window.file(4)?.lastPathComponent == Self.cacheName(1))
         var changes: [Int] = []
         window.onChange = { changes.append($0) }
         window.setWanted(0..<10, focus: 0)
@@ -127,6 +130,25 @@ struct PlexProbeGridTests {
         #expect(window.blankCells == 14)
         window.resetCounters()
         #expect(window.blankCells == 0)
+        window.close()
+    }
+
+    /// Step 4.2a: a name that isn't the cache's is dropped before it's joined to the folder; a file that isn't JPEG
+    /// is never decoded. Each is counted.
+    @Test func theWindowSkipsBadNamesAndFilesThatArentJPEG() async throws {
+        let (folder, manifest) = try posterFolder(count: 2)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let png = Self.cacheName(99)
+        try PlexProbeImagesTests.png.write(to: folder.appending(path: png))
+        let files = manifest.files + [png, "../outside.jpg", "poster.jpg", String(repeating: "A", count: 64) + ".jpg"]
+        let window = PlexProbePosterWindow(files: files, folder: folder, maxPixelSize: 30, itemCount: 3)
+        #expect(window.files == manifest.files + [png])
+        #expect(window.skippedNames == 3)
+        window.setWanted(0..<3, focus: 0)
+        await waitUntil { window.isLoaded(0..<2) && window.skippedPosters == 4 }
+        #expect(window.image(0) != nil && window.image(1) != nil)
+        #expect(window.image(2) == nil)
+        #expect(window.skippedPosters == 4)
         window.close()
     }
 

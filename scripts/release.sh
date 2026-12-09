@@ -33,7 +33,9 @@
 # --dev: a notarized MMTVL Dev build (the Staging configuration, bundle id dev.mmtvl.launcher.dev) for the mini, from
 # any branch (not a detached HEAD) with a clean tree; MMTVL_RELEASE_ALLOW_BRANCH/_DIRTY aren't used. It fetches
 # origin/master and refuses unless the branch's build number equals origin/master's (one shared counter, Q46: merge
-# master first) and nothing on local master or another local branch is higher (as for production). It bumps the number as above and archives Staging with MMTVL_BUILD_BRANCH (the branch) and
+# master first) and nothing on local master or another local branch is higher (as for production). When the branch
+# has its own libmpv (Vendor/MPVKit-local/verify-checksums.sh, M17 L12), its xcframeworks must match checksums.txt,
+# also before the bump. It bumps the number as above and archives Staging with MMTVL_BUILD_BRANCH (the branch) and
 # MMTVL_BUILD_COMMIT (HEAD's 7-character hash, before the bump) for the version label. No tag check, no updater keys
 # (the exported Info.plist must have no SU* key at all, and the bundle id must be Dev's), no appcast; the signature,
 # hardened runtime, entitlement, notarization, stapling and Gatekeeper checks are production's. Output:
@@ -132,6 +134,9 @@ fi
 check_build_counter "$project" "$branch_build" "$branch"
 if [[ $variant == dev ]]; then
     echo "Dev build from ${branch} @ ${commit}; build number ${branch_build} matches origin/master"
+    # Step 4.2a: a branch's own libmpv (gitignored xcframeworks) must match its committed checksums before a build
+    # number is spent.
+    check_vendored_frameworks Vendor/MPVKit-local
 fi
 
 # 2. The next build number (the counter scripts/test-build.sh uses; never reset or reused).

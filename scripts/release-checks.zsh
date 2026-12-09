@@ -187,6 +187,25 @@ check_build_counter() {
     echo "Build counter: ${here} is at build ${current}; nothing on origin/master or a local branch is ahead"
 }
 
+# M17 step 4.2a (Pending approvals 15): a Dev build on a branch with its own libmpv (Vendor/MPVKit-local, L12) links
+# the local xcframeworks, which are gitignored, so before the bump their tree hashes must match the committed
+# checksums.txt (the folder's verify-checksums.sh). $1: the folder (Vendor/MPVKit-local). No verify-checksums.sh
+# there (a branch without a local libmpv, master): nothing to check, one line says so. Fails with the script's own
+# lines (names and hashes only) when they don't match.
+check_vendored_frameworks() {
+    local dir=$1 out
+    if [[ ! -f $dir/verify-checksums.sh ]]; then
+        echo "Local libmpv: no ${dir}/verify-checksums.sh, nothing to check"
+        return 0
+    fi
+    if ! out=$(/bin/sh "$dir/verify-checksums.sh" 2>&1); then
+        print -u2 -r -- "$out"
+        fail "${dir}'s xcframeworks don't match its checksums.txt (above). Rebuild or restore them" \
+            "(${dir}/BUILD.md); no build number was spent."
+    fi
+    echo "Local libmpv: ${out##*$'\n'}"
+}
+
 # The Info.plist $1's CFBundleIdentifier must be exactly $2.
 check_bundle_id() {
     local got

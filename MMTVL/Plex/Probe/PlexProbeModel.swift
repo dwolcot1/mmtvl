@@ -515,7 +515,7 @@ final class PlexProbeModel {
         let posters = PlexProbePosterWindow(files: manifest.files, folder: folder,
                                             maxPixelSize: max(manifest.size.width, manifest.size.height))
         grid = PlexProbeGridModel(kind: kind, posters: posters, posterSize: manifest.size, environment: environment.grid)
-        PlexProbeLog.logger.notice("Probe grid \(kind.rawValue, privacy: .public): opened, \(manifest.files.count) posters for \(posters.itemCount) items")
+        PlexProbeLog.logger.notice("Probe grid \(kind.rawValue, privacy: .public): opened, \(manifest.files.count) posters for \(posters.itemCount) items, \(manifest.ignoredFiles) bad names ignored")
     }
 
     private func closeGrid() {

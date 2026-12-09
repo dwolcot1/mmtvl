@@ -61,6 +61,20 @@ struct PlexProbeImagesTests {
         return data as Data
     }()
 
+    /// A small real PNG (step 4.2a: never decoded as a poster).
+    nonisolated static let png: Data = {
+        let context = CGContext(data: nil, width: 20, height: 30, bitsPerComponent: 8, bytesPerRow: 0,
+                                space: CGColorSpaceCreateDeviceRGB(),
+                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        context.setFillColor(CGColor(red: 0.8, green: 0.4, blue: 0.2, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: 20, height: 30))
+        let data = NSMutableData()
+        let destination = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil)!
+        CGImageDestinationAddImage(destination, context.makeImage()!, nil)
+        CGImageDestinationFinalize(destination)
+        return data as Data
+    }()
+
     /// Records every request; answers by the thumb's rating key; tracks how many run at once.
     nonisolated final class FakeImages: @unchecked Sendable {
         private let lock = NSLock()
@@ -136,28 +150,159 @@ struct PlexProbeImagesTests {
         #expect(!name.contains("pms"))
     }
 
-    @Test func onlyServerPathsAreUsedAsThumbs() {
+    /// Step 4.2a (Pending approvals 15): only the shape of Plex's item art, `/library/metadata/<n>/thumb|art/<n>`.
+    @Test func onlyPlexItemArtPathsAreUsedAsThumbs() {
         #expect(I.isUsableThumb("/library/metadata/101/thumb/1700000000"))
+        #expect(I.isUsableThumb("/library/metadata/500/art/1"))
         #expect(!I.isUsableThumb("http://elsewhere.example/poster.jpg"))
         #expect(!I.isUsableThumb("//elsewhere.example/poster.jpg"))
-        #expect(!I.isUsableThumb("library/metadata/1"))
+        #expect(!I.isUsableThumb("library/metadata/1/thumb/2"))
         #expect(!I.isUsableThumb("/a b"))
         #expect(!I.isUsableThumb(""))
         #expect(!I.isUsableThumb("/" + String(repeating: "a", count: 600)))
-        // QA m4: no `..` segment; a name that only contains dots is fine.
         #expect(!I.isUsableThumb("/library/../system/prefs"))
         #expect(!I.isUsableThumb("/library/metadata/1/.."))
-        #expect(I.isUsableThumb("/library/metadata/1/thumb..jpg"))
-        #expect(I.isUsableThumb("/library/metadata/1/thumb/2?url=..%2Fx"))
-        // A query or `#` is kept: the whole thumb goes percent-encoded into `url=`, never the request's own query or
-        // fragment.
-        let thumb = "/photo/:/transcode?url=/library/metadata/1/art/2&width=10#x"
-        #expect(I.isUsableThumb(thumb))
-        let url = I.posterURL(server: F.server, thumb: thumb, size: I.PixelSize(width: 10, height: 15))
-        #expect(url.fragment() == nil)
-        let items = URLComponents(url: url, resolvingAgainstBaseURL: false)!.queryItems!
-        #expect(items.first { $0.name == "url" }?.value == thumb)
-        #expect(items.filter { $0.name == "width" }.map(\.value) == ["10"])
+        #expect(!I.isUsableThumb("/library/metadata/1/thumb/../../../:/prefs"))
+        #expect(!I.isUsableThumb("/library/metadata/1/thumb..jpg"))
+        // Another path on the server, even a harmless-looking one.
+        #expect(!I.isUsableThumb("/:/prefs"))
+        #expect(!I.isUsableThumb("/library/sections/1/all"))
+        #expect(!I.isUsableThumb("/library/metadata/1/thumb"))
+        #expect(!I.isUsableThumb("/library/metadata/1/thumb/"))
+        #expect(!I.isUsableThumb("/library/metadata/1/thumb/2/3"))
+        #expect(!I.isUsableThumb("/library/metadata/x/thumb/2"))
+        #expect(!I.isUsableThumb("/library/metadata/1/poster/2"))
+        #expect(!I.isUsableThumb("/library/metadata//thumb/2"))
+        #expect(!I.isUsableThumb("/LIBRARY/metadata/1/thumb/2"))
+        // No query, fragment, scheme, port, backslash, percent-encoding or non-ASCII digit.
+        #expect(!I.isUsableThumb("/library/metadata/1/thumb/2?url=..%2Fx"))
+        #expect(!I.isUsableThumb("/photo/:/transcode?url=/library/metadata/1/art/2&width=10#x"))
+        #expect(!I.isUsableThumb("/library/metadata/1/thumb/2#x"))
+        #expect(!I.isUsableThumb("/library/metadata/1/thumb/2%2F"))
+        #expect(!I.isUsableThumb("/library/metadata/1\\thumb/2"))
+        #expect(!I.isUsableThumb("/library/metadata/1/thumb/2\n"))
+        #expect(!I.isUsableThumb("/library/metadata/\u{0663}/thumb/2"))
+        #expect(!I.isUsableThumb("/library/metadata/1\u{0301}/thumb/2"))
+        #expect(!I.isUsableThumb("/library/metadata/1234567890123/thumb/2"))
+    }
+
+    /// Step 4.2a: items whose thumb isn't item art are counted and never requested, in a whole run.
+    @Test func unusablePosterPathsAreCountedAndNeverRequested() async throws {
+        let server = FakePlexServer()
+        server.on("GET \(F.host)/library/sections", json: Self.sections)
+        server.on("GET \(F.host)/library/sections/1/all", json: Self.page([Self.item(101)]))
+        server.on("GET \(F.host)/library/sections/4/all", json: Self.page([
+            Self.item(504), Self.item(505),
+            Self.item(507, thumb: "/:/prefs"),
+            Self.item(508, thumb: "/library/metadata/508/thumb/1?url=x"),
+            Self.item(509, thumb: "/library/metadata/1/thumb/../../../system"),
+            Self.item(510, thumb: "http://elsewhere.example/poster.jpg"),
+        ]))
+        let images = FakeImages()
+        let (storage, directory) = temporaryStorage()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let report = try await I.run(network: server.network, fetch: images.fetch, server: F.server, token: F.token,
+                                     client: F.client, pixelScale: 2, storage: storage)
+        #expect(report.items == 6)
+        #expect(report.itemsWithPoster == 2)
+        #expect(report.unusablePosterPaths == 4)
+        #expect(images.requests.count == 2 * report.passes.count)
+        for request in images.requests {
+            let thumb = URLComponents(url: request.url!, resolvingAgainstBaseURL: false)?
+                .queryItems?.first { $0.name == "url" }?.value ?? ""
+            #expect(I.isUsableThumb(thumb))
+            #expect(thumb.hasPrefix("/library/metadata/504/") || thumb.hasPrefix("/library/metadata/505/"))
+        }
+        let text = String(decoding: try Data(contentsOf: storage.resultsURL), as: UTF8.self)
+        #expect(text.contains("\"unusablePosterPaths\" : 4"))
+    }
+
+    /// Step 4.2a: a pass given a poster with an unusable thumb never requests it; it's the failure `badPath`.
+    @Test func aPassNeverRequestsAnUnusableThumb() async throws {
+        let images = FakeImages()
+        let posters = [I.Poster(ratingKey: "1", thumb: "/library/metadata/701/thumb/1"),
+                       I.Poster(ratingKey: "2", thumb: "/:/prefs"),
+                       I.Poster(ratingKey: "3", thumb: "/library/metadata/703/thumb/1?x=1")]
+        let (pass, _) = try await I.fetchPass(posters: posters, concurrency: 2, warm: false,
+                                              size: I.PixelSize(width: 10, height: 15), fetch: images.fetch,
+                                              server: F.server, token: F.token, client: F.client, folder: nil,
+                                              progress: nil)
+        #expect(images.requests.count == 1)
+        #expect(pass.requests == 1)
+        #expect(pass.ok == 1)
+        #expect(pass.failures == ["badPath": 2])
+    }
+
+    // MARK: Cache names and JPEG only (step 4.2a)
+
+    @Test func cacheNamesAreExactlyTheURLsSHA256() {
+        let good = I.fileName(for: URL(string: "https://pms.example:32400/photo/:/transcode?width=1")!)
+        #expect(I.isCacheFileName(good))
+        let hex = String(repeating: "0123456789abcdef", count: 4)
+        #expect(I.isCacheFileName(hex + ".jpg"))
+        #expect(!I.isCacheFileName(hex.uppercased() + ".jpg"))
+        #expect(!I.isCacheFileName(hex))
+        #expect(!I.isCacheFileName(hex + ".png"))
+        #expect(!I.isCacheFileName(hex + "0.jpg"))
+        #expect(!I.isCacheFileName(String(hex.dropLast()) + ".jpg"))
+        #expect(!I.isCacheFileName(String(hex.dropLast()) + "g.jpg"))
+        #expect(!I.isCacheFileName("../" + String(hex.dropFirst(3)) + ".jpg"))
+        #expect(!I.isCacheFileName("/" + String(hex.dropFirst()) + ".jpg"))
+        #expect(!I.isCacheFileName(String(hex.dropLast()) + "\u{0301}.jpg"))
+        #expect(!I.isCacheFileName(I.manifestFileName))
+        #expect(!I.isCacheFileName(""))
+    }
+
+    @Test func aManifestsBadNamesAreIgnoredAndCounted() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PlexProbeImagesTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let good = String(repeating: "ab", count: 32) + ".jpg"
+        let names = [good, "../../outside.jpg", "/etc/hosts", "poster.jpg", I.manifestFileName, good]
+        try I.writeManifest(names, size: I.PixelSize(width: 10, height: 15), folder: folder)
+        let manifest = try #require(I.readManifest(folder: folder))
+        #expect(manifest.files == [good, good])
+        #expect(manifest.ignoredFiles == 4)
+        // The count is never written back.
+        let text = String(decoding: try Data(contentsOf: folder.appending(path: I.manifestFileName)), as: UTF8.self)
+        #expect(!text.contains("ignoredFiles"))
+    }
+
+    @Test func onlyJPEGIsDecoded() {
+        #expect(I.isJPEG(Self.jpeg))
+        #expect(I.thumbnail(Self.jpeg, maxPixelSize: 30) != nil)
+        #expect(I.fullDecode(Self.jpeg) != nil)
+        // ImageIO would decode a PNG; the probe doesn't.
+        #expect(CGImageSourceCreateWithData(Self.png as CFData, nil).flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) } != nil)
+        #expect(!I.isJPEG(Self.png))
+        #expect(I.thumbnail(Self.png, maxPixelSize: 30) == nil)
+        #expect(I.fullDecode(Self.png) == nil)
+        // JPEG's first bytes on another format aren't enough.
+        let disguised = Data([0xFF, 0xD8, 0xFF]) + Self.png
+        #expect(!I.isJPEG(disguised))
+        #expect(I.fullDecode(disguised) == nil)
+        // Nor is a JPEG body without them.
+        #expect(!I.isJPEG(Self.jpeg.dropFirst(2)))
+        #expect(!I.isJPEG(Data()))
+    }
+
+    @Test func theDecodeSkipsBadNamesAndFilesThatArentJPEG() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PlexProbeImagesTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let jpegName = String(repeating: "1", count: 64) + ".jpg"
+        let pngName = String(repeating: "2", count: 64) + ".jpg"
+        try Self.jpeg.write(to: folder.appending(path: jpegName))
+        try Self.png.write(to: folder.appending(path: pngName))
+        // A real JPEG under a name that isn't the cache's: never opened.
+        try Self.jpeg.write(to: folder.appending(path: "poster.jpg"))
+        let decode = try await I.decodeAll([jpegName, pngName, "poster.jpg"], folder: folder,
+                                           size: I.PixelSize(width: 20, height: 30), progress: nil)
+        #expect(decode.files == 3)
+        #expect(decode.skippedNotJPEG == 1)
+        #expect(decode.skippedBadName == 1)
+        #expect(decode.thumbnail.failed == 0 && decode.full.failed == 0)
+        #expect(decode.full.decodedBytesTotal == decode.full.decodedBytesP50)
     }
 
     // MARK: The live fetch (QA M1), over a session built like the live one with a stub protocol

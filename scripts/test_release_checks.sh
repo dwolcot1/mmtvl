@@ -327,6 +327,38 @@ check "check_signature: says not Developer ID" "$([[ $err == *"not Developer ID 
 run check_app_code "$app"
 check "check_app_code: an unsigned app fails" "$rc" 1
 
+# --- check_vendored_frameworks (M17 step 4.2a): stand-in verify-checksums.sh scripts ---------------------------
+vendor=$tmp/vendor
+mkdir -p "$vendor/ok" "$vendor/bad" "$vendor/none"
+print -r -- 'echo "verify-checksums: OK, 2 xcframeworks match checksums.txt"' > "$vendor/ok/verify-checksums.sh"
+print -r -- 'echo "MISMATCH Libmpv.xcframework: expected aaa, got bbb"; echo "verify-checksums: FAILED"; exit 1' \
+    > "$vendor/bad/verify-checksums.sh"
+run check_vendored_frameworks "$vendor/ok"
+check "vendored frameworks that match pass" "$rc" 0
+check "vendored frameworks that match: says so" "$output" "Local libmpv: verify-checksums: OK, 2 xcframeworks match checksums.txt"
+run check_vendored_frameworks "$vendor/bad"
+check "vendored frameworks that don't match fail" "$rc" 1
+check "a mismatch: the script's lines shown" "$([[ $err == *"MISMATCH Libmpv.xcframework"* ]] && echo yes)" yes
+check "a mismatch: no build number spent" "$([[ $err == *"don't match its checksums.txt"*"no build number was spent"* ]] && echo yes)" yes
+run check_vendored_frameworks "$vendor/none"
+check "no verify-checksums.sh passes" "$rc" 0
+check "no verify-checksums.sh: says so" "$([[ $output == *"nothing to check"* ]] && echo yes)" yes
+# The real one on this branch, when its xcframeworks are here (they're gitignored).
+repo=${0:A:h:h}
+if [[ -d $repo/Vendor/MPVKit-local/Frameworks ]]; then
+    run check_vendored_frameworks "$repo/Vendor/MPVKit-local"
+    check "this branch's local libmpv matches its checksums" "$rc" 0
+fi
+# release.sh --dev runs it before the bump, and production doesn't.
+release=$(< "$repo/scripts/release.sh")
+before_bump=${release%%$'\n'# 2. The next build number*}
+check "release.sh: the check is before the bump" \
+    "$([[ $before_bump == *'check_vendored_frameworks Vendor/MPVKit-local'* ]] && echo yes)" yes
+dev_block=${before_bump##*'if [[ $variant == dev ]]; then'}
+check "release.sh: the check is Dev's only" \
+    "$([[ $dev_block == *'check_vendored_frameworks Vendor/MPVKit-local'$'\n''fi'$'\n'* ]] && echo yes)" yes
+check "release.sh: called once" "$(grep -c 'check_vendored_frameworks' "$repo/scripts/release.sh")" 1
+
 if (( failed )); then
     print -u2 -- "release-checks: ${failed} of $((passed + failed)) checks failed"
     exit 1
