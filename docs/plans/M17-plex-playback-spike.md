@@ -30,7 +30,7 @@
 | 4.2 | Security review of the probe branch | security-reviewer | 🟡 Done, lows open | ✅ PASS | over `master...62bc982`: **nothing High or Medium**; 8 lows (7 new, 1 carried), none fixed yet; Pending approvals 15 |
 | 4.2a | The four cheap lows of 4.2's review (Pending approvals 15) | implementer | 🟡 Done, pending approval | ✅ PASS | `e548d79` on `m17-probe`; suite 2409 tests passed (QA's own run); scripts: variant 143, release-checks 83, make-appcast 50; QA minors: multi-picture JPEGs are skipped, the strict path shape (Pending approvals 16); then `master` merged in (`b7d7d7f`: 1.4.1, build 53) |
 | 4.3 | Dev build D2 and the TV session | human, release | 🔵 In progress: D2 deployed (sync ok); first sitting done and read, **not complete** (Deviations); the rest waits for D3; the mini is back on production (2026-12-09) | – | D2 = MMTVL Dev 1.4.1 build 54 from `m17-probe` @ `54060be` (2026-12-09): notarized and stapled, `spctl` accepted, Developer ID, bundle id `dev.mmtvl.launcher.dev`, no `SUFeedURL`, probe present; zip SHA-256 `7fc889e3…313a48a`; bump `72b2bdf` on `m17-probe`, `89b8866` on `master` |
-| 4.4 | Fixes or fallback pass (Dev build D3, only if needed) | implementer, human | 🔵 In progress: the fix is built; Dev build D3 and the user's look on the TV open | ✅ PASS (round 2) | `6620f94` on `m17-probe` (not pushed); suite 2473 tests passed (QA's run), Staging builds; security PASS, 1 low fixed (run number clamp); layout verified by measurement only (glass panels don't draw off screen) |
+| 4.4 | Fixes or fallback pass (Dev build D3, only if needed) | implementer, human | 🔵 In progress: the fix is built; Dev build D3 and D3 = build 55 from `6620f94` built and read back (notarized, stapled, `spctl` accepted, no `SUFeedURL`; zip SHA-256 `cf1f726e…bd601f8f`); deploy and the user's look on the TV open | ✅ PASS (round 2) | `6620f94` on `m17-probe` (not pushed); suite 2473 tests passed (QA's run), Staging builds; security PASS, 1 low fixed (run number clamp); layout verified by measurement only (glass panels don't draw off screen) |
 | 4.5 | Findings report | doc | ⬜ Not started | – | |
 | 4.6 | Go or no-go | human | ⬜ Not started | – | |
 | – | Final QA (phase 0 range; the probe branch) | qa | 🟡 Done for the code; after the TV session, again if step 4.4 changes anything | ✅ PASS | phase 0: step 0.6. Probe branch at `b7d7d7f` (2026-12-09): suite 2409 tests passed; Staging builds MMTVL Dev 1.4.1 / 53, arm64, no `SU` key, probe present; scripts 143 / 83 / 50; `verify-checksums.sh` OK (29); counter equals `origin/master`'s; no findings. Security pass on `e548d79`: nothing Medium or above, 4 lows (Pending approvals 17) |
@@ -43,7 +43,8 @@ QA column: ✅ PASS · ❌ FAIL (round n) · – not run.
 This table is the source of truth for progress; the step checkboxes below mirror it.
 
 > **Next session starts here:** **Dev build D3** for step 4.4. The fix is committed (`6620f94` on
-> `m17-probe`, worktree `.claude/worktrees/m17-probe`, **not pushed**): the probe's lists fit the
+> `m17-probe`, worktree `.claude/worktrees/m17-probe`; **D3 = build 55 is built and read back**:
+> `build/release/MMTVL-Dev-1.4.1-build55.zip`; check `git status -sb` for what is pushed): the probe's lists fit the
 > TV's 1080 canvas, each playback records its audio output device, poster cold sizes change per
 > run. Next: the user runs `scripts/release.sh --dev` in that worktree (build 55; the counter
 > equals `origin/master`'s 54), read the zip back, commit "Build 55 (Dev)" there and cherry-pick it
