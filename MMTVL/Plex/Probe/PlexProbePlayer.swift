@@ -64,7 +64,7 @@ nonisolated struct PlexProbeSnapshot: Equatable, Sendable {
         "video-out-params/sig-peak",
         "audio-params/format", "audio-params/samplerate", "audio-params/channel-count", "audio-params/hr-channels",
         "audio-out-params/format", "audio-out-params/samplerate", "audio-out-params/channel-count",
-        "audio-out-params/hr-channels",
+        "audio-out-params/hr-channels", "audio-device",
         "aid", "sid", "current-tracks/audio/codec", "current-tracks/audio/demux-channel-count",
         "current-tracks/sub/codec",
         "container-fps", "estimated-vf-fps", "display-fps", "estimated-display-fps", "vsync-ratio", "vsync-jitter",
@@ -476,6 +476,9 @@ nonisolated enum PlexProbeSpeakerWalk {
 
     /// What the screen says instead.
     static let unavailableText = "Speaker walk skipped: this mpv build has no lavfi input."
+
+    /// Step 4.4: the menu row's detail, so the row says why before it is chosen.
+    static var rowDetail: String { isAvailable ? "" : "Not in this build: mpv has no lavfi input" }
 
     static func toneSource(frequency: Int, seconds: Int) -> String {
         "av://lavfi:sine=frequency=\(frequency):sample_rate=48000:duration=\(seconds)"

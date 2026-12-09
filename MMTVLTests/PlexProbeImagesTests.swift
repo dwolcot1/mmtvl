@@ -484,8 +484,12 @@ struct PlexProbeImagesTests {
         #expect(report.passes.map(\.temperature) == ["cold", "warm", "cold", "warm", "cold", "warm"])
         let grid = I.PixelSize(width: 432, height: 648)
         #expect(report.gridSize == grid)
-        #expect(report.passes.map(\.size) == [grid, grid, grid.scaled(by: 1.5), grid.scaled(by: 1.5),
-                                              grid.scaled(by: 2.25), grid.scaled(by: 2.25)])
+        // Step 4.4: the first run (no images.json yet) is run 1: each size 2 × 3 pixels larger than `passSizes`.
+        let kept = I.PixelSize(width: 434, height: 651)
+        let sizes = [kept, I.PixelSize(width: 650, height: 975), I.PixelSize(width: 974, height: 1461)]
+        #expect(report.run == 1)
+        #expect(report.coldSizes == sizes)
+        #expect(report.passes.map(\.size) == [sizes[0], sizes[0], sizes[1], sizes[1], sizes[2], sizes[2]])
         for pass in report.passes {
             #expect(pass.requests == 5)
             #expect(pass.ok == 2)
@@ -506,13 +510,13 @@ struct PlexProbeImagesTests {
             #expect(!(request.url?.absoluteString.contains(F.token) ?? true))
         }
 
-        // Only the grid's size is kept: two files, named by their URLs, listed in library order.
+        // Only the first cold size is kept: two files, named by their URLs, listed in library order.
         let folder = try #require(storage.folder)
         let manifest = try #require(I.readManifest(folder: folder))
         let expected = ["504", "505"].map {
-            I.fileName(for: I.posterURL(server: F.server, thumb: "/library/metadata/\($0)/thumb/1700000000", size: grid))
+            I.fileName(for: I.posterURL(server: F.server, thumb: "/library/metadata/\($0)/thumb/1700000000", size: kept))
         }
-        #expect(manifest.size == grid)
+        #expect(manifest.size == kept)
         #expect(manifest.files == expected)
         let onDisk = try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0.hasSuffix(".jpg") }
         #expect(Set(onDisk) == Set(expected))
@@ -532,7 +536,7 @@ struct PlexProbeImagesTests {
         #expect(saved == report)
         let text = String(decoding: data, as: UTF8.self)
         for key in ["passes", "responseMilliseconds", "p50", "p95", "p99", "bytes", "total", "failures", "decode",
-                    "thumbnail", "full", "decodedBytesP50", "wallSeconds", "gridSize", "pixelScale"] {
+                    "thumbnail", "full", "decodedBytesP50", "wallSeconds", "gridSize", "pixelScale", "run", "coldSizes"] {
             #expect(text.contains("\"\(key)\""), "images.json lacks \(key)")
         }
         #expect(!text.contains(F.token))
@@ -557,20 +561,75 @@ struct PlexProbeImagesTests {
         #expect(text.contains("\"gridSizeSeenBefore\""))
     }
 
-    @Test func aSecondRunSaysTheGridSizeWasSeenBefore() async throws {
+    /// Step 4.4: each run asks for sizes no earlier run asked for, keeps only its own posters, and says so.
+    @Test func eachRunUsesFreshColdSizes() async throws {
         let server = Self.server()
         let (storage, directory) = temporaryStorage()
         defer { try? FileManager.default.removeItem(at: directory) }
+        let folder = try #require(storage.folder)
+        func posters() throws -> Set<String> {
+            Set(try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0.hasSuffix(".jpg") })
+        }
         let first = try await I.run(network: server.network, fetch: FakeImages().fetch, server: F.server, token: F.token,
                                     client: F.client, pixelScale: 2, storage: storage)
+        let firstPosters = try posters()
         let second = try await I.run(network: server.network, fetch: FakeImages().fetch, server: F.server, token: F.token,
                                      client: F.client, pixelScale: 2, storage: storage)
-        let third = try await I.run(network: server.network, fetch: FakeImages().fetch, server: F.server, token: F.token,
-                                    client: F.client, pixelScale: 3, storage: storage)
-        #expect(!first.gridSizeSeenBefore)
-        #expect(second.gridSizeSeenBefore)
-        // Another screen, another size: new to the server.
-        #expect(!third.gridSizeSeenBefore)
+        #expect(first.run == 1 && second.run == 2)
+        #expect(Set(first.coldSizes ?? []).isDisjoint(with: second.coldSizes ?? []))
+        #expect(!first.gridSizeSeenBefore && !second.gridSizeSeenBefore)
+        // The folder holds the second run's posters only (other sizes, other names).
+        let secondPosters = try posters()
+        #expect(secondPosters.count == 2 && secondPosters.isDisjoint(with: firstPosters))
+        #expect(try #require(I.readManifest(folder: folder)).size == second.coldSizes?.first)
+    }
+
+    @Test func theRunNumberAndColdSizesArePure() {
+        let grid = I.PixelSize(width: 432, height: 648)
+        #expect(I.nextRun(previousReport: nil) == 1)
+        #expect(I.nextRun(previousReport: Data("not json".utf8)) == 1)
+        // images.json from before step 4.4 (no run) was run 0.
+        #expect(I.nextRun(previousReport: Data(#"{"version":1,"passes":[]}"#.utf8)) == 1)
+        #expect(I.nextRun(previousReport: Data(#"{"run":4}"#.utf8)) == 5)
+        // Fix round (security low): a tampered run number never traps and stays within 1…maxRun.
+        #expect(I.nextRun(previousReport: Data("{\"run\":\(Int.max)}".utf8)) == Int.max % I.maxRun + 1)
+        #expect(I.nextRun(previousReport: Data(#"{"run":-7}"#.utf8)) == 1)
+        #expect(I.nextRun(previousReport: Data("{\"run\":\(Int.min)}".utf8)) == 1)
+        #expect(I.nextRun(previousReport: Data(#"{"run":100000000}"#.utf8)) == 1)
+        #expect(I.nextRun(previousReport: Data(#"{"run":1000}"#.utf8)) == 1)
+        #expect(I.nextRun(previousReport: Data(#"{"run":999}"#.utf8)) == 1000)
+        // coldSizes saturates: no overflow, and the largest poster stays bounded.
+        let ceiling = I.PixelSize(width: 972 + 2 * I.maxRun, height: 1458 + 3 * I.maxRun)
+        for run in [Int.min, -1, I.maxRun, I.maxRun + 1, 100_000_000, Int.max] {
+            let sizes = I.coldSizes(grid: grid, run: run)
+            #expect(sizes.allSatisfy { $0.width <= ceiling.width && $0.height <= ceiling.height && $0.width > 0 })
+        }
+        #expect(I.coldSizes(grid: grid, run: Int.max) == I.coldSizes(grid: grid, run: I.maxRun))
+        #expect(I.coldSizes(grid: grid, run: 0) == I.passSizes(grid: grid))
+        #expect(I.coldSizes(grid: grid, run: 2) == [I.PixelSize(width: 436, height: 654), I.PixelSize(width: 652, height: 978),
+                                                    I.PixelSize(width: 976, height: 1464)])
+        // No two of the first 50 runs share a size, and every size keeps the grid's 2:3.
+        var seen = Set<I.PixelSize>()
+        for run in 0..<50 {
+            for size in I.coldSizes(grid: grid, run: run) {
+                #expect(seen.insert(size).inserted, "run \(run) repeats \(size.text)")
+                #expect(size.width * 3 == size.height * 2)
+            }
+        }
+        // A link among the old names is removed, never followed; other names are never touched.
+        let folder = FileManager.default.temporaryDirectory.appending(path: "probe-remove-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let target = folder.appending(path: "target.txt")
+        try? Data("keep".utf8).write(to: target)
+        let old = I.fileName(for: URL(string: "https://pms.example/old")!)
+        let kept = I.fileName(for: URL(string: "https://pms.example/kept")!)
+        try? FileManager.default.createSymbolicLink(at: folder.appending(path: old), withDestinationURL: target)
+        try? Data().write(to: folder.appending(path: kept))
+        I.removeFiles([old, kept, "target.txt"], keeping: [kept], folder: folder)
+        #expect(!FileManager.default.fileExists(atPath: folder.appending(path: old).path))
+        #expect(FileManager.default.fileExists(atPath: folder.appending(path: kept).path))
+        #expect(FileManager.default.fileExists(atPath: target.path))
     }
 
     @Test func aLinkInPlaceOfThePosterFolderIsReplacedNotFollowed() async throws {

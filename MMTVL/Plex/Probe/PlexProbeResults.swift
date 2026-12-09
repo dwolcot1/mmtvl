@@ -180,8 +180,8 @@ nonisolated enum PlexProbeResults {
     /// One playback (L19).
     struct Record: Codable, Equatable, Sendable {
         /// The record's layout version (2: step 4.1a's `decisionStatus`, `decisionVariant`, `renderer` and the skipped
-        /// verdict; 3: step 4.1c's `measures`, `playlist`, `server` and `diagnosis`).
-        var version = 3
+        /// verdict; 3: step 4.1c's `measures`, `playlist`, `server` and `diagnosis`; 4: step 4.4's `audioOutput`).
+        var version = 4
         /// When the playback started.
         var date: Date
         var ratingKey: String
@@ -230,6 +230,8 @@ nonisolated enum PlexProbeResults {
         var server: PlexProbeMeasures.ServerView?
         /// Step 4.1c: `PlexProbeMeasures.belowRealTime` when it applies; a fixed sentence.
         var diagnosis: String?
+        /// Step 4.4: where the sound went (mpv's device, macOS's default output, channels and layout), last reading.
+        var audioOutput: PlexProbeAudioOutput?
     }
 
     // MARK: Encoding

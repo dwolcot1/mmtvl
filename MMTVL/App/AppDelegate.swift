@@ -231,7 +231,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 },
                 save: { try $0.append(to: PlexProbeGridRecord.defaultURL) }),
             // Step 4.1a: the last decision check's table, `probe/decision-check.json` (names and status codes only).
-            saveDecisionCheck: { try PlexProbeDecisionCheck.save($0, to: PlexProbeDecisionCheck.defaultURL) }))
+            saveDecisionCheck: { try PlexProbeDecisionCheck.save($0, to: PlexProbeDecisionCheck.defaultURL) },
+            // Step 4.4: macOS's default output, for the record and the stats panel (never logged by name).
+            audioOutputDevice: { SystemPower.defaultOutputDevice().map { ($0.name, $0.transport) } }))
         #endif
         launcher.onReturnToLauncher = { [weak windowController] in windowController?.show(reason: "appQuit") }
         launcher.onOpened = { [weak self] in self?.kioskGuard.opened(bundleIDs: $0) }

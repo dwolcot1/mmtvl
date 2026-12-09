@@ -242,9 +242,9 @@ struct PlexProbeMeasuresTests {
         ])
     }
 
-    @Test func recordVersionThreeRoundTripsAndOldLinesStillRead() throws {
+    @Test func recordVersionFourRoundTripsAndOldLinesStillRead() throws {
         var record = PlexProbeResultsTests.sampleRecord()
-        #expect(record.version == 3)
+        #expect(record.version == 4)
         var measures = M.Playback()
         measures.stalls = M.Stalls(count: 1, totalMilliseconds: 900, longestMilliseconds: 900)
         measures.lastPosition = 12.5
@@ -259,7 +259,7 @@ struct PlexProbeMeasuresTests {
         #expect(PlexProbeResults.records(in: line) == [record])
         // A version 2 line (no new fields) still decodes, with none of them.
         var object = try #require(try JSONSerialization.jsonObject(with: line) as? [String: Any])
-        for key in ["measures", "playlist", "server", "diagnosis"] { object.removeValue(forKey: key) }
+        for key in ["measures", "playlist", "server", "diagnosis", "audioOutput"] { object.removeValue(forKey: key) }
         object["version"] = 2
         let old = try JSONSerialization.data(withJSONObject: object)
         let decoded = try #require(PlexProbeResults.records(in: old).first)
@@ -420,6 +420,72 @@ struct PlexProbeServerPollTests {
 
     nonisolated static func isSessionsPoll(_ request: URLRequest) -> Bool {
         request.url?.path() == "/transcode/sessions"
+    }
+}
+
+/// M17 step 4.4: where each playback's sound went, in the record and on the stats panel; the log gets a class word.
+@MainActor
+struct PlexProbeAudioOutputTests {
+    private typealias F = PlexProbeFixtures
+    private typealias A = PlexProbeAudioOutput
+
+    @Test func theClassWordAndThePanelText() {
+        let hdmi = A(properties: ["audio-device": "auto", "audio-out-params/channel-count": "8",
+                                  "audio-out-params/hr-channels": "7.1"],
+                     systemDevice: "AVR-X3800H", systemTransport: "HDMI")
+        #expect(hdmi.channels == 8 && hdmi.layout == "7.1" && hdmi.usesSystemDefault)
+        #expect(hdmi.logClass == "hdmi")
+        #expect(hdmi.logText == "audio out hdmi 8 ch")
+        #expect(hdmi.panelText == "AVR-X3800H (HDMI)")
+        let speakers = A(properties: ["audio-out-params/channel-count": "2"], systemDevice: "Mac mini Speakers",
+                         systemTransport: "built-in")
+        #expect(speakers.logText == "audio out built-in 2 ch")
+        #expect(A(properties: [:], systemDevice: "Headphones", systemTransport: "USB").logText == "audio out other ? ch")
+        #expect(A(properties: [:], systemDevice: nil, systemTransport: nil).logClass == "other")
+        #expect(A(properties: [:], systemDevice: nil, systemTransport: nil).panelText == nil)
+        // A device mpv was given: its own name on the panel, "other" in the log, whatever macOS's default is.
+        let given = A(properties: ["audio-device": "coreaudio/AppleHDMI:1"], systemDevice: "Mac mini Speakers",
+                      systemTransport: "built-in")
+        #expect(!given.usesSystemDefault && given.logClass == "other")
+        #expect(given.panelText == "device coreaudio/AppleHDMI:1")
+        // The log text never names a device.
+        #expect(!hdmi.logText.contains("AVR") && !given.logText.contains("AppleHDMI"))
+    }
+
+    @Test func eachPlaybackRecordsTheDeviceAndThePanelShowsIt() async {
+        let player = StubProbePlayer()
+        player.snapshotToReturn.properties["audio-device"] = "auto"
+        player.snapshotToReturn.properties["audio-out-params/hr-channels"] = "7.1"
+        let server = F.fakeServer()
+        server.on("GET \(F.host)/video/:/transcode/universal/decision", json: """
+            {"MediaContainer":{"generalDecisionCode":1000,"generalDecisionText":"Direct play OK.",
+              "directPlayDecisionCode":1000,"Metadata":[{"Media":[{"Part":[{"decision":"directplay"}]}]}]}}
+            """)
+        var saved: [PlexProbeResults.Record] = []
+        let model = PlexProbeModel(environment: PlexProbeModel.Environment(
+            server: { (F.server, F.token) }, client: F.client, network: server.network, makePlayer: { player },
+            displayModes: StubDisplayModes(), saveRecord: { saved.append($0) }, statsInterval: .seconds(3600),
+            audioOutputDevice: { ("AVR-X3800H", "HDMI") }))
+        model.open()
+        await model.loadTask?.value
+        let index = model.classes.firstIndex { !$0.isNone }!
+        for _ in 0..<index { _ = model.handle(.down) }
+        _ = model.handle(.right)
+        _ = model.handle(.select)
+        await model.playTask?.value
+        player.onEvent?(.playing(milliseconds: 420))
+        await model.refreshStats()
+        let expected = A(properties: player.snapshotToReturn.properties, systemDevice: "AVR-X3800H",
+                         systemTransport: "HDMI")
+        #expect(model.audioOutput == expected)
+        #expect(model.audioOutput?.channels == 8 && model.audioOutput?.layout == "7.1")
+        let lines = PlexProbeView.statsLines(model.snapshot, firstFrame: 420, decision: nil, paused: false,
+                                             audioOutput: model.audioOutput)
+        #expect(lines.contains { $0.hasPrefix("Audio out: coreaudio") && $0.hasSuffix("AVR-X3800H (HDMI)") })
+        _ = model.handle(.back)
+        _ = model.handle(.back)
+        #expect(saved.last?.audioOutput == expected)
+        #expect(saved.last?.mpv["audio-device"] == "auto")
     }
 }
 #endif

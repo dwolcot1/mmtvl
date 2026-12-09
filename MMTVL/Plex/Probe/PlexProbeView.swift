@@ -25,7 +25,7 @@ struct PlexProbeView: View {
 
     // MARK: List
 
-    private var list: some View {
+    var list: some View {
         VStack(alignment: .leading, spacing: Theme.menuTitleSpacing) {
             Text("Plex Probe")
                 .font(Theme.settingsTitleFont)
@@ -37,22 +37,27 @@ struct PlexProbeView: View {
             if model.phase == .ready {
                 if let rows = model.decisionCheckRows {
                     // Step 4.1a: the Decision Check's table, variant → status (4.1b: and the decision's codes).
-                    column(rows: rows.map { ($0.variant, Self.rowText($0)) }, focused: -1, isActive: false)
-                    Text("Codes: general · transcode · direct play · ✓ can transcode · Back: close")
+                    // Step 4.4: Up/Down move through it (it can be longer than the screen holds).
+                    column(rows: rows.map { ($0.variant, Self.rowText($0)) }, focused: model.decisionCheckIndex,
+                           isActive: false, capacity: PlexProbeLayout.listCapacity)
+                    Text("Codes: general · transcode · direct play · ✓ can transcode · Up/Down: scroll · Back: close")
                         .font(Theme.settingsHintFont)
                         .foregroundStyle(Theme.secondaryText)
                 } else if model.toolsOpen {
                     // Step 3.1: the list's Menu.
-                    column(rows: model.tools.map(toolRow), focused: model.toolIndex, isActive: true)
+                    column(rows: model.tools.map(toolRow), focused: model.toolIndex, isActive: true,
+                           capacity: PlexProbeLayout.listCapacity)
                     Text("Select: run · Back: close")
                         .font(Theme.settingsHintFont)
                         .foregroundStyle(Theme.secondaryText)
                 } else {
                     HStack(alignment: .top, spacing: Theme.settingsColumnGap) {
                         column(rows: model.classes.map { ($0.mediaClass.title, $0.summary) },
-                               focused: model.classIndex, isActive: model.column == .classes)
+                               focused: model.classIndex, isActive: model.column == .classes,
+                               capacity: PlexProbeLayout.listCapacity)
                         column(rows: model.files.map { (Self.title(of: $0), Self.facts(of: $0)) },
-                               focused: model.fileIndex, isActive: model.column == .files)
+                               focused: model.fileIndex, isActive: model.column == .files,
+                               capacity: PlexProbeLayout.listCapacity)
                     }
                     Text(model.isRunningPosters || model.isRunningDecisionCheck ? "Back: stop"
                          : "Select: play · Play/Pause: play from 40 % · Menu: tools · Back: leave")
@@ -62,7 +67,8 @@ struct PlexProbeView: View {
             }
         }
         .padding(.horizontal, Theme.settingsSideMargin)
-        .padding(.vertical, Theme.settingsBandHeight)
+        .padding(.top, Theme.settingsBandHeight)
+        .padding(.bottom, PlexProbeLayout.bottomMargin)
     }
 
     private var statusLine: String {
@@ -85,11 +91,11 @@ struct PlexProbeView: View {
         }
     }
 
-    /// A window of `PlexProbeModel.visibleRows` rows around the focus.
-    private func column(rows: [(title: String, detail: String)], focused: Int, isActive: Bool) -> some View {
-        let count = PlexProbeModel.visibleRows
-        let first = min(max(focused - count / 2, 0), max(rows.count - count, 0))
-        let window = Array(rows.enumerated()).dropFirst(first).prefix(count)
+    /// Step 4.4: the rows of `PlexProbeRowWindow` (all of them when they fit `capacity`, else a window around the
+    /// focus with a "more" line above and below it). The panel's height is `PlexProbeLayout.panelHeight` of the rows
+    /// shown, or of `capacity` when windowed.
+    func column(rows: [(title: String, detail: String)], focused: Int, isActive: Bool, capacity: Int) -> some View {
+        let window = PlexProbeRowWindow.make(count: rows.count, focused: focused, capacity: capacity)
         return VStack(alignment: .leading, spacing: Theme.settingsRowSpacing) {
             if rows.isEmpty {
                 Text("None in the library")
@@ -98,7 +104,9 @@ struct PlexProbeView: View {
                     .padding(.horizontal, Theme.menuRowPadding)
                     .frame(height: Theme.liveMenuRowHeight)
             }
-            ForEach(Array(window), id: \.offset) { index, row in
+            if window.showsHints { moreLine(window.aboveText, symbol: "chevron.up") }
+            ForEach(Array(window.range), id: \.self) { index in
+                let row = rows[index]
                 let isFocused = index == focused
                 let isBright = isFocused && isActive
                 HStack(spacing: Theme.menuRowPadding) {
@@ -118,10 +126,26 @@ struct PlexProbeView: View {
                                 : isFocused ? Theme.settingsSelectedRowFill : Theme.settingsRowCapsuleFill,
                             in: RoundedRectangle(cornerRadius: Theme.liveMenuRowCornerRadius))
             }
+            if window.showsHints { moreLine(window.belowText, symbol: "chevron.down") }
         }
         .padding(Theme.menuPanelPadding)
         .frame(width: Theme.settingsColumnWidth, alignment: .topLeading)
         .glassPanel()
+    }
+
+    /// Step 4.4: "⌃ 3 more" above or below a windowed list; an empty line of the same height when none are hidden there.
+    private func moreLine(_ text: String, symbol: String) -> some View {
+        HStack(spacing: Theme.settingsRowSpacing) {
+            if !text.isEmpty {
+                Image(systemName: symbol)
+                Text(text)
+            }
+        }
+        .font(Theme.settingsHintFont)
+        .foregroundStyle(Theme.secondaryText)
+        .padding(.horizontal, Theme.menuRowPadding)
+        .frame(maxWidth: .infinity, minHeight: PlexProbeLayout.hintHeight, maxHeight: PlexProbeLayout.hintHeight,
+               alignment: .leading)
     }
 
     private func toolRow(_ tool: PlexProbeModel.Tool) -> (title: String, detail: String) {
@@ -227,18 +251,20 @@ struct PlexProbeView: View {
     // MARK: Step 2.3: stats, menu, verdict
 
     @ViewBuilder
-    private var playbackOverlays: some View {
+    var playbackOverlays: some View {
         if model.playback == .playing {
             HStack(alignment: .top, spacing: Theme.settingsColumnGap) {
                 if model.overlay == .stats {
                     panel(title: "Stats", lines: Self.statsLines(model.snapshot, firstFrame: model.record?.firstFrameMilliseconds,
                                                                  decision: model.decisionText, paused: model.isPaused,
-                                                                 server: model.serverView, playlist: model.playlistShape))
+                                                                 server: model.serverView, playlist: model.playlistShape,
+                                                                 audioOutput: model.audioOutput))
                 }
                 Spacer(minLength: 0)
                 if model.overlay == .menu {
                     VStack(alignment: .leading, spacing: Theme.settingsRowSpacing) {
-                        column(rows: model.menuItems.map(menuRow), focused: model.menuIndex, isActive: true)
+                        column(rows: model.menuItems.map(menuRow), focused: model.menuIndex, isActive: true,
+                               capacity: PlexProbeLayout.menuCapacity)
                         if let status = seekStatus {
                             Text(status)
                                 .font(Theme.settingsDetailFont)
@@ -255,7 +281,8 @@ struct PlexProbeView: View {
                 }
             }
             .padding(.horizontal, Theme.settingsSideMargin)
-            .padding(.vertical, Theme.settingsBandHeight)
+            .padding(.top, Theme.settingsBandHeight)
+            .padding(.bottom, PlexProbeLayout.bottomMargin)
             if let message = model.message {
                 VStack {
                     Spacer(minLength: 0)
@@ -278,7 +305,7 @@ struct PlexProbeView: View {
         }
     }
 
-    private func panel(title: String, lines: [String]) -> some View {
+    func panel(title: String, lines: [String]) -> some View {
         VStack(alignment: .leading, spacing: Theme.settingsRowSpacing) {
             Text(title)
                 .font(Theme.settingsRowFont)
@@ -312,13 +339,13 @@ struct PlexProbeView: View {
         case .seekTest:
             return ("Seek Test", "\(PlexProbeModel.seekTestFractions.count) seeks")
         case .speakerWalk:
-            return ("Speaker Walk", PlexProbeSpeakerWalk.isAvailable ? "" : "Not in this build")
+            return ("Speaker Walk", PlexProbeSpeakerWalk.rowDetail)
         case .transcode(let request):
             return (request.title, "HLS")
         }
     }
 
-    private var verdictSheet: some View {
+    var verdictSheet: some View {
         VStack(alignment: .leading, spacing: Theme.menuTitleSpacing) {
             Text("How did it play?")
                 .font(Theme.settingsTitleFont)
@@ -327,13 +354,15 @@ struct PlexProbeView: View {
                 .font(Theme.settingsDetailFont)
                 .foregroundStyle(Theme.secondaryText)
                 .lineLimit(1)
-            column(rows: model.verdictItems.map(verdictRow), focused: model.verdictIndex, isActive: true)
+            column(rows: model.verdictItems.map(verdictRow), focused: model.verdictIndex, isActive: true,
+                   capacity: PlexProbeLayout.verdictCapacity)
             Text("Select: choose · Back: skip (the result is saved without a verdict)")
                 .font(Theme.settingsHintFont)
                 .foregroundStyle(Theme.secondaryText)
         }
         .padding(.horizontal, Theme.settingsSideMargin)
-        .padding(.vertical, Theme.settingsBandHeight)
+        .padding(.top, Theme.settingsBandHeight)
+        .padding(.bottom, PlexProbeLayout.bottomMargin)
     }
 
     private func verdictRow(_ item: PlexProbeModel.VerdictItem) -> (title: String, detail: String) {
@@ -346,9 +375,11 @@ struct PlexProbeView: View {
 
     /// L19's facts, one line each. Numbers, codecs and colour names only.
     /// Step 4.1c: then the stalls, seek waits, cache lead and (transcodes) the server's view and the playlist's shape.
+    /// Step 4.4: the Audio out line ends with the output device (`PlexProbeAudioOutput.panelText`).
     static func statsLines(_ snapshot: PlexProbeSnapshot?, firstFrame: Int?, decision: String?, paused: Bool,
                            server: PlexProbeMeasures.ServerView? = nil,
-                           playlist: PlexProbeMeasures.PlaylistShape? = nil) -> [String] {
+                           playlist: PlexProbeMeasures.PlaylistShape? = nil,
+                           audioOutput: PlexProbeAudioOutput? = nil) -> [String] {
         guard let snapshot else { return ["Reading mpv…"] }
         let p = snapshot.properties
         func join(_ parts: [String?]) -> String { parts.compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ") }
@@ -380,7 +411,8 @@ struct PlexProbeView: View {
                                  p["target-peak"].map { "target-peak \($0)" }]),
             "Audio in: " + join([p["audio-codec-name"], audio("audio-params")]),
             "Audio out: " + join([p["current-ao"], audio("audio-out-params"),
-                                  p["audio-spdif"].flatMap { $0.isEmpty ? nil : "spdif \($0)" }]),
+                                  p["audio-spdif"].flatMap { $0.isEmpty ? nil : "spdif \($0)" },
+                                  audioOutput?.panelText]),  // Step 4.4: the device the sound went to.
             "Rates: " + join([fps("container-fps").map { "file \($0)" }, fps("estimated-vf-fps").map { "filtered \($0)" },
                               fps("display-fps").map { "display \($0)" }, p["avsync"].map { "avsync \($0)" }]),
             "Dropped \(p["frame-drop-count"] ?? "?") · decoder \(p["decoder-frame-drop-count"] ?? "?") · delayed "

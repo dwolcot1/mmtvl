@@ -473,3 +473,52 @@ nonisolated enum PlexProbeReloadPosition {
     }
 }
 #endif
+
+#if MMTVL_DEV || DEBUG
+/// M17 step 4.4: where a playback's sound went. The TV session's first two playbacks went to the mini's built-in
+/// speakers as 2 ch (macOS's default output had moved) and the record couldn't show it. mpv's `audio-device` is
+/// `auto` unless set (the probe never sets it), and with `auto` mpv's coreaudio output opens macOS's default output,
+/// whose name and transport are read beside it. The device's name (a hardware name, e.g. a receiver's model) goes to
+/// `results.jsonl` and the stats panel only; the log gets `logClass` and the channel count.
+nonisolated struct PlexProbeAudioOutput: Codable, Equatable, Sendable {
+    /// mpv's `audio-device` (`auto`, or `coreaudio/<device id>`).
+    var mpvDevice: String?
+    /// macOS's default output device's name, and its transport (`SystemPower.transportName`: "HDMI", "built-in", …).
+    var systemDevice: String?
+    var systemTransport: String?
+    /// mpv's output channel count and layout (`audio-out-params/channel-count`, `…/hr-channels`).
+    var channels: Int?
+    var layout: String?
+
+    init(properties: [String: String], systemDevice: String?, systemTransport: String?) {
+        mpvDevice = properties["audio-device"]
+        self.systemDevice = systemDevice
+        self.systemTransport = systemTransport
+        channels = properties["audio-out-params/channel-count"].flatMap { Int($0) }
+        layout = properties["audio-out-params/hr-channels"]
+    }
+
+    /// Whether mpv plays to macOS's default output (`systemDevice` is the device used).
+    var usesSystemDefault: Bool { mpvDevice == nil || mpvDevice == "auto" || mpvDevice == "" }
+
+    /// For the log: `hdmi`, `built-in` or `other` (another transport, an unknown one, or a device mpv was given).
+    var logClass: String {
+        guard usesSystemDefault else { return "other" }
+        switch systemTransport {
+        case "HDMI": return "hdmi"
+        case "built-in": return "built-in"
+        default: return "other"
+        }
+    }
+
+    /// "audio out hdmi 8 ch": a class word and a number only.
+    var logText: String { "audio out \(logClass) \(channels.map(String.init) ?? "?") ch" }
+
+    /// The stats panel's addition to its Audio out line: "Denon AVR (HDMI)", or mpv's own device when it isn't `auto`.
+    var panelText: String? {
+        guard usesSystemDefault else { return mpvDevice.map { "device \($0)" } }
+        guard let systemDevice else { return nil }
+        return systemTransport.map { "\(systemDevice) (\($0))" } ?? systemDevice
+    }
+}
+#endif

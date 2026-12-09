@@ -147,6 +147,9 @@ final class PlexProbeModel {
         var saveDecisionCheck: (PlexProbeDecisionCheck.Report) throws -> Void = { _ in }
         /// Step 4.1c: how often a transcode row reads the server's transcode sessions (one GET each).
         var serverPollInterval: Duration = .seconds(5)
+        /// Step 4.4: macOS's default output device's name and transport (the app gives
+        /// `SystemPower.defaultOutputDevice`); read with each stats reading.
+        var audioOutputDevice: () -> (name: String, transport: String)? = { nil }
     }
 
     /// Step 3.1: the list's Menu (the probe's tools).
@@ -170,8 +173,9 @@ final class PlexProbeModel {
     }
 
     static let startPercentForPlayPause = 40
-    /// Rows of each column shown at once (the window follows the focus).
-    static let visibleRows = 12
+    /// Rows of each list column shown at once when it's longer than the screen holds (the window follows the focus;
+    /// Channel Up/Down page by it). Step 4.4: was 12, which ran off the TV's canvas (`PlexProbeLayout`).
+    static let visibleRows = PlexProbeLayout.listCapacity - 1
     /// Left/Right and Rewind/Fast Forward, in seconds.
     static let shortSeek = 10.0
     static let longSeek = 300.0
@@ -199,6 +203,8 @@ final class PlexProbeModel {
     private(set) var overlay: Overlay = .none
     /// mpv's last report while a file plays.
     private(set) var snapshot: PlexProbeSnapshot?
+    /// Step 4.4: where the sound goes, from the last stats reading.
+    private(set) var audioOutput: PlexProbeAudioOutput?
     private(set) var isPaused = false
     /// L20's toggles; kept for the app's life, like the mpv options they set.
     private(set) var options = PlexProbeOptionsMenu.initial()
@@ -234,6 +240,8 @@ final class PlexProbeModel {
     private(set) var decisionChecked = false
     /// The tools menu's Decision Check: its table while shown (Back closes it).
     private(set) var decisionCheckRows: [PlexProbeDecisionCheck.Row]?
+    /// Step 4.4: the table's focused row (Up/Down move it, so a table longer than the screen scrolls).
+    private(set) var decisionCheckIndex = 0
     @ObservationIgnored private(set) var decisionCheckTask: Task<Void, Never>?
 
     // Step 4.1c.
@@ -457,8 +465,13 @@ final class PlexProbeModel {
             return .handled
         }
         if decisionCheckRows != nil {
-            // Its table: Back (or Select, or Menu) closes it.
-            if command == .back || command == .select || command == .menu { decisionCheckRows = nil }
+            // Its table: Back (or Select, or Menu) closes it; Up/Down move through its rows (step 4.4).
+            switch command {
+            case .back, .select, .menu: decisionCheckRows = nil
+            case .up: decisionCheckIndex = max(decisionCheckIndex - 1, 0)
+            case .down: decisionCheckIndex = min(decisionCheckIndex + 1, max((decisionCheckRows?.count ?? 0) - 1, 0))
+            default: break
+            }
             return .handled
         }
         if toolsOpen {
@@ -881,6 +894,7 @@ final class PlexProbeModel {
             guard !Task.isCancelled else { return }
             decisionCheckTask = nil
             decisionCheckRows = outcome.report.rows
+            decisionCheckIndex = 0
             notice = outcome.unauthorized ? "Decision Check: Plex refused the sign-in."
                 : outcome.winner.map { "Decision Check: \($0.name) can transcode; decisions use it. Saved to decision-check.json." }
                 ?? "Decision Check: no variant can transcode; decisions use \((outcome.accepted ?? .baseline).name). Saved to decision-check.json."
@@ -978,6 +992,7 @@ final class PlexProbeModel {
         if overlay != .verdict { overlay = .none }
         isPaused = false
         snapshot = nil
+        audioOutput = nil
         serverView = nil
         playlistShape = nil
         seekTest = nil
@@ -1008,6 +1023,10 @@ final class PlexProbeModel {
         let isTranscode = record.mode != "direct"
         record.diagnosis = PlexProbeMeasures.diagnosis(isTranscode: isTranscode, playback: record.measures,
                                                        server: record.server)
+        // Step 4.4: where the sound went, as a class word and a channel count only (never the device's name).
+        if let output = record.audioOutput {
+            PlexProbeLog.logger.notice("Probe: \(record.mode, privacy: .public) \(output.logText, privacy: .public)")
+        }
         if isTranscode, record.server != nil || record.measures != nil {
             PlexProbeLog.logger.notice("\(PlexProbeMeasures.logLine(mode: record.mode, playback: record.measures, server: record.server, playlist: record.playlist), privacy: .public)")
         }
@@ -1376,6 +1395,11 @@ final class PlexProbeModel {
         guard generation == playGeneration, playback == .playing else { return }
         self.snapshot = snapshot
         record?.mpv = snapshot.properties
+        let device = environment.audioOutputDevice()
+        let output = PlexProbeAudioOutput(properties: snapshot.properties, systemDevice: device?.name,
+                                          systemTransport: device?.transport)
+        audioOutput = output
+        record?.audioOutput = output
         record?.render = snapshot.render
         record?.measures = snapshot.measures
         if let drawn = snapshot.drawnRenderer { record?.renderer = drawn }

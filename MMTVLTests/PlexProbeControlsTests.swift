@@ -267,6 +267,12 @@ struct PlexProbeControlsTests {
         _ = setup.model.handle(.select)
         #expect(!PlexProbeSpeakerWalk.isAvailable)
         #expect(setup.model.message == PlexProbeSpeakerWalk.unavailableText)
+        // Step 4.4: the row is always in the menu, and says why before it is chosen.
+        #expect(PlexProbeSpeakerWalk.rowDetail == "Not in this build: mpv has no lavfi input")
+        // It is reachable: the menu's window keeps the focused row on screen.
+        let window = PlexProbeRowWindow.make(count: setup.model.menuItems.count, focused: setup.model.menuIndex,
+                                             capacity: PlexProbeLayout.menuCapacity)
+        #expect(window.range.contains(setup.model.menuIndex))
     }
 
     @Test func theDisplayModeSwitchesOnSelectAndIsPutBackOnClose() async {

@@ -62,6 +62,34 @@ nonisolated enum PlexProbeImages {
         (0..<count).map { grid.scaled(by: pow(freshSizeFactor, Double($0))) }
     }
 
+    /// Step 4.4: the cold passes' sizes for run `run` (1, 2, … per `images.json`): `passSizes` each grown by
+    /// `run × sizeStep` (2 wide, 3 high: the grid's 2:3), so a run never asks the server for a size an earlier run made
+    /// (the TV session's second run was warm on the server's own cache). The first is the size kept for the grids.
+    static func coldSizes(grid: PixelSize, run: Int, count: Int = concurrencies.count) -> [PixelSize] {
+        // Security low (step 4.4 fix round): saturated to 0…maxRun, so no product overflows and a poster is never
+        // asked for more than maxRun × sizeStep beyond `passSizes`.
+        let run = min(max(run, 0), maxRun)
+        return passSizes(grid: grid, count: count).map {
+            PixelSize(width: $0.width + run * sizeStep.width, height: $0.height + run * sizeStep.height)
+        }
+    }
+
+    /// Step 4.4: how much each run grows the cold sizes.
+    static let sizeStep = PixelSize(width: 2, height: 3)
+    /// Step 4.4 fix round: runs count 1…maxRun, then wrap to 1 (sizes then repeat, after a thousand runs).
+    static let maxRun = 1_000
+
+    /// Step 4.4: this run's number: the last `images.json`'s `run` + 1 (a file from before step 4.4, without `run`,
+    /// counts as run 0; no file or an unreadable one: 1). Fix round: wraps within 1…maxRun, whatever the file says
+    /// (a negative or `Int.max` can't trap).
+    static func nextRun(previousReport data: Data?) -> Int {
+        struct Previous: Decodable { var run: Int? }
+        guard let data, let previous = try? JSONDecoder().decode(Previous.self, from: data) else { return 1 }
+        let last = previous.run ?? 0
+        guard last > 0 else { return 1 }
+        return last % maxRun + 1
+    }
+
     // MARK: Places
 
     /// `~/Library/Caches/<this build's bundle id>/ProbePosters/`.
@@ -431,8 +459,13 @@ nonisolated enum PlexProbeImages {
         var gridSize: PixelSize
         /// QA m6: `posters.json` already listed this size when the run began, so the server had probably made these
         /// posters before and the first pass wasn't really cold. The findings report uses runs where this is false.
+        /// Step 4.4: compared with the run's first cold size (`coldSizes[0]`), which changes every run, so normally false.
         var gridSizeSeenBefore = false
         var maxImageBytes: Int
+        /// Step 4.4: this run's number (`nextRun`) and the cold passes' sizes it used (`coldSizes`; the first is the
+        /// size kept for the grids, `posters.json`'s).
+        var run: Int?
+        var coldSizes: [PixelSize]?
         var passes: [Pass]
         var decode: Decode?
         /// From the first request to the last decode.
@@ -488,16 +521,23 @@ nonisolated enum PlexProbeImages {
             \(library.unusableThumbs) with a poster path not asked for
             """)
         let grid = gridPixelSize(scale: pixelScale)
+        // Step 4.4: fresh sizes each run; the first is kept for the grids.
+        let run = nextRun(previousReport: try? Data(contentsOf: storage.resultsURL))
+        let sizes = coldSizes(grid: grid, run: run)
+        let kept = sizes[0]
         var seenBefore = false
+        var previousManifest: Manifest?
         if let folder = storage.folder {
             try preparePrivateFolder(folder)
-            seenBefore = readManifest(folder: folder)?.size == grid
+            previousManifest = readManifest(folder: folder)
+            seenBefore = previousManifest?.size == kept
         }
+        PlexProbeLog.logger.notice("Probe posters: run \(run), cold sizes \(sizes.map(\.text).joined(separator: ", "), privacy: .public)")
         var passes: [Pass] = []
         var gridFiles: [String] = []
-        for (concurrency, size) in zip(concurrencies, passSizes(grid: grid)) {
+        for (concurrency, size) in zip(concurrencies, sizes) {
             for warm in [false, true] {
-                let keeps = size == grid ? storage.folder : nil
+                let keeps = size == kept ? storage.folder : nil
                 let (pass, files) = try await fetchPass(posters: library.posters, concurrency: concurrency, warm: warm,
                                                         size: size, fetch: fetch, server: server, token: token,
                                                         client: client, folder: keeps, progress: progress)
@@ -508,8 +548,10 @@ nonisolated enum PlexProbeImages {
         }
         var decode: Decode?
         if let folder = storage.folder {
-            try writeManifest(gridFiles, size: grid, folder: folder)
-            decode = try await decodeAll(gridFiles, folder: folder, size: grid, progress: progress)
+            try writeManifest(gridFiles, size: kept, folder: folder)
+            // Step 4.4: the last run's posters (another size, so other names) go; the folder holds one run's.
+            if let previousManifest { removeFiles(previousManifest.files, keeping: Set(gridFiles), folder: folder) }
+            decode = try await decodeAll(gridFiles, folder: folder, size: kept, progress: progress)
             if let decode {
                 for (name, way) in [("thumbnail", decode.thumbnail), ("full", decode.full)] {
                     PlexProbeLog.logger.notice("\(line(name, way, files: decode.files), privacy: .public)")
@@ -523,7 +565,7 @@ nonisolated enum PlexProbeImages {
                             itemsWithPoster: library.posters.count, unusablePosterPaths: library.unusableThumbs,
                             capped: library.capped, pixelScale: pixelScale,
                             gridSize: grid, gridSizeSeenBefore: seenBefore, maxImageBytes: maxImageBytes,
-                            passes: passes, decode: decode,
+                            run: run, coldSizes: sizes, passes: passes, decode: decode,
                             wallSeconds: seconds(clock.now - began))
         try Task.checkCancellation()
         try save(report, to: storage.resultsURL)
@@ -757,6 +799,14 @@ nonisolated enum PlexProbeImages {
     }
 
     enum FolderError: Error, Equatable { case notAFolder, create(Int32) }
+
+    /// Step 4.4: unlinks `names` (cache names only, `isCacheFileName`; a link is removed, never followed) except those
+    /// in `keeping`. A name that is already gone is fine.
+    static func removeFiles(_ names: [String], keeping: Set<String>, folder: URL) {
+        for name in Set(names) where isCacheFileName(name) && !keeping.contains(name) {
+            unlink(folder.appending(path: name).path)
+        }
+    }
 
     /// QA M2: the poster folder is a real folder, 0700. A link in its place is removed (never followed) and a folder
     /// made; another kind of file there is refused. Its parents are made as usual.

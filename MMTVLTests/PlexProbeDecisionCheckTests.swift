@@ -734,6 +734,16 @@ struct PlexProbeDecisionCheckTests {
         #expect(model.decisionVariant == V([.platformChrome, .hlsTarget]))
         #expect(reports.reports.first?.mode == .all)
         #expect(player.plays.isEmpty, "the check plays nothing")
+        // Step 4.4: Up/Down move through the table, stopping at its ends; the view keeps that row on screen.
+        #expect(model.decisionCheckIndex == 0)
+        _ = model.handle(.up)
+        #expect(model.decisionCheckIndex == 0)
+        for _ in 0..<15 { _ = model.handle(.down) }
+        #expect(model.decisionCheckIndex == 9)
+        #expect(model.decisionCheckRows != nil, "Up/Down don't close the table")
+        let window = PlexProbeRowWindow.make(count: 10, focused: model.decisionCheckIndex,
+                                             capacity: PlexProbeLayout.listCapacity)
+        #expect(window.range.contains(9) && window.hiddenBelow == 0 && window.hiddenAbove == 3)
         // Back closes the table; the next playback asks once, the winner's way.
         #expect(model.handle(.back) == .handled)
         #expect(model.decisionCheckRows == nil)
@@ -937,10 +947,10 @@ struct PlexProbeDecisionCheckTests {
         #expect(text.contains(#""verdict":{"rating":"skipped","tags":[]}"#))
         #expect(text.contains(#""decisionStatus":400"#))
         #expect(text.contains(#""renderer":"gpu-next""#))
-        // Step 4.1c: version 3.
-        #expect(text.contains(#""version":3"#))
+        // Step 4.4: version 4.
+        #expect(text.contains(#""version":4"#))
         // A version 1 line still reads.
-        let old = text.replacingOccurrences(of: #""version":3"#, with: #""version":1"#)
+        let old = text.replacingOccurrences(of: #""version":4"#, with: #""version":1"#)
             .replacingOccurrences(of: #""renderer":"gpu-next","#, with: "")
         #expect(PlexProbeResults.records(in: Data(old.utf8)).first?.renderer == nil)
     }
