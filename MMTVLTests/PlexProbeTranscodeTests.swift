@@ -215,6 +215,25 @@ struct PlexProbeTranscodeFlowTests {
 
     final class Stops { var blocking: [URLRequest] = [] }
 
+    /// Step 4.1b fix round: the decision check's own sessions (and their stops) use `checkSession`; these tests count
+    /// the transcode session's stops only.
+    static let checkSession = "ffffffffffffffffffffffffffffffff"
+
+    static func sessionStops(_ server: FakePlexServer) -> Int {
+        server.requests.filter { $0.url?.path().hasSuffix("/stop") == true && $0.url?.query() == "session=\(session)" }.count
+    }
+
+    /// The check's ids first (one per variant asked), then the transcode's.
+    final class SessionIDs: @unchecked Sendable {
+        var checkCalls: Int
+        init(checkCalls: Int) { self.checkCalls = checkCalls }
+        func next() -> String {
+            guard checkCalls > 0 else { return PlexProbeTranscodeFlowTests.session }
+            checkCalls -= 1
+            return PlexProbeTranscodeFlowTests.checkSession
+        }
+    }
+
     private struct Setup {
         let model: PlexProbeModel
         let server: FakePlexServer
@@ -253,6 +272,8 @@ struct PlexProbeTranscodeFlowTests {
         } ?? fake
         let stops = Stops()
         let saved = PlexProbeControlsTests.Saved()
+        // The fixture's decision converts, so the check asks one variant.
+        let ids = SessionIDs(checkCalls: 1)
         server.on("GET \(Self.base)/decision", json: PlexProbeTranscodeTests.decisionJSON)
         server.on("GET \(Self.base)/start.m3u8") { _ in (Data(master.utf8), startStatus) }
         server.on("GET \(Self.base)/session/abc/base/index.m3u8") { _ in (Data(media.utf8), 200) }
@@ -260,7 +281,7 @@ struct PlexProbeTranscodeFlowTests {
         let model = PlexProbeModel(environment: PlexProbeModel.Environment(
             server: { (F.server, F.token) }, client: F.client, network: network, makePlayer: { player },
             saveRecord: { saved.records.append($0) }, statsInterval: .seconds(3600),
-            sendStopNow: { stops.blocking.append($0) }, sleep: { _ in }, makeSessionID: { Self.session }))
+            sendStopNow: { stops.blocking.append($0) }, sleep: { _ in }, makeSessionID: ids.next))
         return Setup(model: model, server: server, player: player, stops: stops, saved: saved)
     }
 
@@ -299,8 +320,8 @@ struct PlexProbeTranscodeFlowTests {
 
     private func stopCount(_ setup: Setup) async -> Int {
         let deadline = Date().addingTimeInterval(2)
-        while setup.server.count("GET \(Self.base)/stop") == 0, Date() < deadline { await Task.yield() }
-        return setup.server.count("GET \(Self.base)/stop")
+        while Self.sessionStops(setup.server) == 0, Date() < deadline { await Task.yield() }
+        return Self.sessionStops(setup.server)
     }
 
     @Test func aRequestShowsTheDecisionThenPlaysTheCheckedPlaylist() async throws {
@@ -360,7 +381,7 @@ struct PlexProbeTranscodeFlowTests {
         #expect(setup.saved.records.last?.mode == "transcode-no-container")
         #expect(setup.saved.records.last?.ended == "failed")
         try? await Task.sleep(for: .milliseconds(50))
-        #expect(setup.server.count("GET \(Self.base)/stop") == 1)
+        #expect(Self.sessionStops(setup.server) == 1)
     }
 
     @Test func aPlaylistThatNeverComesStopsTheSession() async {
@@ -374,17 +395,18 @@ struct PlexProbeTranscodeFlowTests {
 
     @Test func aRefusedDecisionStartsNothing() async {
         let setup = makeSetup()
-        // The direct playback's decision (same path) is answered; the transcode's is refused.
+        // The direct playback's decisions (same path: step 4.1b's check, then the direct one) are answered; the
+        // transcode's is refused.
         setup.server.on("GET \(Self.base)/decision") { call in
-            call == 1 ? (Data(PlexProbeTranscodeTests.decisionJSON.utf8), 200) : (Data("{}".utf8), 401)
+            call <= 2 ? (Data(PlexProbeTranscodeTests.decisionJSON.utf8), 200) : (Data("{}".utf8), 401)
         }
         await transcode(.video1080p8M, setup)
-        #expect(setup.server.count("GET \(Self.base)/decision") == 2)
+        #expect(setup.server.count("GET \(Self.base)/decision") == 3)
         #expect(setup.model.playback == .failed("Plex refused the sign-in. Sign in again in Settings → Plex."))
         #expect(setup.server.count("GET \(Self.base)/start.m3u8") == 0)
         #expect(setup.model.transcodeSession == nil)
         try? await Task.sleep(for: .milliseconds(50))
-        #expect(setup.server.count("GET \(Self.base)/stop") == 0)
+        #expect(Self.sessionStops(setup.server) == 0)
     }
 
     @Test func theEndHomeAndMpvFailuresStopTheSession() async {
@@ -438,15 +460,15 @@ struct PlexProbeTranscodeFlowTests {
         await gate.open()
         await setup.model.playTask?.value
         let deadline = Date().addingTimeInterval(2)
-        while setup.server.count("GET \(Self.base)/stop") < 2, Date() < deadline { await Task.yield() }
-        #expect(setup.server.count("GET \(Self.base)/stop") == 2, "once at Back, once after the start answered")
+        while Self.sessionStops(setup.server) < 2, Date() < deadline { await Task.yield() }
+        #expect(Self.sessionStops(setup.server) == 2, "once at Back, once after the start answered")
         #expect(setup.server.count("GET \(Self.base)/session/abc/base/index.m3u8") == 0)
         #expect(setup.player.streams.isEmpty)
         #expect(setup.saved.records.last?.mode == "transcode-ac3-6ch")
         // Home afterwards sends nothing more.
         setup.model.close()
         try? await Task.sleep(for: .milliseconds(50))
-        #expect(setup.server.count("GET \(Self.base)/stop") == 2)
+        #expect(Self.sessionStops(setup.server) == 2)
     }
 
     @Test func quittingWaitsForTheStop() async throws {
@@ -458,7 +480,7 @@ struct PlexProbeTranscodeFlowTests {
         #expect(stop.url?.query() == "session=\(Self.session)")
         #expect(stop.value(forHTTPHeaderField: "X-Plex-Token") == F.token)
         try? await Task.sleep(for: .milliseconds(50))
-        #expect(setup.server.count("GET \(Self.base)/stop") == 0, "sent once, the waiting way")
+        #expect(Self.sessionStops(setup.server) == 0, "sent once, the waiting way")
     }
 }
 

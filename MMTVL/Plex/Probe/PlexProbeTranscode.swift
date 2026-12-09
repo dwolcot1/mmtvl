@@ -79,6 +79,12 @@ nonisolated enum PlexProbeTranscode {
         }
     }
 
+    /// Step 4.1b: the HLS target's audio codecs for a request: the AC-3 row asks for AC-3 only (its
+    /// `add-transcode-target-codec` directive names the same), the others for any of `hlsAudioCodecs`.
+    static func hlsAudioCodecs(_ request: Request) -> [String] {
+        request == .audio6chAC3 ? ["ac3"] : PlexProbeDecisionVariant.hlsAudioCodecs
+    }
+
     /// The query of the decision and of `start.m3u8` (the same, so the start does what the decision said).
     static func queryItems(_ request: Request, ratingKey: String, mediaIndex: Int, session: String) -> [URLQueryItem] {
         var items = [
@@ -155,12 +161,17 @@ nonisolated enum PlexProbeTranscode {
         guard PlexProbeAPI.isPlainKey(ratingKey), isSessionID(session), mediaIndex >= 0 else { return nil }
         var components = URLComponents(url: server.appending(path: "video/:/transcode/universal")
             .appending(path: endpoint), resolvingAgainstBaseURL: false)!
+        // Step 4.1b: with `hlsTarget`, the HLS target leads the request's directives and the whole extra goes in the
+        // query, the same on the decision and on `start.m3u8`.
+        let extra = variant.profileExtra(profileExtra(request, container: container), kind: .transcode,
+                                         audioCodecs: hlsAudioCodecs(request))
         variant.setQuery(queryItems(request, ratingKey: ratingKey, mediaIndex: mediaIndex, session: session),
-                         on: &components, kind: .transcode)
+                         on: &components, kind: .transcode, profileExtra: extra)
         var urlRequest = base(components.url!, token: token, client)
         variant.applyHeaders(to: &urlRequest)
-        urlRequest.setValue(profileExtra(request, container: container).joined(separator: "+"),
-                            forHTTPHeaderField: "X-Plex-Client-Profile-Extra")
+        if let header = variant.profileExtraHeader(extra) {
+            urlRequest.setValue(header, forHTTPHeaderField: PlexProbeDecisionVariant.profileExtraName)
+        }
         urlRequest.setValue(session, forHTTPHeaderField: "X-Plex-Session-Identifier")
         if endpoint != "decision" { urlRequest.setValue(nil, forHTTPHeaderField: "Accept") }
         return urlRequest

@@ -36,9 +36,9 @@ struct PlexProbeView: View {
                 .lineLimit(2)
             if model.phase == .ready {
                 if let rows = model.decisionCheckRows {
-                    // Step 4.1a: the Decision Check's table, variant → status.
-                    column(rows: rows.map { ($0.variant, Self.statusText($0.status)) }, focused: -1, isActive: false)
-                    Text("Back: close")
+                    // Step 4.1a: the Decision Check's table, variant → status (4.1b: and the decision's codes).
+                    column(rows: rows.map { ($0.variant, Self.rowText($0)) }, focused: -1, isActive: false)
+                    Text("Codes: general · transcode · direct play · ✓ can transcode · Back: close")
                         .font(Theme.settingsHintFont)
                         .foregroundStyle(Theme.secondaryText)
                 } else if model.toolsOpen {
@@ -132,9 +132,16 @@ struct PlexProbeView: View {
         }
     }
 
-    /// Step 4.1a: a status code, or "no answer" (0).
-    static func statusText(_ status: Int) -> String {
-        status == 0 ? "no answer" : PlexProbeDecisionCheck.isSuccess(status) ? "\(status) ✓" : "\(status)"
+    /// Step 4.1b: a row's status ("no answer" for 0), then its decision's code numbers (general · transcode · direct
+    /// play, "–" for one missing), and ✓ only when the codes say the server can transcode.
+    static func rowText(_ row: PlexProbeDecisionCheck.Row) -> String {
+        guard row.status != 0 else { return "no answer" }
+        var text = "\(row.status)"
+        if row.generalCode != nil || row.transcodeCode != nil || row.directPlayCode != nil {
+            let codes = [row.generalCode, row.transcodeCode, row.directPlayCode].map { $0.map(String.init) ?? "–" }
+            text += " · " + codes.joined(separator: " · ")
+        }
+        return row.canTranscode ? text + " ✓" : text
     }
 
     /// Step 3.2: the grid (the collection grid is drawn by `AppRouter` under the canvas) and its header.

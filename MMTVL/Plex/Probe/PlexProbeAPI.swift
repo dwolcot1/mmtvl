@@ -76,11 +76,13 @@ nonisolated enum PlexProbeAPI {
             URLQueryItem(name: "protocol", value: `protocol`),
             URLQueryItem(name: "subtitles", value: subtitles),
         ]
-        variant.setQuery(items, on: &components, kind: .direct)
+        // Step 4.1b: `hlsTarget` adds its directives and moves the extra into the query.
+        let extra = variant.profileExtra(profileExtra, kind: .direct)
+        variant.setQuery(items, on: &components, kind: .direct, profileExtra: extra)
         var request = request(components.url!, token: token, client)
         variant.applyHeaders(to: &request)
-        if !profileExtra.isEmpty {
-            request.setValue(profileExtra.joined(separator: "+"), forHTTPHeaderField: "X-Plex-Client-Profile-Extra")
+        if let header = variant.profileExtraHeader(extra) {
+            request.setValue(header, forHTTPHeaderField: PlexProbeDecisionVariant.profileExtraName)
         }
         return request
     }
