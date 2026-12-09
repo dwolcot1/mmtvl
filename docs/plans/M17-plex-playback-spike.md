@@ -29,8 +29,8 @@
 | 4.1c | Transcode measurements: stalls, seek waits, the server's transcode speed | implementer, security | ✅ Done; the user's run (2026-12-09): SDR 1080p at 4.1× with hardware decode, no stall; 4K DV in software at 0.83–1.10×, 3 stalls in 78 s; records read by qa-deep: PASS | ✅ PASS | `54060be` on `m17-probe` (not pushed); suite 2464 tests passed (QA's run), Staging builds; security: nothing Medium or above, 3 lows accepted for the spike; QA: 3 minors (Deviations); **the server's sessions answer is unverified until the user's run**; Pending approvals 20 |
 | 4.2 | Security review of the probe branch | security-reviewer | 🟡 Done, lows open | ✅ PASS | over `master...62bc982`: **nothing High or Medium**; 8 lows (7 new, 1 carried), none fixed yet; Pending approvals 15 |
 | 4.2a | The four cheap lows of 4.2's review (Pending approvals 15) | implementer | 🟡 Done, pending approval | ✅ PASS | `e548d79` on `m17-probe`; suite 2409 tests passed (QA's own run); scripts: variant 143, release-checks 83, make-appcast 50; QA minors: multi-picture JPEGs are skipped, the strict path shape (Pending approvals 16); then `master` merged in (`b7d7d7f`: 1.4.1, build 53) |
-| 4.3 | Dev build D2 and the TV session | human, release | 🔵 In progress: D2 built, not deployed yet | – | D2 = MMTVL Dev 1.4.1 build 54 from `m17-probe` @ `54060be` (2026-12-09): notarized and stapled, `spctl` accepted, Developer ID, bundle id `dev.mmtvl.launcher.dev`, no `SUFeedURL`, probe present; zip SHA-256 `7fc889e3…313a48a`; bump `72b2bdf` on `m17-probe`, `89b8866` on `master` |
-| 4.4 | Fixes or fallback pass (Dev build D3, only if needed) | implementer, human | ⬜ Not started | – | |
+| 4.3 | Dev build D2 and the TV session | human, release | 🔵 In progress: D2 deployed (sync ok); first sitting done and read, **not complete** (Deviations); the rest waits for D3 | – | D2 = MMTVL Dev 1.4.1 build 54 from `m17-probe` @ `54060be` (2026-12-09): notarized and stapled, `spctl` accepted, Developer ID, bundle id `dev.mmtvl.launcher.dev`, no `SUFeedURL`, probe present; zip SHA-256 `7fc889e3…313a48a`; bump `72b2bdf` on `m17-probe`, `89b8866` on `master` |
+| 4.4 | Fixes or fallback pass (Dev build D3, only if needed) | implementer, human | 🔵 In progress: **needed** (menus run off the TV screen) | – | implementer at work in the worktree |
 | 4.5 | Findings report | doc | ⬜ Not started | – | |
 | 4.6 | Go or no-go | human | ⬜ Not started | – | |
 | – | Final QA (phase 0 range; the probe branch) | qa | 🟡 Done for the code; after the TV session, again if step 4.4 changes anything | ✅ PASS | phase 0: step 0.6. Probe branch at `b7d7d7f` (2026-12-09): suite 2409 tests passed; Staging builds MMTVL Dev 1.4.1 / 53, arm64, no `SU` key, probe present; scripts 143 / 83 / 50; `verify-checksums.sh` OK (29); counter equals `origin/master`'s; no findings. Security pass on `e548d79`: nothing Medium or above, 4 lows (Pending approvals 17) |
@@ -42,15 +42,16 @@ QA column: ✅ PASS · ❌ FAIL (round n) · – not run.
 
 This table is the source of truth for progress; the step checkboxes below mirror it.
 
-> **Next session starts here:** **step 4.3**, the TV session. Dev build D2 (MMTVL Dev 1.4.1
-> build 54, `m17-probe` @ `54060be`) is built, notarized and read back:
-> `build/release/MMTVL-Dev-1.4.1-build54.zip` in worktree `.claude/worktrees/m17-probe`. Next:
-> `scripts/deploy-mm.sh --dev` (**ask first**), then the user's TV session (Audio MIDI Setup 7.1 /
-> 5.1; receiver at −75 dB except the sound part; TV and receiver off afterwards), then
-> `scripts/deploy-mm.sh --switch prod` (**ask**), `qa-deep` reads the mini's records, step 4.4 only
-> if needed, 4.5 findings report, 4.6 go or no-go. The bump commits (`72b2bdf` on `m17-probe`,
-> `89b8866` on `master`) may not be pushed yet: check `git status -sb` in both trees.
-> Production 1.4.1 build 52 runs on the mini; Dev build 53 is installed beside it.
+> **Next session starts here:** **step 4.4** (in flight in worktree `.claude/worktrees/m17-probe`,
+> on top of `72b2bdf`, pushed): the probe's lists, menus and verdict sheet run off the TV's 1080
+> canvas, so rows couldn't be reached in the first TV sitting (Deviations, 2026-12-09). The fix also
+> records the audio output device and makes the poster run's cold pass cold. After implementer →
+> QA → commit: the user runs `scripts/release.sh --dev` on `m17-probe` (Dev build D3, build 55),
+> deploy (**ask**), then the rest of the TV session: the 8 classes without a verdict, renderer and
+> target peak, interpolation, seek test, transcode rows (a 1080p SDR file), grid scripts, Part B
+> (the receiver's display, passthrough), Part C (Plex HTPC). The first sitting's files are in the
+> scratchpad folder `tv-session/` on this Mac (never the repo). The mini runs **MMTVL Dev build 54**
+> until `--switch prod` (**ask**); production is 1.4.1 build 52.
 > Verify with: `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test`.
 
 | | |
@@ -1326,6 +1327,38 @@ Run questions (2026-12-09, the resumed run):
   (run by the user): build 54. Read back: stapled, `spctl` "Notarized Developer ID", bundle id
   `dev.mmtvl.launcher.dev`, 1.4.1 / 54, branch and commit in the plist, no `SUFeedURL`. The bump is
   `72b2bdf` on `m17-probe`, cherry-picked to `master` as `89b8866` (the branch is never merged).
+  Deployed with `deploy-mm.sh --dev` after the user's yes: Dev build 54 running, sync `ok: true`
+  from production build 52, nothing failed; `m17-probe` pushed at `72b2bdf`.
+- **2026-12-09, step 4.3, first TV sitting (14:30–15:11; read by qa-deep, records and privacy
+  PASS; step not done).** The user's notes: grid B feels best; subtitles fine; auto is best for
+  HDR10 and DV, and asks that renderer and tone mapping become settings or an advanced menu during
+  playback (for M18, in the findings report); 24 fps fine; **some options can't be reached: the
+  menu runs past the screen**; no speaker walk in the build; audio seems fine.
+  The records: 12 direct playbacks of 7 files, all `gpu-next`, `videotoolbox`, 60 Hz; first frames
+  172–555 ms; 0 dropped on 11 of 12; 8 good, 4 skipped. Classes covered: SDR film, HDR10, DV 7,
+  DV 8.1, TrueHD (Atmos, 7.1), DTS-HD MA, lossy surround, PGS, SRT, heavy remux. **No verdict:**
+  DTS:X, ASS, sidecar, 60 fps, interlaced, MPEG-2, VC-1, AV1. Never run: renderer `gpu`, target
+  peak, deband, interpolation, audio mode (passthrough), seek test, the transcode rows, any grid
+  script (no `grids.jsonl`; "grid B" is by hand). The display lists 60 and 50 Hz only: no 24 Hz
+  mode, so no switch. Tone mapping: all 12 curves stepped on one DV 7 file, ending on auto.
+  **Faults.** (1) Layout: each column's window is 12 rows of 80 pt under a 104 pt band; the last
+  rows of the list, the playback menu and the verdict sheet ("Save as Problem") are below 1080.
+  (2) **Audio device:** the display's wake at 14:28 moved macOS's default output to the built-in
+  speakers; mpv follows the default, so the first two playbacks were 2-channel on the mini's
+  speakers until the user chose the HDMI output at 14:34; from then every playback went out as
+  8-channel PCM over HDMI (5.1 sources in a 7.1 layout). The record doesn't name the device.
+  (3) The poster run's "cold" passes reused the dry run's sizes, so the server had them cached
+  (cold p50 ~4–6 ms). Poster numbers otherwise: 864 items, 0 failures; 14.2 / 27.9 / 55.1 MB at
+  the three sizes; full decode p50 0.4 ms; 244.5 MB decoded for the whole library. (4) The speaker
+  walk is hard-wired off (`PlexProbeSpeakerWalk.isAvailable = false`: no lavfi input in the
+  vendored FFmpeg). (5) One DV 7 file's direct decision refused (2000 / 3000 / 4005: the selected
+  audio stream isn't the first); the probe played mpv's first track anyway: for M18, tell the
+  server the selected stream. (6) Fast tone-mapping changes stalled rendering (416 ms) with two
+  audio underruns: matters only if M18 offers curve changes during playback. Decision Check on the
+  mini: both `+hls-target` rows, `platform-chrome` and `all` can transcode (1001 / 1001);
+  `client-profile-generic` alone can't (2000 / 4005). **Taken:** step 4.4 is needed (its "a probe
+  fault blocked verdicts" condition): fix the layout, record the audio device, make the cold pass
+  cold; then Dev build D3 and the rest of the session.
 
 ## Pending approvals
 
