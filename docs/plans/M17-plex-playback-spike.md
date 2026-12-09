@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress** · 19 / 24 steps done · Updated 2026-12-09
+**Overall: 🔵 In progress** · 20 / 24 steps done · Updated 2026-12-09
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -24,7 +24,7 @@
 | 3.1 | Poster measurements | implementer | 🟡 Done, pending approval, no real run yet | ✅ PASS | `344c328` on `m17-probe` (review fixes in `62bc982`); suite 2402 tests, 1 known failure (Pending approvals 1); QA: 2 majors (untested live fetch; cache folder permissions) and 3 minors fixed; **no run against a real server yet**; Pending approvals 14 |
 | 3.2 | Grid benchmarks | implementer | 🟡 Done, pending approval, not seen on screen | ✅ PASS | `62bc982` on `m17-probe`; suite 2402 tests, 1 known failure (Pending approvals 1); QA: 1 minor fixed; grids A/B draw a shadow and a spring that C doesn't (for the findings report); **no grid seen on screen yet**; Pending approvals 14 |
 | 4.1 | Dry run on the dev Mac | qa-deep | 🟡 Run and read; one fault found (4.1a); a short re-run is open | ✅ PASS (records) | 2026-12-09, driven by the user: no crash or hang; token grep 0; no title in a session log line; 19 records complete; **every decision request answered 400** (Deviations); no file in HLG, DV 5, DV 8.4; 7 classes with files not played (ASS, sidecar, 60 fps, interlaced, MPEG-2, VC-1, AV1); grid margins 2 and 4 and the third transcode row not run |
-| 4.1a | Fixes from the dry run: the decision request's 400 (variants tried by the probe), transcode request defects, record gaps | implementer | 🔵 In progress | – | worktree `m17-probe` |
+| 4.1a | Fixes from the dry run: the decision request's 400 (variants tried by the probe), transcode request defects, record gaps | implementer, security | 🟡 Done, the user's re-run open | ✅ PASS (round 2) | `8e003c5` on `m17-probe` (not pushed yet); suite 2436 tests passed, Staging builds; security: 1 Medium (a body excerpt in the log) fixed and closed by QA, 2 lows fixed; **whether a variant clears the 400 is known only after the user's Decision Check** |
 | 4.2 | Security review of the probe branch | security-reviewer | 🟡 Done, lows open | ✅ PASS | over `master...62bc982`: **nothing High or Medium**; 8 lows (7 new, 1 carried), none fixed yet; Pending approvals 15 |
 | 4.2a | The four cheap lows of 4.2's review (Pending approvals 15) | implementer | 🟡 Done, pending approval | ✅ PASS | `e548d79` on `m17-probe`; suite 2409 tests passed (QA's own run); scripts: variant 143, release-checks 83, make-appcast 50; QA minors: multi-picture JPEGs are skipped, the strict path shape (Pending approvals 16); then `master` merged in (`b7d7d7f`: 1.4.1, build 53) |
 | 4.3 | Dev build D2 and the TV session | human, release | ⬜ Not started | – | |
@@ -40,14 +40,16 @@ QA column: ✅ PASS · ❌ FAIL (round n) · – not run.
 
 This table is the source of truth for progress; the step checkboxes below mirror it.
 
-> **Next session starts here:** step **4.1a** (worktree `.claude/worktrees/m17-probe`, branch `m17-probe`): the
-> fixes from the dry run, above all the decision request's 400 (Deviations, 2026-12-09). When it is
-> built and QA'd: the user runs **Decision Check** and one transcode row on this Mac (Debug build,
-> `-windowed YES -plexProbe YES`), `qa-deep` reads `probe/decision-check.json` and the log, the branch
-> merges `master`, is scanned and pushed. Then step 4.3: `scripts/release.sh --dev` on `m17-probe` (Dev
-> build D2), deploy (ask), the TV session. Steps 0.8 and 0.9 are done; production 1.4.1 build 52 runs on
-> the mini, Dev build 53 is installed beside it. Read: `CLAUDE.md`, this file's *Design* and steps
-> 4.1–4.3. Verify with: `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test`.
+> **Next session starts here:** the **user's re-run of step 4.1** on this Mac with step 4.1a's build
+> (`8e003c5` on `m17-probe`, worktree `.claude/worktrees/m17-probe`, committed, **not pushed**): Debug
+> build, `-windowed YES -plexProbe YES`; tools menu → Decision Check; one playback, then a transcode
+> row; ideally Posters again (real full-decode times). Then `qa-deep` reads
+> `~/Library/Application Support/MMTVL/probe/decision-check.json`, the new `results.jsonl` lines and
+> the log. If a variant wins: record it (findings report, M18), push `m17-probe` (ask), then step 4.3:
+> `scripts/release.sh --dev` on `m17-probe` (Dev build D2; merge `master` first if it moved), deploy
+> (ask), the TV session. If none wins: the server's own log is the next evidence (Deviations,
+> 2026-12-09). Production 1.4.1 build 52 runs on the mini; Dev build 53 is installed beside it.
+> Verify with: `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test`.
 
 | | |
 |---|---|
@@ -1215,6 +1217,36 @@ Run questions (2026-12-09, the resumed run):
   say which renderer drew; the full-decode times (0.0 ms) aren't real decodes. All go to step 4.1a.
   **Taken (Pending approvals 18).** Not run in the dry run: 7 classes with files, grid margins 2
   and 4, the third transcode row, a 200-item poster cap (the probe has none; the whole library ran).
+- **2026-12-09, step 4.1a:** built as Pending approvals 18. `PlexProbeDecisionVariant`: baseline
+  (the request as before, pinned by a test), then `client-profile-generic`
+  (`X-Plex-Client-Profile-Name: Generic`), `platform-chrome`, `ascii-device-name` ("Mac"),
+  `subtitles-auto` (`auto` direct, `burn` transcode), `has-mde` (`hasMDE=1` **and**
+  `mediaBufferSize=50000`, as plex-for-kodi sends), `encoded-path`, then all. The app run's first
+  direct decision is the check (stops at the first 2xx, or at a 401); the winner is kept for the
+  app run only and used by direct and transcode requests (decision, `start.m3u8`, playlists, stop);
+  a check nobody answered, a 401 or a cancel isn't "done" and runs again; a transcode row runs it
+  first if it hasn't completed. Tools menu → **Decision Check** asks all 8 and shows variant →
+  status. `probe/decision-check.json`: names and codes, 0600. Records are version 2:
+  `decisionVariant`, `decisionStatus` (only when not 2xx; 0 = no answer), `renderer` (what drew),
+  verdict `skipped`. `videoQuality` 99; the AC-3 directive names `videoCodec=h264`. The full poster
+  decode draws into a bitmap from fresh bytes, capped at 4096 × 4096 pixels.
+  **L15 amended in the code:** the probe's core asks for `all=warn,libmpv_render=v` (log level
+  `terminal-default`, as Live TV's cores do), because mpv says which renderer it picked only in the
+  verbose line `[libmpv_render] Using the … renderer.` (module name confirmed in the vendored
+  binary and in mpv `fada47d1`, `video/out/vo_libmpv.c:180`, `:220`); every other verbose line is
+  still dropped, and only the constant word is logged. `MPVLogText.forwards` passes that one line
+  in Dev and Debug builds; Release is unchanged.
+  **Security review: 1 Medium, fixed.** The first build logged a cleaned excerpt of a non-2xx body;
+  a compiled copy let a file name, an email, another host and title variants through. Now no body
+  text reaches a log or a file: only "N bytes, <empty|json|html|xml|other>, root
+  <Response|html|MediaContainer|other>", read from the first 512 bytes (not from Content-Type:
+  `PlexNetwork` is shared with production and returns no headers). Lows fixed: the renderer line
+  counts only from `libmpv_render` at verbose level; the pixel cap; the new save-failure line logs
+  domain and code. **Open minors:** a Back that lands while the check's last request returns still
+  keeps the winner and writes the file; `PlexProbeGrid.swift:487` and four other older probe lines
+  log `String(describing: error)` (could carry the home folder's path). **Unverified until the
+  user's run:** which variant, if any, gets a 2xx; that a real render context prints the renderer
+  line; real full-decode times and memory over the whole library.
 
 ## Pending approvals
 
