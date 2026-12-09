@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress** · 20 / 24 steps done · Updated 2026-12-09
+**Overall: ✅ Done: go (the user, 2026-12-09)** · 24 / 24 steps done · Updated 2026-12-09
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -31,10 +31,10 @@
 | 4.2a | The four cheap lows of 4.2's review (Pending approvals 15) | implementer | 🟡 Done, pending approval | ✅ PASS | `e548d79` on `m17-probe`; suite 2409 tests passed (QA's own run); scripts: variant 143, release-checks 83, make-appcast 50; QA minors: multi-picture JPEGs are skipped, the strict path shape (Pending approvals 16); then `master` merged in (`b7d7d7f`: 1.4.1, build 53) |
 | 4.3 | Dev build D2 and the TV session | human, release | 🟡 Done 2026-12-09 in two sittings (Dev builds 54 and 55); Part C and the DTS-HD MA repeat closed by the user without a run; sidecar, passthrough and the grid scripts not tested (see the findings report); the mini is back on production | – | D2 = MMTVL Dev 1.4.1 build 54 from `m17-probe` @ `54060be` (2026-12-09): notarized and stapled, `spctl` accepted, Developer ID, bundle id `dev.mmtvl.launcher.dev`, no `SUFeedURL`, probe present; zip SHA-256 `7fc889e3…313a48a`; bump `72b2bdf` on `m17-probe`, `89b8866` on `master` |
 | 4.4 | Fixes or fallback pass (Dev build D3, only if needed) | implementer, human | ✅ Done: Dev build D3 and D3 = build 55 from `6620f94` built and read back (notarized, stapled, `spctl` accepted, no `SUFeedURL`; zip SHA-256 `cf1f726e…bd601f8f`); deployed to the mini 2026-12-09 (sync ok), `m17-probe` pushed at `e84b9c9`; second TV sitting done: menus and margins fit on the TV (the user) | ✅ PASS (round 2) | `6620f94` on `m17-probe`; suite 2473 tests passed (QA's run), Staging builds; security PASS, 1 low fixed (run number clamp); layout verified by measurement only (glass panels don't draw off screen) |
-| 4.5 | Findings report | doc | ✅ Done 2026-12-09: [M17-findings.md](M17-findings.md) | – (checked against the records' titles, hosts and names: none; gitleaks clean) | |
-| 4.6 | Go or no-go | human | 👤 Waiting for the user | – | |
-| – | Final QA (phase 0 range; the probe branch) | qa | 🟡 Done for the code; after the TV session, again if step 4.4 changes anything | ✅ PASS | phase 0: step 0.6. Probe branch at `b7d7d7f` (2026-12-09): suite 2409 tests passed; Staging builds MMTVL Dev 1.4.1 / 53, arm64, no `SU` key, probe present; scripts 143 / 83 / 50; `verify-checksums.sh` OK (29); counter equals `origin/master`'s; no findings. Security pass on `e548d79`: nothing Medium or above, 4 lows (Pending approvals 17) |
-| – | Close-out & archive | orchestrator | ⬜ Not started | – | |
+| 4.5 | Findings report | doc | ✅ Done 2026-12-09: [M17-findings.md](../M17-findings.md) | – (checked against the records' titles, hosts and names: none; gitleaks clean) | |
+| 4.6 | Go or no-go | human | ✅ **Go**, with three conditions (the user, 2026-12-09; see *Closing*) | – | |
+| – | Final QA (phase 0 range; the probe branch) | qa | ✅ Done; step 4.4's change had its own QA (round 2 PASS, suite 2473 passed) and security pass, nothing changed after it | ✅ PASS | phase 0: step 0.6. Probe branch at `b7d7d7f` (2026-12-09): suite 2409 tests passed; Staging builds MMTVL Dev 1.4.1 / 53, arm64, no `SU` key, probe present; scripts 143 / 83 / 50; `verify-checksums.sh` OK (29); counter equals `origin/master`'s; no findings. Security pass on `e548d79`: nothing Medium or above, 4 lows (Pending approvals 17) |
+| – | Close-out & archive | orchestrator | ✅ Done 2026-12-09; branch `m17-probe` and its worktree are kept (never merged; M18 reads the probe's code) | – | |
 
 Legend: ⬜ Not started · 🔵 In progress · ✅ Done · 🟡 Done, pending approval · 🔴 Blocked ·
 👤 Waiting on a person (hardware, device, visual check) · ⏭️ Skipped (reason in note).
@@ -42,13 +42,11 @@ QA column: ✅ PASS · ❌ FAIL (round n) · – not run.
 
 This table is the source of truth for progress; the step checkboxes below mirror it.
 
-> **Next session starts here:** **step 4.6, the user's go or no-go**, on the findings report
-> [M17-findings.md](M17-findings.md) (step 4.5, written 2026-12-09). Both TV sittings are done; the
-> mini runs production 1.4.1 build 52, Dev build 55 stays installed. After the decision: write it
-> and its date in *Closing* and the master plan's M17 row; final QA only if code changes; then the
-> close-out (archive this plan, clean up the worktree and branch as the user decides). The
-> sittings' records are in the scratchpad folders `tv-session/` and `tv-session-2/` on this Mac
-> (never the repo; a restart may clear them).
+> **Next session starts here:** nothing: M17 is done. The user's decision is **go** (2026-12-09).
+> Next is `/plan-milestone M18`, which starts from [M17-findings.md](../M17-findings.md) ("What M18
+> must decide") and the master plan's Q47 and Q48. The branch `m17-probe` (worktree
+> `.claude/worktrees/m17-probe`, pushed) is kept, never merged; Dev build 55 is installed on the
+> mini beside production 1.4.1 build 52, which runs.
 > Verify with: `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test`.
 
 | | |
@@ -854,7 +852,7 @@ Every step builds and passes the full suite:
     (pinned sources, what was patched, checksums), the notarized build's code items. Threshold: no
     High or Medium open before build D2.
 
-- [ ] **4.3 Dev build D2 and the TV session** `[human]` (`release` after the user's yes)
+- [x] **4.3 Dev build D2 and the TV session** `[human]` (`release` after the user's yes)
   - Build (`scripts/release.sh --dev` on `m17-probe`, after merging `master`) and deploy
     (`scripts/deploy-mm.sh --dev`) as in step 0.9. Before the session, on the mini: **Audio MIDI
     Setup → the HDMI output → Configure Speakers → 7.1 (or 5.1)** (findings D), and note what it said
@@ -882,12 +880,12 @@ Every step builds and passes the full suite:
     and `ssh mm "/usr/bin/log show --last 3h --predicate 'subsystem == \"dev.mmtvl.launcher\" AND (category == \"PlexProbe\" OR category == \"MPV\" OR category == \"Display\")' --info"`.
   - Done when: every class with files has a verdict, and parts B and C have the user's notes.
 
-- [ ] **4.4 Fixes or fallback pass (Dev build D3)** `[implementer]` `[human]`: only if needed
+- [x] **4.4 Fixes or fallback pass (Dev build D3)** `[implementer]` `[human]`: only if needed
   - Needed when: a probe fault blocked verdicts; or rung C was taken in step 1.1 and a newer mpv has
     since been built (L12's second pass: audio and Dolby Vision only); or the user wants one more
     variable tried. Otherwise mark ⏭️.
 
-- [ ] **4.5 Findings report** `[doc]`: files: `docs/plans/M17-findings.md`
+- [x] **4.5 Findings report** `[doc]`: files: `docs/plans/M17-findings.md`
   - From the result files and the user's notes: the rung and versions tested; a table per class
     (what played, hardware decode, the best options, the verdict, against Plex HTPC); the audio
     table (codec → what the receiver got); 24 fps (modes listed, what switching did); subtitles;
@@ -899,7 +897,7 @@ Every step builds and passes the full suite:
   - Done when: every question in the master plan's M17 row has an answer or an explicit "not
     answered, because".
 
-- [ ] **4.6 Go or no-go** `[human]`
+- [x] **4.6 Go or no-go** `[human]`
   - The user reads the report and decides: go (M18 is planned next), go with conditions, or no-go.
   - Done when: the decision and its date are in this plan's *Closing* and the master plan.
 
@@ -1435,4 +1433,16 @@ Run questions (2026-12-09, the resumed run):
 
 ## Closing
 
-*(Added at archive time.)*
+**Decision (step 4.6): go** (the user, 2026-12-09), on the recommendation in the findings report
+([M17-findings.md](../M17-findings.md)), with its three conditions:
+
+1. 4K Dolby Vision always direct-plays: the user's server converts it below real time.
+2. The Plex client ships our own LGPL build of newer mpv (`gpu-next` in the render API, the
+   CoreAudio fix); Q47 settles how, in M18 planning.
+3. M18 measures the held-key poster grid scroll on the mini before the grid's design is fixed.
+
+Left behind on purpose: branch `m17-probe` and its worktree (never merged; the probe is the
+reference for M18's player and API work); MMTVL Dev build 55 on the mini; the sittings' records
+in this Mac's scratchpad (private, not kept). Not tested in the spike, carried to M18 by the
+findings report: sidecar subtitles, passthrough, deinterlacing, grid frame times on the mini,
+D62's margin and memory limit, HLG and Dolby Vision 5 / 8.4.

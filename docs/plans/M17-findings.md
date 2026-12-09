@@ -1,7 +1,7 @@
 # M17 findings: Plex playback on the mini
 
-Report of the spike in [M17-plex-playback-spike.md](M17-plex-playback-spike.md), step 4.5.
-Written 2026-12-09 from the probe's records (two sittings at the TV on the Mac mini, Dev builds 54
+Report of the spike in [M17-plex-playback-spike.md](archive/M17-plex-playback-spike.md), step 4.5.
+Written 2026-12-09 (**decision: go**, the user, the same day) from the probe's records (two sittings at the TV on the Mac mini, Dev builds 54
 and 55, and two runs on the dev Mac) and the user's notes. Files are named by class only. Marks:
 **measured** (in a record or the log), **seen** (the user, at the TV), **inferred** (a reading of
 the evidence, not checked), **not tested**.
