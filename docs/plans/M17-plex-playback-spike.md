@@ -26,10 +26,10 @@
 | 4.1 | Dry run on the dev Mac | qa-deep | 🟡 Run and read; one fault found (4.1a); a short re-run is open | ✅ PASS (records) | 2026-12-09, driven by the user: no crash or hang; token grep 0; no title in a session log line; 19 records complete; **every decision request answered 400** (Deviations); no file in HLG, DV 5, DV 8.4; 7 classes with files not played (ASS, sidecar, 60 fps, interlaced, MPEG-2, VC-1, AV1); grid margins 2 and 4 and the third transcode row not run |
 | 4.1a | Fixes from the dry run: the decision request's 400 (variants tried by the probe), transcode request defects, record gaps | implementer, security | 🟡 Done; re-run 2026-12-09: the 400 is cleared, transcoding still refused (4.1b) | ✅ PASS (round 2) | `8e003c5` on `m17-probe` (not pushed yet); suite 2436 tests passed, Staging builds; security: 1 Medium (a body excerpt in the log) fixed and closed by QA, 2 lows fixed; **the user's Decision Check: 200 for `client-profile-generic`, `platform-chrome` and `all`**, 400 for the other five; the renderer line shows (`gpu-next`) |
 | 4.1b | The decision is 200 but the server has no HLS conversion profile: the probe sends its own transcode target and counts a variant only when conversion is available | implementer, security | ✅ Done; **a transcode played on the user's server** | ✅ PASS (round 2) | `244af9a` on `m17-probe` (not pushed); suite 2447 tests passed (QA's run), Staging builds; security: nothing Medium or above, 2 lows fixed (a session id per variant, each stopped); user's run of this build: `client-profile-generic+hls-target` → 200, general 1001, transcode 1001; Pending approvals 19 |
-| 4.1c | Transcode measurements: stalls, seek waits, the server's transcode speed | implementer, security | ✅ Done; the user's run (2026-12-09): SDR 1080p at 4.1× with hardware decode, no stall; 4K DV in software at 0.83–1.10×, 3 stalls in 78 s; records being read | ✅ PASS | `54060be` on `m17-probe` (not pushed); suite 2464 tests passed (QA's run), Staging builds; security: nothing Medium or above, 3 lows accepted for the spike; QA: 3 minors (Deviations); **the server's sessions answer is unverified until the user's run**; Pending approvals 20 |
+| 4.1c | Transcode measurements: stalls, seek waits, the server's transcode speed | implementer, security | ✅ Done; the user's run (2026-12-09): SDR 1080p at 4.1× with hardware decode, no stall; 4K DV in software at 0.83–1.10×, 3 stalls in 78 s; records read by qa-deep: PASS | ✅ PASS | `54060be` on `m17-probe` (not pushed); suite 2464 tests passed (QA's run), Staging builds; security: nothing Medium or above, 3 lows accepted for the spike; QA: 3 minors (Deviations); **the server's sessions answer is unverified until the user's run**; Pending approvals 20 |
 | 4.2 | Security review of the probe branch | security-reviewer | 🟡 Done, lows open | ✅ PASS | over `master...62bc982`: **nothing High or Medium**; 8 lows (7 new, 1 carried), none fixed yet; Pending approvals 15 |
 | 4.2a | The four cheap lows of 4.2's review (Pending approvals 15) | implementer | 🟡 Done, pending approval | ✅ PASS | `e548d79` on `m17-probe`; suite 2409 tests passed (QA's own run); scripts: variant 143, release-checks 83, make-appcast 50; QA minors: multi-picture JPEGs are skipped, the strict path shape (Pending approvals 16); then `master` merged in (`b7d7d7f`: 1.4.1, build 53) |
-| 4.3 | Dev build D2 and the TV session | human, release | ⬜ Not started | – | |
+| 4.3 | Dev build D2 and the TV session | human, release | 🔵 In progress: D2 built, not deployed yet | – | D2 = MMTVL Dev 1.4.1 build 54 from `m17-probe` @ `54060be` (2026-12-09): notarized and stapled, `spctl` accepted, Developer ID, bundle id `dev.mmtvl.launcher.dev`, no `SUFeedURL`, probe present; zip SHA-256 `7fc889e3…313a48a`; bump `72b2bdf` on `m17-probe`, `89b8866` on `master` |
 | 4.4 | Fixes or fallback pass (Dev build D3, only if needed) | implementer, human | ⬜ Not started | – | |
 | 4.5 | Findings report | doc | ⬜ Not started | – | |
 | 4.6 | Go or no-go | human | ⬜ Not started | – | |
@@ -42,17 +42,15 @@ QA column: ✅ PASS · ❌ FAIL (round n) · – not run.
 
 This table is the source of truth for progress; the step checkboxes below mirror it.
 
-> **Next session starts here:** the **user's run with step 4.1c's build** (`54060be` on `m17-probe`,
-> worktree `.claude/worktrees/m17-probe`, **not pushed**; `m17-probe` is 3 ahead of origin, `master`
-> has unpushed plan commits). Debug build, `-windowed YES -plexProbe YES`: the "1080p, 8 Mb/s"
-> transcode row on a 1080p SDR file, then on the 4K DV P7 / TrueHD file, each a minute without
-> seeking, then one ±10 s seek; stats panel's new lines. Then `qa-deep` reads the version 3 records
-> (`measures`, `server`, `playlist`, `diagnosis`) and the log: is the server below real time, and do
-> the sessions fields parse (Deviations lists what each failure looks like). Then push `m17-probe`
-> (ask), then step 4.3:
-> `scripts/release.sh --dev` on `m17-probe` (Dev build D2; merge `master` first if it moved), deploy
-> (ask), the TV session. If none wins: the server's own log is the next evidence (Deviations,
-> 2026-12-09). Production 1.4.1 build 52 runs on the mini; Dev build 53 is installed beside it.
+> **Next session starts here:** **step 4.3**, the TV session. Dev build D2 (MMTVL Dev 1.4.1
+> build 54, `m17-probe` @ `54060be`) is built, notarized and read back:
+> `build/release/MMTVL-Dev-1.4.1-build54.zip` in worktree `.claude/worktrees/m17-probe`. Next:
+> `scripts/deploy-mm.sh --dev` (**ask first**), then the user's TV session (Audio MIDI Setup 7.1 /
+> 5.1; receiver at −75 dB except the sound part; TV and receiver off afterwards), then
+> `scripts/deploy-mm.sh --switch prod` (**ask**), `qa-deep` reads the mini's records, step 4.4 only
+> if needed, 4.5 findings report, 4.6 go or no-go. The bump commits (`72b2bdf` on `m17-probe`,
+> `89b8866` on `master`) may not be pushed yet: check `git status -sb` in both trees.
+> Production 1.4.1 build 52 runs on the mini; Dev build 53 is installed beside it.
 > Verify with: `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test`.
 
 | | |
@@ -1307,6 +1305,27 @@ Run questions (2026-12-09, the resumed run):
   never restarts leaves its window open, so stalls and gaps stop counting for that playback (shown
   only as `unfinished`); a stall open at a seek is counted up to the seek; polling never resumes
   after 6 failures.
+- **2026-12-09, step 4.1c's run (the user; read by qa-deep, PASS, privacy PASS):** row 1080p
+  8 Mb/s, variant `client-profile-generic+hls-target`, both decisions 1001 / 1001 / 3000.
+  **1080p H.264 SDR, ~50 Mb/s, DTS-HD MA 7.1:** first frame 908 ms, 0 stalls, 4 seeks of 19–27 ms
+  (from mpv's cache), server speed min 3.0 / mean 4.05, ahead up to 234 s, hardware decode `dxva2`,
+  encode none. **2160p HEVC Main 10 DV P7 (HDR10 base), ~69 Mb/s, TrueHD 7.1:** first frame
+  2555 ms, **8 stalls, 10.5 s in 143 s**, longest 1.7 s, 1 seek of 5.3 s (the server's progress
+  restarted near the target: a transcoder restart, inferred), server speed mean 0.83 with real 0.0
+  readings, never throttled, ahead 0.6–4 s, **no hardware engine named**, output tone-mapped to
+  bt.709; frame counters all 0. **Proven:** the server's conversion is the limit for this class,
+  not the client or the network. **Likely:** because it decodes and tone-maps in software (a
+  missing engine field read as software). Every assumption about `/transcode/sessions` held (JSON
+  names, key match, `maxOffsetAvailable` in seconds: 371 s of 5331 s = the server's 7.00 %, token
+  allowed). All stops 200 (the check's: 404, no session to stop). Playlist: no type, target 1 s,
+  one segment per second, end list. **Gaps for the findings report, not built:** zero-speed
+  readings aren't counted apart and the mean mixes transcoder runs across a seek; no per-poll log
+  line; no audio-underrun counter. mpv prints `h264: sps_id 1 out of range` about once a second on
+  one H.264 file's direct play, with no drops.
+- **2026-12-09, step 4.3, Dev build D2:** `scripts/release.sh --dev` on `m17-probe` @ `54060be`
+  (run by the user): build 54. Read back: stapled, `spctl` "Notarized Developer ID", bundle id
+  `dev.mmtvl.launcher.dev`, 1.4.1 / 54, branch and commit in the plist, no `SUFeedURL`. The bump is
+  `72b2bdf` on `m17-probe`, cherry-picked to `master` as `89b8866` (the branch is never merged).
 
 ## Pending approvals
 
