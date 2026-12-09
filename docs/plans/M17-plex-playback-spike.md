@@ -30,7 +30,7 @@
 | 4.2 | Security review of the probe branch | security-reviewer | 🟡 Done, lows open | ✅ PASS | over `master...62bc982`: **nothing High or Medium**; 8 lows (7 new, 1 carried), none fixed yet; Pending approvals 15 |
 | 4.2a | The four cheap lows of 4.2's review (Pending approvals 15) | implementer | 🟡 Done, pending approval | ✅ PASS | `e548d79` on `m17-probe`; suite 2409 tests passed (QA's own run); scripts: variant 143, release-checks 83, make-appcast 50; QA minors: multi-picture JPEGs are skipped, the strict path shape (Pending approvals 16); then `master` merged in (`b7d7d7f`: 1.4.1, build 53) |
 | 4.3 | Dev build D2 and the TV session | human, release | 🔵 In progress: D2 deployed (sync ok); first sitting done and read, **not complete** (Deviations); the rest waits for D3; the mini is back on production (2026-12-09) | – | D2 = MMTVL Dev 1.4.1 build 54 from `m17-probe` @ `54060be` (2026-12-09): notarized and stapled, `spctl` accepted, Developer ID, bundle id `dev.mmtvl.launcher.dev`, no `SUFeedURL`, probe present; zip SHA-256 `7fc889e3…313a48a`; bump `72b2bdf` on `m17-probe`, `89b8866` on `master` |
-| 4.4 | Fixes or fallback pass (Dev build D3, only if needed) | implementer, human | 🔵 In progress: the fix is built; Dev build D3 and D3 = build 55 from `6620f94` built and read back (notarized, stapled, `spctl` accepted, no `SUFeedURL`; zip SHA-256 `cf1f726e…bd601f8f`); deployed to the mini 2026-12-09 (sync ok), `m17-probe` pushed at `e84b9c9`; second TV sitting under way: menus and margins fit on the TV (the user) | ✅ PASS (round 2) | `6620f94` on `m17-probe`; suite 2473 tests passed (QA's run), Staging builds; security PASS, 1 low fixed (run number clamp); layout verified by measurement only (glass panels don't draw off screen) |
+| 4.4 | Fixes or fallback pass (Dev build D3, only if needed) | implementer, human | 🔵 In progress: the fix is built; Dev build D3 and D3 = build 55 from `6620f94` built and read back (notarized, stapled, `spctl` accepted, no `SUFeedURL`; zip SHA-256 `cf1f726e…bd601f8f`); deployed to the mini 2026-12-09 (sync ok), `m17-probe` pushed at `e84b9c9`; second TV sitting done: menus and margins fit on the TV (the user) | ✅ PASS (round 2) | `6620f94` on `m17-probe`; suite 2473 tests passed (QA's run), Staging builds; security PASS, 1 low fixed (run number clamp); layout verified by measurement only (glass panels don't draw off screen) |
 | 4.5 | Findings report | doc | ⬜ Not started | – | |
 | 4.6 | Go or no-go | human | ⬜ Not started | – | |
 | – | Final QA (phase 0 range; the probe branch) | qa | 🟡 Done for the code; after the TV session, again if step 4.4 changes anything | ✅ PASS | phase 0: step 0.6. Probe branch at `b7d7d7f` (2026-12-09): suite 2409 tests passed; Staging builds MMTVL Dev 1.4.1 / 53, arm64, no `SU` key, probe present; scripts 143 / 83 / 50; `verify-checksums.sh` OK (29); counter equals `origin/master`'s; no findings. Security pass on `e548d79`: nothing Medium or above, 4 lows (Pending approvals 17) |
@@ -42,13 +42,10 @@ QA column: ✅ PASS · ❌ FAIL (round n) · – not run.
 
 This table is the source of truth for progress; the step checkboxes below mirror it.
 
-> **Next session starts here:** the **second TV sitting** on Dev build D3 is under way. D3 = build
+> **Next session starts here:** the **second TV sitting** on Dev build D3 is done (the user, 2026-12-09; the DTS-HD MA repeat and Part C closed without a run). D3 = build
 > 55 (`6620f94`, bump `e84b9c9`) is deployed to the mini (sync ok) and `m17-probe` is pushed. **The
 > mini runs MMTVL Dev build 55**; production 1.4.1 build 52 is installed and stopped. The user's
-> notes so far are in *Deviations & questions* (2026-12-09, second sitting). Still open in the
-> sitting: the 8 classes without a verdict, the three transcode rows on a 1080p SDR file, the
-> DTS-HD MA file again, Part B (the receiver's display, passthrough; no speaker walk), Part C (Plex
-> HTPC). When the user says they are done: `scripts/deploy-mm.sh --switch prod` (**ask**, release
+> notes so far are in *Deviations & questions* (2026-12-09, second sitting). Next: `scripts/deploy-mm.sh --switch prod` (**ask**, release
 > agent, read back), collect the mini's probe files and log into the scratchpad (`qa-deep`,
 > read-only, never the repo), TV and receiver off; then step 4.5 (findings report), 4.6 (go/no-go).
 > The first sitting's files are in the scratchpad folder `tv-session/` on this Mac.
@@ -1389,6 +1386,13 @@ Run questions (2026-12-09, the resumed run):
   the mini's records, not read yet. For the report: on this TV (SDR plasma, 60 Hz) the three
   picture options give the user nothing to choose by, so M18 ships "auto" and keeps them in an
   advanced menu at most.
+- **2026-12-09, step 4.3, the second sitting ended (the user).** All three transcode rows worked
+  on a 1080p SDR file. Every class that lacked a verdict was played (DTS:X, ASS, sidecar, 60 fps,
+  interlaced, MPEG-2, VC-1, AV1); verdicts are in the mini's records. Lip sync is good. **Closed by
+  the user without a further run:** the DTS-HD MA repeat and Part C (the Plex HTPC comparison on
+  six files): "I haven't seen anything that makes me regret". Not reported: what the receiver's
+  display showed for AC-3/DTS passthrough (the records' `audioOutput` is the evidence left).
+  Records are being collected from the mini (read-only) into the scratchpad folder `tv-session-2/`.
 
 ## Pending approvals
 
