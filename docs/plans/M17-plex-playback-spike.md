@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress** · 16 / 23 steps done · Updated 2026-12-09
+**Overall: 🔵 In progress** · 17 / 23 steps done · Updated 2026-12-09
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -13,7 +13,7 @@
 | 0.5 | Scripts: `release.sh --dev`, `deploy-mm.sh --dev` / `--switch` | implementer, security | 🟡 Done, pending approval | ✅ PASS (round 2) | this commit; security: 1 Medium fixed; Pending approvals 3–6 |
 | 0.6 | Security review of phase 0, PR, merge | security-reviewer, release | ✅ Done | ✅ PASS | PR #23, squash `bdeb85d` on `master` (read back MERGED; suite on master: 2251 tests passed); 1 High (in 0.4) fixed, no Medium open |
 | 0.7 | Docs for phase 0 | doc | ✅ Done | – | this commit |
-| 0.8 | Production release 1.4.1 (carries the sync) | human, release | 👤 Waiting on the user | – | build 52 (`e04105b`, tag `v1.4.1`), pushed; GitHub release is a **draft** (zip + `appcast.xml`, read back); deployed to the mini 2026-12-09 (read back: 1.4.1 / 52, running). Left: the user's check on the mini, then publish (ask) and read the live feed back |
+| 0.8 | Production release 1.4.1 (carries the sync) | human, release | ✅ Done | – | build 52 (`e04105b`, tag `v1.4.1`); published 2026-12-09 after the user's check on the mini (read back: 1.4.1 / 52 installed; release Latest; live feed 52 / 1.4.1; published zip's SHA-256 matches) |
 | 0.9 | Dev build D1 on the mini: install, grants, sync, switch back | human, release | ⬜ Not started | – | |
 | 1.1 | Build our own libmpv (time-boxed, with a ladder) | implementer, security | 🟡 Done, pending approval | ✅ PASS | **rung A**; `3040521` on `m17-probe` (recipe, pins, patches, checksums; `verify-checksums.sh` OK, 29 xcframeworks); security: 1 Medium (recipe) fixed, lows fixed; Pending approvals 7 |
 | 1.2 | Probe branch uses the local package | implementer | 🟡 Done, playback unverified | ✅ PASS | `7c0846d` on `m17-probe`; suite 2251 tests passed, Staging builds; **Live TV playback not checked: this Mac's screen was locked** (Deviations) |
@@ -690,7 +690,7 @@ Every step builds and passes the full suite:
     `--sync-only` / `--switch`, the `DevSync` log line), and the build-number rule (Q46).
   - Done when: every command in the new text was copied from a script's real options.
 
-- [ ] **0.8 Production release 1.4.1** `[human]` (`release` after the user's yes)
+- [x] **0.8 Production release 1.4.1** `[human]` (`release` after the user's yes)
   - `CLAUDE.md`'s release checklist, unchanged: `MARKETING_VERSION` 1.4.1 on a clean `master`; the
     user runs `scripts/release.sh` in Terminal (the notary profile); read back the zip and appcast;
     draft `v1.4.1`; the mini installs it (Settings → System → Software Update, or
