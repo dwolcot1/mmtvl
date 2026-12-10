@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress** · 12 / 42 steps done (B1, B6 awaiting approval) · Updated 2026-12-10
+**Overall: 🔵 In progress** · 13 / 42 steps done (B2, B6 awaiting approval; B1 reopened, B3 blocked) · Updated 2026-12-10
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -13,15 +13,15 @@
 | A5 | Pen: every other frame, both styles | designer | ✅ Done | ✅ PASS (round 3) | `79cc92f` |
 | A6 | The user approves the full design | human | ✅ Done | ✅ PASS (round 2, the change) | 2026-12-09; `e3f12de`; approval 2 given |
 | A7 | Re-plan checkpoint: frame ids and token names into phases C–E | doc | ✅ Done | – | 2026-12-09; the appendix is [M18-design-reference.md](M18-design-reference.md) |
-| B1 | `mmtvl-mpv`: a path-clean, repeatable libmpv build with its sources | implementer, security | 🟡 Done, awaiting approval | ✅ PASS (round 2, after the security fix round) | `b075442` in `mmtvl-mpv` (its own repo); two clean runs differ only in Libavcodec; pending approvals 5–9 |
-| B2 | Create the public repo and publish the first release | human, release | ✅ Done | ✅ read back | `github.com/dwolcot1/mmtvl-mpv` (public), release `v0.43.0-dev.1` (prerelease, 40 assets); all 29 zips downloaded and matched to `Package.swift`'s checksums |
-| B3 | MMTVL links the published libmpv; Live TV keeps the old renderer | implementer, security | 🔵 In progress | – | worktree `.claude/worktrees/m18-b3` (branch `m18-b3`, from `073ffb3`) |
+| B1 | `mmtvl-mpv`: a path-clean, repeatable libmpv build with its sources | implementer, security | 🔵 In progress (reopened) | ✅ PASS (round 3) | `b075442` published as dev.1, which **doesn't link** (Libdovi, B3 found it); the fix (dev.2) is built and QA-passed locally, uncommitted; round 4 (a gap in the new duplicate check) rebuilding; pending approvals 5–9, 12, 13 |
+| B2 | Create the public repo and publish the first release | human, release | 🟡 Done, awaiting approval | ✅ read back | `github.com/dwolcot1/mmtvl-mpv` (public), `v0.43.0-dev.1` (40 assets, read back) — superseded: publishing `v0.43.0-dev.2` needs a new yes (pending approval 12) |
+| B3 | MMTVL links the published libmpv; Live TV keeps the old renderer | implementer, security | 🔴 Blocked by B1 / approval 12 | – | built in worktree `.claude/worktrees/m18-b3` (uncommitted, pinned to dev.1): all three configurations build and 2391 tests pass with an undamaged Libdovi swapped in; needs the re-pin to dev.2, then QA and the security review |
 | B4 | `PlexKit` package: skeleton, network, the moved `PlexAPI` | implementer, security | ✅ Done | ✅ PASS (round 2, the security lows) | `d64509f` on `m18-plex`; tests in `MMTVLTests/PlexKit/` (the plan's fallback) |
 | B5 | `PlexKit`: models and the browse API | implementer | ✅ Done | ✅ PASS | `3033e67` on `m18-plex` |
 | B6 | `PlexKit`: Plex Home (users, switch, server token) | implementer, security | 🟡 Done, awaiting approval | ✅ PASS (round 2) | `073ffb3` on `m18-plex`; pending approvals 10, 11 |
-| B7 | `PlexKit`: the SQLite cache and the library repository | implementer, security | 🔵 In progress | ✅ PASS (round 1) | worktree `m18-plex`, uncommitted; security review: 2 mediums + lows, fix round running |
-| B8 | `PlexKit`: the art pipeline (disk store, decoded window, warmer) | implementer, security | ⬜ Not started | – | |
-| B9 | `PlexKit`: the playback API (decision, streams, timeline, transcode, markers) | implementer, security | ⬜ Not started | – | |
+| B7 | `PlexKit`: the SQLite cache and the library repository | implementer, security | ✅ Done | ✅ PASS (round 2) | `74052d0` on `m18-plex` |
+| B8 | `PlexKit`: the art pipeline (disk store, decoded window, warmer) | implementer, security | ✅ Done | ✅ PASS (round 2) + the token follow-up | `4a91dd0` on `m18-plex` |
+| B9 | `PlexKit`: the playback API (decision, streams, timeline, transcode, markers) | implementer, security | 🔵 In progress | – | worktree `m18-plex` |
 | C1 | The Plex screen in the app: router seams, `plexClient`, demo data | implementer | ⬜ Not started | – | |
 | C2 | Styles and themes: tokens, presets, per-user choices | implementer | ⬜ Not started | – | |
 | C3 | Who's watching: the picker, PINs, the 60 s grace, the session | implementer, security | ⬜ Not started | – | |
@@ -67,10 +67,10 @@ This table is the source of truth for progress; the step checkboxes below mirror
 > build, in `~/Developer/mmtvl-mpv`) runs beside the `PlexKit` chain B4 → B5 → B7 → B8 → B9 in the
 > worktree `m18-plex`, with B6 in its own worktree beside B5; B2 (create and publish
 > `dwolcot1/mmtvl-mpv`) is approved for this run once B1 passes; B3 follows B2, between chain
-> steps. **Done: B1 (`b075442` in `~/Developer/mmtvl-mpv`), B2 (`github.com/dwolcot1/mmtvl-mpv`, release `v0.43.0-dev.1`, read back), B4 (`d64509f`), B5 (`3033e67`), B6 (`073ffb3`). In flight: B3 (worktree `.claude/worktrees/m18-b3`, branch `m18-b3` from `073ffb3`; merge back between chain steps: `git apply --3way` + untracked files, then rebuild and the suite), B7 (worktree `m18-plex`, uncommitted: QA passed, security fix round running). Then B8, B9, the final QA and security review of `master...m18-plex`.** PlexKit's tests live in `MMTVLTests/PlexKit/`, not in the package. `master` was pushed at the run's start; its later plan commits
+> steps. **Done: B2 (`github.com/dwolcot1/mmtvl-mpv`, `v0.43.0-dev.1`: published, but it doesn't link), B4 (`d64509f`), B5 (`3033e67`), B6 (`073ffb3`), B7 (`74052d0`), B8 (`4a91dd0`). In flight: B9 (worktree `m18-plex`); B1 reopened (`~/Developer/mmtvl-mpv`, uncommitted on `b075442`: Libdovi ships unstripped, `check.sh` section 7, `test/link-test.sh`, tag strings `v0.43.0-dev.2`; QA passed round 3, round 4 rebuilding). Blocked: B3 (worktree `.claude/worktrees/m18-b3`, branch `m18-b3` from `073ffb3`, uncommitted, pinned to dev.1) until dev.2 is published (pending approval 12): then commit and push `mmtvl-mpv`, tag and release dev.2 through the release agent, read it back, re-pin B3 (`project.pbxproj`, `Package.resolved`, the version strings in `ThirdPartyLicenses.swift`, `THIRD_PARTY_NOTICES.md`, `CLAUDE.md`), QA + security, merge into `m18-plex` (`git apply --3way` + untracked files, rebuild, suite). Then the final QA and security review of `master...m18-plex`.** PlexKit's tests live in `MMTVLTests/PlexKit/`, not in the package. `master` was pushed at the run's start; its later plan commits
 > are local. Known and outside M18: `TileArtTests/plainIconsGetGlyphArtOnTheirBackground()`
 > fails on a 2x main screen (see *Deviations*). Verify with
-> `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test` (2422 tests at B6 + B7).
+> `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test` (2486 tests at B8).
 
 | | |
 |---|---|
@@ -848,7 +848,7 @@ sittings.
 
 ### Phase B: foundations
 
-- [x] **B1. `mmtvl-mpv`: the build** `[implementer]` `[security]`: a new local git repo at
+- [ ] **B1. `mmtvl-mpv`: the build** `[implementer]` `[security]`: a new local git repo at
   `~/Developer/mmtvl-mpv` (not inside MMTVL's tree; nothing is pushed in this step).
   - Start from `git show m17-probe:Vendor/MPVKit-local/BUILD.md` and its `patches/`,
     `verify-checksums.sh`, `checksums.txt`. Make it a script (`build.sh`) that: works under the
@@ -936,7 +936,7 @@ sittings.
   - Tests: the list with each flag; a switch with and without a PIN; wrong PIN; 429; a user without
     access to the server; the token never appears in a thrown error's text.
   - Done when: the suite passes.
-- [ ] **B7. `PlexKit`: the cache and the repository** `[implementer]` `[security]`: files
+- [x] **B7. `PlexKit`: the cache and the repository** `[implementer]` `[security]`: files
   `PlexCacheStore.swift`, `PlexLibrary.swift`, `PlexSnapshot.swift`; tests `PlexCacheStoreTests`,
   `PlexLibraryTests`.
   - As L7 and L8. `PlexCacheStore.open(at:)` / `.inMemory()`; migrations v1; the folder 0700.
@@ -945,7 +945,7 @@ sittings.
     until `totalSize` and stops on a repeated page or 100,000 items, refreshes by L8's rules
     (injected clock), is cancellable; 5,000 cached items list in under 50 ms (a loose bound).
   - Done when: the suite passes.
-- [ ] **B8. `PlexKit`: the art pipeline** `[implementer]` `[security]`: files `PlexArtStore.swift`,
+- [x] **B8. `PlexKit`: the art pipeline** `[implementer]` `[security]`: files `PlexArtStore.swift`,
   `PlexArtWindow.swift`, `PlexArtWarmer.swift`, `PlexArtRequest.swift`; tests `PlexArtStoreTests`,
   `PlexArtWindowTests`, `PlexArtWarmerTests`.
   - As L9; port the probe's folder, file and JPEG code. `PlexArtWindow.setWanted(_ keys:focus:direction:)`.
@@ -1671,6 +1671,28 @@ All answered 2026-12-09 unless marked.
   shows an adult's items to a child at the TV. **Unverified:** whether the server honours
   `sort=addedAt:desc` on a `type=4` listing (the probe; a wrong answer only delays a refresh to
   6 h): run Plex Check with that query and a container size of 1.
+- **2026-12-10, B3 / B1 / B2:** B3's build failed on the published package: `ld: 9 duplicate symbols`,
+  all in `Libdovi`. B1's `strip -S` cut the `.llvm.<hash>` suffixes off 1,524 Rust symbol names in
+  MPVKit's prebuilt Libdovi; B1's render test never pulled those members, and neither QA pass nor
+  the security review linked every member. **`v0.43.0-dev.1` is published and doesn't link.** Fix
+  (local, not published): an archive whose linker-visible names `strip -S` would change ships
+  unstripped (only Libdovi; it is byte-identical to MPVKit's arm64 slice), `check.sh` section 7
+  fails on a symbol defined in two members, `test/link-test.sh` force-loads every member of all 29
+  archives over three links (it fails on dev.1), tag strings say dev.2. QA round 3 passed and found
+  the new check missed same-named members (round 4). Publishing dev.2 was not covered by decision
+  13 (dev.1 only): pending approvals 12 and 13. The rest of B3 is built (see its row).
+- **2026-12-10, B7 (fix round) and B8:** B7's security mediums and lows fixed (byte and page caps,
+  text capped at decode, refusals evict and cascade, a 401 latches the library, `credentials:` in
+  place of a user id and a token); QA round 2 passed. B8: QA passed; the security review's medium
+  (an image path limited shape, not origin: user A's item could be asked for with user B's token)
+  fixed by scoping `PlexImagePath` to the (server, user) it was decoded for, with a token only
+  PlexKit can make; stores answer `.wrongScope` without a request. `PlexCacheStore`'s save
+  functions became `@_spi(Testing)`. For C / F: invalidate every art store at sign-out or a user
+  switch, rebuild views on a switch (`==` ignores provenance), retire `PlexAPI.imageURL` when the
+  shelf moves to the art store. **Unverified:** whether the transcoder honours `format=jpg` for a
+  clear logo with transparency (a PNG is dropped): check on the real server in C / D.
+  `TeamMatcherTests/aHugeGameEntryNameIsCheap()` (a 5 ms bound, outside M18) failed once under
+  machine load and passed twice after.
 
 ## Pending approvals
 
@@ -1687,6 +1709,8 @@ All answered 2026-12-09 unless marked.
 | 9 | 2026-12-10 | B1 | 20 of the 29 frameworks (the TLS stack included) are MPVKit CI's prebuilt binaries, pinned by SHA-256, not rebuilt or verifiable here: publish and link them? | Yes: the same trust MMTVL already places in MPVKit 1.0.0 today; the README says so plainly | Build all 29 from source (a much larger B1; Rust for libdovi) | A new build recipe and release; MMTVL re-pins | |
 | 10 | 2026-12-10 | B6 | Plex Home over v1 XML or v2 JSON (A2 verified both)? | v2 JSON for the list, the switch (by `uuid`) and the exchange: one reader, no XML parser | v1 XML with `XMLParser`, as the step first described | `PlexHomeAPI`'s builders and decoders change; `PlexHome`'s API doesn't | |
 | 11 | 2026-12-10 | B6 | `PlexCredentials` in the outline holds `userID` and `serverToken`, but L12 keeps the user's plex.tv token too | `PlexCredentials` also carries `userToken` (redacted like the server token) | A separate result type; or drop `plex-current-user-token` from L12 | A small type change in B6 and its users (C3) | |
+| 12 | 2026-12-10 | B1 / B2 | `v0.43.0-dev.1` doesn't link (Libdovi); the fix is built and checked locally: publish `v0.43.0-dev.2`? | **Not done** (decision 13 covered dev.1 only). Recommended: yes, once round 4 passes QA: commit, push `master`, tag, release through the release agent, read back, then B3 re-pins | Wait; or rebuild Libdovi from source (Rust toolchain) | B3 stays blocked until a linkable release exists | |
+| 13 | 2026-12-10 | B2 | Say on dev.1's release page that it doesn't link and is superseded? | **Not done.** Recommended: yes, one line in its notes when dev.2 exists (never delete or move the tag) | Leave it; or delete the release (not recommended: the tag is published) | A release-notes edit only | |
 
 ## Closing
 
