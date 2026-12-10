@@ -1452,8 +1452,9 @@ All answered 2026-12-09 unless marked.
   files. Known limit: the photo transcoder can serve a hidden item's artwork from its cache to a
   token that asks with the item's own thumb path. Rules for B5–B9, C3 and the image pipeline: an
   image request is built only from metadata the **current user's** token returned; the artwork
-  cache is scoped per user; the limit goes into D64's text and the README at F4. Whether the same
-  show was picked in both runs was not answered (the cache explanation stays unverified).
+  cache is scoped per user; the limit goes into D64's text and the README at F4. The user is
+  "pretty sure" the same show was picked in both runs, which fits the cache explanation (still
+  inferred: not tested with a second, untouched show).
   The user also says video preview thumbnails are on for the libraries, though check 5 found no
   `indexes` on any part: the check's reading of BIF indexes is suspect (being fixed with the
   empty-first-show-section problem).
