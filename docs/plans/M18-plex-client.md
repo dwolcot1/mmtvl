@@ -2,13 +2,13 @@
 
 ## Status
 
-**Overall: 🔵 In progress** · 0 / 42 steps done · Updated 2026-12-09
+**Overall: 🔵 In progress** · 1 / 42 steps done · Updated 2026-12-09
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
 | A1 | Plex Check: a Dev/Debug tool that answers Q44 and the API unknowns | implementer, security | 🔵 In progress | – | worktree `m18-plex` |
 | A2 | Run Plex Check on the dev Mac; record the answers | human | ⬜ Not started | – | |
-| A3 | Pen: tokens, themes, the two styles' home and movie page | designer | 🔵 In progress | – | main checkout, `master` |
+| A3 | Pen: tokens, themes, the two styles' home and movie page | designer | ✅ Done | ✅ PASS (round 2) | `aad6109` |
 | A4 | The user approves the two styles, the default and the theme options | human | ⬜ Not started | – | |
 | A5 | Pen: every other frame, both styles | designer | ⬜ Not started | – | |
 | A6 | The user approves the full design | human | ⬜ Not started | – | |
@@ -720,7 +720,7 @@ sittings.
     last check; one line in *Deviations*).
   - Done when: findings E has no "unverified" that step B5–B9 depend on, or each remaining one is
     listed with its fallback.
-- [ ] **A3. Pen: tokens, themes, two styles' home and movie page** `[designer]`: file
+- [x] **A3. Pen: tokens, themes, two styles' home and movie page** `[designer]`: file
   `design/plex.pen` (new; Pencil MCP only; load the `pencil` skill; save it yourself).
   - Read findings F and E's branding rules first. Read the variables of the user's `mmtvl.pen`
     (through Pencil) and reuse a variable's name where the meaning is the same.
@@ -1141,6 +1141,24 @@ All answered 2026-12-09 unless marked.
 ## Deviations & questions
 
 *(Executors append here: date, step, what happened, what they need.)*
+
+- **2026-12-09, A3 (done, `aad6109`).** `design/plex.pen`: 7 frames (ids: Plex Home `VnB0C`, Plex Movie
+  page `H35m9`, Native Home `pO3vM`, Native Movie page `P2Q9t`, theme strips `O4e37o` and `r1O7NO`,
+  options `aSBga`), 111 variables on one axis `plexTheme` with the nine modes. QA round 1: PASS with
+  one major (type sizes, spacing, some radii literal), fixed; round 2: PASS.
+  - Mechanical: Pencil can't create a file, so an empty skeleton was written and opened in Pen; all
+    content went through the Pencil MCP.
+  - The user's `mmtvl.pen` is empty (no variables): the `plex…` names follow the plan instead.
+  - **For C2's token list:** Pencil can't bind width or height to a variable (the frames use literals
+    equal to the size tokens), and an opacity variable is a percentage (`plexArtOpacity` is 0–100:
+    Swift uses value / 100). Lettering and insets inside the made-up art stay literal.
+  - Added beyond the step: a spacing scale (`plexSpace0`…`plexSpace120`), glass-step and glass-rim
+    tokens, and a "Panels" (five glass steps) section on the options frame. Asked at A4.
+  - QA minors left for A5: the options frame's node name still ends "(L16)"; its Background note
+    says "UltraBlurColors" (an API term); Native Home's page dots sit ~10 px under the buttons;
+    Native Light tertiary text is 4.0:1 at the dark end of the gradient (passes large text only).
+  - The designer's suggestions for A4: call the *Plex* style "Classic" on screen; *Native* follows
+    `glassStyle` by default; drop Panels from the *Plex* style.
 
 ## Pending approvals
 
