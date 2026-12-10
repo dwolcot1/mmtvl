@@ -1135,7 +1135,7 @@ All answered 2026-12-09 unless marked.
 | 5 | Which mpv ships (Q47) | Our own LGPL build in a dedicated public repo (L2); creating it and publishing are asked at B2 |
 | 6 | When production moves to the new mpv | Only with the Plex client (L1) |
 | 7 | Plex Companion (Q43) | Not in M18 |
-| 8 | The two styles, the default style, theme options | **Answered 2026-12-09 (A4).** Both styles approved as revised (`d306280`). On-screen names **Classic** (the Plex-like style) and **Native**. Default style: **Classic** (the user is open to changing it; asked again at A6). Two full sets of screens confirmed (Q48). The presets and custom options are a go, Panels included; **more colour themes wanted**: the nine read as pastel, so A5 adds bolder, more saturated presets to both styles. *Native* follows `glassStyle`. **Native navigation is a per-user option, Side (default) or Top**; **Back never leaves the client, only Home does**: on Home or a library's top level Back shows the navigation in place at any scroll position (sidebar slides in; tab bar drops in as an overlay), focus on the current entry; Back again closes it and returns to the same item; inside a page Back steps out one level first. Classic: Back moves focus to its side rail. Not given: the Plex HTPC comparison (findings F's unverified points); asked again at A6 |
+| 8 | The two styles, the default style, theme options | **Answered 2026-12-09 (A4; default style and the added themes confirmed at A6).** Both styles approved as revised (`d306280`). On-screen names **Classic** (the Plex-like style) and **Native**. Default style: **Classic** (the user is open to changing it; asked again at A6). Two full sets of screens confirmed (Q48). The presets and custom options are a go, Panels included; **more colour themes wanted**: the nine read as pastel, so A5 adds bolder, more saturated presets to both styles. *Native* follows `glassStyle`. **Native navigation is a per-user option, Side (default) or Top**; **Back never leaves the client, only Home does**: on Home or a library's top level Back shows the navigation in place at any scroll position (sidebar slides in; tab bar drops in as an overlay), focus on the current entry; Back again closes it and returns to the same item; inside a page Back steps out one level first. Classic: Back moves focus to its side rail. Not given: the Plex HTPC comparison (findings F's unverified points); asked again at A6 |
 | 9 | The held-key scroll and its speed | **Open: step C5** |
 | 10 | Run of 2026-12-09 (section A): push `master` (1 ahead, the plan) before cutting `m18-plex` | Yes, after the gitleaks scan; later plan commits of the run stay local until asked |
 | 11 | Run of 2026-12-09: the human steps A2, A4, A6 | The run stops at each gate: A1 and A3 first, then A2 + A4 handed over together, then A5, A6, A7 |
@@ -1228,6 +1228,14 @@ All answered 2026-12-09 unless marked.
     122 PNGs were checked by node data only, never opened as images.
   - Exports: `/private/tmp/claude-501/s/423375494300/scratchpad/m18-a5/` (the scratchpad doesn't
     survive a restart; re-export from the pen).
+
+- **2026-12-09, A6 (the user's answers).** The full design is **approved with one change**: Native
+  uses more of the accent colour for selections, as Classic does (being applied; the step closes
+  when that passes QA). The eight bolder themes are approved. Default style: **Classic**
+  (confirmed). A5's design choices (side sheet against popovers, chapters list against strip, the
+  season page without pickers, the profile menu on Native Top, the shorter item menus) are
+  approved. Not answered: the Plex HTPC comparison (findings F's unverified points stay
+  unverified; Classic follows the approved frames).
 
 ## Pending approvals
 
