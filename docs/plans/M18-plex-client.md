@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress** · 13 / 42 steps done (B2, B6 awaiting approval; B1 reopened, B3 blocked) · Updated 2026-12-10
+**Overall: 🔵 In progress** · 14 / 42 steps done (B1, B2, B6, B9 awaiting approval; B3 blocked on approval 12) · Updated 2026-12-10
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -13,7 +13,7 @@
 | A5 | Pen: every other frame, both styles | designer | ✅ Done | ✅ PASS (round 3) | `79cc92f` |
 | A6 | The user approves the full design | human | ✅ Done | ✅ PASS (round 2, the change) | 2026-12-09; `e3f12de`; approval 2 given |
 | A7 | Re-plan checkpoint: frame ids and token names into phases C–E | doc | ✅ Done | – | 2026-12-09; the appendix is [M18-design-reference.md](M18-design-reference.md) |
-| B1 | `mmtvl-mpv`: a path-clean, repeatable libmpv build with its sources | implementer, security | 🔵 In progress (reopened) | ✅ PASS (round 3) | `b075442` published as dev.1, which **doesn't link** (Libdovi, B3 found it); the fix (dev.2) is built and QA-passed locally, uncommitted; round 4 (a gap in the new duplicate check) rebuilding; pending approvals 5–9, 12, 13 |
+| B1 | `mmtvl-mpv`: a path-clean, repeatable libmpv build with its sources | implementer, security | 🟡 Done, awaiting approval | ✅ PASS (round 4) + round 5 checked | `b075442` published as dev.1, which **doesn't link** (Libdovi, B3 found it); the fix is `2bf2d25` (dev.2: local in `~/Developer/mmtvl-mpv`, **not pushed**; `check.sh` sections 0–8, self-test and link test pass); pending approvals 5–9, 12, 13 |
 | B2 | Create the public repo and publish the first release | human, release | 🟡 Done, awaiting approval | ✅ read back | `github.com/dwolcot1/mmtvl-mpv` (public), `v0.43.0-dev.1` (40 assets, read back) — superseded: publishing `v0.43.0-dev.2` needs a new yes (pending approval 12) |
 | B3 | MMTVL links the published libmpv; Live TV keeps the old renderer | implementer, security | 🔴 Blocked by B1 / approval 12 | – | built in worktree `.claude/worktrees/m18-b3` (uncommitted, pinned to dev.1): all three configurations build and 2391 tests pass with an undamaged Libdovi swapped in; needs the re-pin to dev.2, then QA and the security review |
 | B4 | `PlexKit` package: skeleton, network, the moved `PlexAPI` | implementer, security | ✅ Done | ✅ PASS (round 2, the security lows) | `d64509f` on `m18-plex`; tests in `MMTVLTests/PlexKit/` (the plan's fallback) |
@@ -21,7 +21,7 @@
 | B6 | `PlexKit`: Plex Home (users, switch, server token) | implementer, security | 🟡 Done, awaiting approval | ✅ PASS (round 2) | `073ffb3` on `m18-plex`; pending approvals 10, 11 |
 | B7 | `PlexKit`: the SQLite cache and the library repository | implementer, security | ✅ Done | ✅ PASS (round 2) | `74052d0` on `m18-plex` |
 | B8 | `PlexKit`: the art pipeline (disk store, decoded window, warmer) | implementer, security | ✅ Done | ✅ PASS (round 2) + the token follow-up | `4a91dd0` on `m18-plex` |
-| B9 | `PlexKit`: the playback API (decision, streams, timeline, transcode, markers) | implementer, security | 🔵 In progress | – | worktree `m18-plex` |
+| B9 | `PlexKit`: the playback API (decision, streams, timeline, transcode, markers) | implementer, security | 🟡 Done, awaiting approval | ✅ PASS (round 2) | `bf6620d` on `m18-plex`; pending approvals 14–17 |
 | C1 | The Plex screen in the app: router seams, `plexClient`, demo data | implementer | ⬜ Not started | – | |
 | C2 | Styles and themes: tokens, presets, per-user choices | implementer | ⬜ Not started | – | |
 | C3 | Who's watching: the picker, PINs, the 60 s grace, the session | implementer, security | ⬜ Not started | – | |
@@ -48,7 +48,7 @@
 | F3 | Dev build 2 and TV sitting 2 (fixes and Dev build 3 if needed) | human, release | ⬜ Not started | – | |
 | F4 | Docs | doc | ⬜ Not started | – | |
 | F5 | PR, merge, release 1.5.0, the tile switches over | human, release | ⬜ Not started | – | |
-| – | Final QA | qa | ⬜ Not started | – | |
+| – | Final QA | qa | 🔵 Section B's range passed | ✅ PASS (B4–B9, `accde52...bf6620d`) | 2026-12-10: 2551 tests × 3; Debug, Staging, Release build; the hardening commit `ca17eea` passed its own QA (2567 tests × 3); the whole-branch pass comes at F |
 | – | Close-out & archive | orchestrator | ⬜ Not started | – | |
 
 Legend: ⬜ Not started · 🔵 In progress · ✅ Done · 🟡 Done, pending approval · 🔴 Blocked ·
@@ -67,10 +67,10 @@ This table is the source of truth for progress; the step checkboxes below mirror
 > build, in `~/Developer/mmtvl-mpv`) runs beside the `PlexKit` chain B4 → B5 → B7 → B8 → B9 in the
 > worktree `m18-plex`, with B6 in its own worktree beside B5; B2 (create and publish
 > `dwolcot1/mmtvl-mpv`) is approved for this run once B1 passes; B3 follows B2, between chain
-> steps. **Done: B2 (`github.com/dwolcot1/mmtvl-mpv`, `v0.43.0-dev.1`: published, but it doesn't link), B4 (`d64509f`), B5 (`3033e67`), B6 (`073ffb3`), B7 (`74052d0`), B8 (`4a91dd0`). In flight: B9 (worktree `m18-plex`); B1 reopened (`~/Developer/mmtvl-mpv`, uncommitted on `b075442`: Libdovi ships unstripped, `check.sh` section 7, `test/link-test.sh`, tag strings `v0.43.0-dev.2`; QA passed round 3, round 4 rebuilding). Blocked: B3 (worktree `.claude/worktrees/m18-b3`, branch `m18-b3` from `073ffb3`, uncommitted, pinned to dev.1) until dev.2 is published (pending approval 12): then commit and push `mmtvl-mpv`, tag and release dev.2 through the release agent, read it back, re-pin B3 (`project.pbxproj`, `Package.resolved`, the version strings in `ThirdPartyLicenses.swift`, `THIRD_PARTY_NOTICES.md`, `CLAUDE.md`), QA + security, merge into `m18-plex` (`git apply --3way` + untracked files, rebuild, suite). Then the final QA and security review of `master...m18-plex`.** PlexKit's tests live in `MMTVLTests/PlexKit/`, not in the package. `master` was pushed at the run's start; its later plan commits
+> steps. **Done: B1 (dev.2 fix `2bf2d25`, local in `~/Developer/mmtvl-mpv`, not pushed), B2 (`github.com/dwolcot1/mmtvl-mpv`, `v0.43.0-dev.1`: published, but it doesn't link), B4 (`d64509f`), B5 (`3033e67`), B6 (`073ffb3`), B7 (`74052d0`), B8 (`4a91dd0`), B9 (`bf6620d`), then the hardening commit `ca17eea` from the range's security review (see *Deviations*). Section B's QA and security review of `accde52...bf6620d` are done. Blocked: B3 (worktree `.claude/worktrees/m18-b3`, branch `m18-b3` from `073ffb3`, uncommitted, pinned to dev.1) until the user approves publishing dev.2 (pending approval 12). Then: gitleaks on `2bf2d25` and on `dist/` under neutral names; the release agent pushes `mmtvl-mpv`'s `master`, tags `v0.43.0-dev.2` and publishes the 40 assets; read back and match the checksums; re-pin B3 (`project.pbxproj`, `Package.resolved`, the version strings in `ThirdPartyLicenses.swift`, `THIRD_PARTY_NOTICES.md`, `CLAUDE.md`), QA + security, merge into `m18-plex` (`git apply --3way` + untracked files, rebuild, suite, the three script tests), remove the worktree and branch `m18-b3`. Next after that: phase C (read *Security requirements for phases C–F* first; pending approvals 5–18 are open).** PlexKit's tests live in `MMTVLTests/PlexKit/`, not in the package. `master` was pushed at the run's start; its later plan commits
 > are local. Known and outside M18: `TileArtTests/plainIconsGetGlyphArtOnTheirBackground()`
 > fails on a 2x main screen (see *Deviations*). Verify with
-> `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test` (2486 tests at B8).
+> `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test` (2567 tests at `ca17eea`).
 
 | | |
 |---|---|
@@ -848,7 +848,7 @@ sittings.
 
 ### Phase B: foundations
 
-- [ ] **B1. `mmtvl-mpv`: the build** `[implementer]` `[security]`: a new local git repo at
+- [x] **B1. `mmtvl-mpv`: the build** `[implementer]` `[security]`: a new local git repo at
   `~/Developer/mmtvl-mpv` (not inside MMTVL's tree; nothing is pushed in this step).
   - Start from `git show m17-probe:Vendor/MPVKit-local/BUILD.md` and its `patches/`,
     `verify-checksums.sh`, `checksums.txt`. Make it a script (`build.sh`) that: works under the
@@ -955,7 +955,7 @@ sittings.
     dropped; the byte budget evicts farthest-first; the warmer stops on `noteActivity()` and never
     runs while `isPlaying`.
   - Done when: the suite passes.
-- [ ] **B9. `PlexKit`: the playback API** `[implementer]` `[security]`: files
+- [x] **B9. `PlexKit`: the playback API** `[implementer]` `[security]`: files
   `PlexPlaybackAPI.swift`, `PlexPlaybackPlanner.swift`, `PlexTranscode.swift` (session ids, the
   playlist origin check), `PlexTimeline.swift`; tests `PlexPlaybackAPITests`,
   `PlexPlaybackPlannerTests`, `PlexTranscodeTests`.
@@ -1693,6 +1693,104 @@ All answered 2026-12-09 unless marked.
   clear logo with transparency (a PNG is dropped): check on the real server in C / D.
   `TeamMatcherTests/aHugeGameEntryNameIsCheap()` (a 5 ms bound, outside M18) failed once under
   machine load and passed twice after.
+- **2026-12-10, B1 (rounds 4 and 5):** round 4 fixed the duplicate check for same-named members;
+  its QA verified that only Libdovi is unstripped and asked for a guard, since a mid-round build
+  had left ten archives unstripped unnoticed. Round 5 (no rebuild; release files byte-identical,
+  `Package.swift` `d6cfe8ce…`): `check.sh` section 8 "stripped as declared" (BUILD-INFO's list;
+  no debug info, `strip -S` removes nothing from the others; a listed archive must be one that
+  stripping would damage and must hold no work-folder path), three self-test plants, and section
+  2's CI-path allow-list narrowed from 7 frameworks to the 5 with hits. The orchestrator re-ran
+  the hashes, `check.sh` (sections 0–8 OK) and the self-test, and committed `2bf2d25` locally
+  (noreply address, gitleaks clean). **Not pushed, tagged or published** (pending approval 12).
+- **2026-12-10, B9:** QA passed with one major (`selectStreams` sent `allParts=1`; A2 and Plex
+  Check verified the form without it: removed). Security review: **high**, the playlist origin
+  check searched for `URI=` instead of parsing attributes, so a decoy (`KEYFORMAT="URI=",URI="…"`)
+  hid an off-server URI (fixed: a parser that reads lines and attribute lists as FFmpeg's
+  `ff_parse_key_value` does; leading whitespace, lines over 4,000 bytes, a stray BOM and anything
+  unreadable are refused; QA's 43 hostile playlists held); **high (design, open until E1)**, mpv
+  fetches every playlist again itself, so PlexKit's check can't bind what mpv loads: E1 must
+  route transcodes through a loopback relay that holds the token and runs
+  `PlexTranscode.checkedPlaylist` on every fetch (pending approval 17); mediums fixed (a trap on
+  `duration: Int.max` in `skipWindows` and `minutesLeft`; sidecar bodies are sniffed per format,
+  an HLS body is refused, UTF-16 becomes UTF-8). Also: termination text strips Cf / Zl / Zp;
+  `PlexPlaybackAPI.playerToken` refuses a token outside `[A-Za-z0-9_~.-]{1,256}`; an external
+  image subtitle is reported as `unavailableSubtitle`. Extra file `PlexPlaybackClient.swift` (the
+  actor, sidecar check and files). For E2: after a 401 no stop can be sent (the server's
+  transcode runs to its idle timeout); stop a start in flight by cancelling its task; the
+  timeline policy holds a change inside its 1 s gap until the next ask, so the reporter asks
+  again within a second; when `start.m3u8` is itself a media playlist, loading it again starts
+  the session twice (check). **Unverified (no live request was made):** the decision request
+  from the new code path, `start.m3u8` / stop parameters and `offset` in seconds, the 720p
+  limits, the termination answer's form, scrobble as PUT, the sidecar URL, preview thumbnails,
+  that real part keys match `/library/parts/{id}[/{digits}]/{name}`, `ff-index` = stream index:
+  all at E1 / E2's first real play.
+- **2026-12-10, section B's final QA and security review (`accde52...bf6620d`):** QA PASS (Debug,
+  Staging, Release build; 2551 tests three times; the three script tests; `gitleaks dir` clean).
+  `gitleaks git` over the range reports one hit: a made-up test token in B4's commit `d64509f`
+  (`MMTVLTests/PlexKit/PlexAPITests.swift:206`), renamed in B7; the files are clean, **the F5
+  pre-push scan will flag it** (a squash-merge leaves it out of `master`). Security review: no
+  critical or high; **one medium for C3**: a scope's user id isn't bound to its tokens. L12 keeps
+  `currentUserID` in `plex.json` and the tokens in the Keychain; `DevSync` copies `plex.json` but
+  not those accounts, so Dev could start with one user's id over another's tokens (the admin's
+  cached rows and posters shown to a kids profile); a crash between the two writes does the same
+  (pending approval 18). A hardening commit followed (below). Minors left open: static builders
+  take `token: String` while the stateful types take `PlexCredentials`; `PlexCredentials`,
+  `PlexCacheScope` and `PlexHomeUser` have public inits and `PlexCacheStore`'s reads are public;
+  non-text fields (`thumb`, `key`, `guid`) have no per-field cap; the admin's art warming fills
+  the server's photo-transcoder cache, widening Q44's limit (say so in D64's text at F4).
+- **2026-12-10, the hardening commit (`ca17eea`):** from the range review and the final QA.
+  `PlexHome.switchTo` takes the user's id and flags from the last `users()` list PlexKit decoded
+  (by uuid; a caller value that disagrees, or a user absent after one refetch, is
+  `.userNotListed`, nothing sent); the live session keeps no cookies or credentials;
+  `PlexArtRequest.request` answers nil outside the key's scope; a `PlexArtWindow` drops every
+  bitmap once its store is invalidated; `PlexHome`, `PlexLibrary`, `PlexPlaybackClient` and
+  `PlexArtStore` show no token in a mirror or dump; a Home user's title is capped and cleaned;
+  `isServersOrigin` refuses a `%` in the host; `PlexKitBoundaryTests` fails if any file under
+  `MMTVL/` contains `@_spi(` (QA planted one: it failed); `PlexSnapshot.isFresh` removed. QA
+  PASS (2567 tests three times; four mutations each caught). Minor left: the cookie test doesn't
+  assert the accept policy.
+- **Security requirements for phases C–F** (from phase B's reviews; each step's brief names its
+  own). **C3:** (1) the current user's id lives in the same Keychain item as their two tokens,
+  or is confirmed with `plex.tv/api/v2/user` before `PlexCredentials` is built; a mismatch means
+  no session. (2) `switchTo` gets the `PlexHomeUser` from `users()`, never one built by hand.
+  (3) A pick has a generation: a switch finishing after a newer pick or sign-out is dropped.
+  (4) The PIN lockout escalates, survives a relaunch, and `.rateLimited` locks that user for at
+  least 10 min. (5) An error from `users()` never skips the picker: only an explicit one-user
+  list or `.notInHome` does. (6) Pass `accountServerToken` to `PlexHome`. (7) Avatars only over
+  https from plex.tv's own hosts, never with a token to another host. (8) The user's title is
+  capped and cleaned before the screen; never logged. (9) Decide the shelf before anyone picks:
+  never the last adult's Continue Watching to whoever is at the TV. (10) On every switch:
+  `invalidate()` and drop the old `PlexArtStore`, `close()` every `PlexArtWindow`, stop the
+  warmer, cancel and drop the old `PlexLibrary`, `PlexPlaybackClient` and stream tasks, clear the
+  shelf cards, then build all anew from one `PlexCredentials`; rebuild views (`==` ignores
+  provenance). (11) A 401 from any PlexKit object ends the whole session. (12) `PlexLog` lines go
+  to `os.Logger` as PlexKit's own text, with a capturing test that no token, PIN, title or URL
+  appears. (13) The app never imports PlexKit's `@_spi(Testing)` (a test pins it). **E1:** (14)
+  the token reaches mpv only from `PlexPlaybackAPI.playerToken`, as a per-file
+  `http-header-fields` value: never global, never `mpv_set_property`, never in a URL. (15)
+  Direct play uses only `PlexPlaybackAPI.partURL`. (16) Direct play's per-file options:
+  `demuxer=lavf`, `demuxer-lavf-format` from a fixed table (never the server's string),
+  `access-references=no`, `stream-lavf-o=max_redirects=0`, `load-unsafe-playlists=no`. (17)
+  Transcodes go only through the loopback relay (holds the token, fetches every playlist and
+  reload, runs `PlexTranscode.checkedPlaylist`, caps sizes, rewrites URIs to itself, no
+  redirects); never `mediaPlaylistURL` plus the token straight to mpv. **Unverified:** whether
+  `max_redirects` reaches the HLS demuxer's nested opens (test with a 302 segment). (18) Keep
+  `config=no`, `MPVOptions.scriptsOff`, `tls-verify=yes`. (19) Plex cores stay at
+  `msg-level=all=warn`; `MPVLogText.redacted` also removes `X-Plex-Token` values and transcode
+  session paths; `track-list` is never logged. (20) Sidecars: only paths
+  `PlexSidecarFiles.write` returned, `sub-add <file>`, `removeAll` at launch and at playback end;
+  consider `embeddedfonts=no`. **E2:** (21) one `PlexPlaybackClient` per (server, credentials),
+  dropped on a switch, sign-out or any 401. (22) Cancel the start's task to stop a start in
+  flight; a stop on every exit path. (23) Termination text only through `PlexTimelineAnswer`'s
+  cleaned field, shown as the server's message. (24) Preview thumbnails only from the current
+  user's own part metadata. (25) `-plexDemo` compiles only under `#if DEBUG || MMTVL_DEV`.
+  (26) An external subtitle the client can't fetch shows "not available". **F:** (27) sign-out
+  and Clear Cache order: invalidate art stores, close windows, stop the warmer, drop libraries
+  and playback clients, then `PlexArtStore.removeAll`, `PlexCacheStore.removeFiles`,
+  `PlexSidecarFiles.removeAll`, then the Keychain accounts and `currentUserID`. (28) Retire
+  `PlexAPI.imageURL`, `clearLogoPath` and `card`'s image path once the shelf uses `PlexArtStore`.
+  (29) D64's and the README's text names the transcoder-cache limit and that warming widens it.
+  (30) F2 re-checks requirement 1 in C3's real restore code.
 
 ## Pending approvals
 
@@ -1711,6 +1809,11 @@ All answered 2026-12-09 unless marked.
 | 11 | 2026-12-10 | B6 | `PlexCredentials` in the outline holds `userID` and `serverToken`, but L12 keeps the user's plex.tv token too | `PlexCredentials` also carries `userToken` (redacted like the server token) | A separate result type; or drop `plex-current-user-token` from L12 | A small type change in B6 and its users (C3) | |
 | 12 | 2026-12-10 | B1 / B2 | `v0.43.0-dev.1` doesn't link (Libdovi); the fix is built and checked locally: publish `v0.43.0-dev.2`? | **Not done** (decision 13 covered dev.1 only). Recommended: yes, once round 4 passes QA: commit, push `master`, tag, release through the release agent, read back, then B3 re-pins | Wait; or rebuild Libdovi from source (Rust toolchain) | B3 stays blocked until a linkable release exists | |
 | 13 | 2026-12-10 | B2 | Say on dev.1's release page that it doesn't link and is superseded? | **Not done.** Recommended: yes, one line in its notes when dev.2 exists (never delete or move the tag) | Leave it; or delete the release (not recommended: the tag is published) | A release-notes edit only | |
+| 14 | 2026-12-10 | B9 | L27 says never transcode "2160p Dolby Vision or HDR": does that mean any HDR, or 2160p with HDR or DV? | 2160p **and** (HDR10, HLG or DV): a 1080p HDR file may still be converted (M17 measured only 4K DV failing, at 0.83×) | Never transcode any HDR or DV file | One condition in `PlexPlaybackPlanner` and its test | |
+| 15 | 2026-12-10 | B9 | An item split across several files (parts) | Plays its first part only (`partCount` is exposed; `selectStreams` changes that part only) | Play the parts in order (more work in E2: a playlist, resume and timeline across parts) | New scope in E2 | |
+| 16 | 2026-12-10 | B9 | The planner's choices the plan doesn't spell out | Default transcode 1080p 8 Mb/s (M17's measurement); the user's quality pick and two failed direct plays come before the server's decision; a decision of 1000 is trusted for a codec outside the table; an unknown codec inside 2160p HDR/DV plays directly (`transcodeNotOffered`); an embedded subtitle is burned in only in a transcode | Other defaults (e.g. 720p 4 Mb/s; ask the server first) | Constants and order in `PlexPlaybackPlanner` | |
+| 17 | 2026-12-10 | B9 / E1 | mpv re-fetches transcode playlists itself, so PlexKit's origin check can't bind what mpv loads (security high, a shared server could send mpv, with the token, to another host) | **Recorded as a requirement for E1, not built:** transcodes go through a loopback relay in the style of `HLSRelay`, which holds the token and checks every playlist; mpv gets no token for a transcode | Transcode only on servers the user owns; or accept it for 1.5.0 with the limit written down | E1 gains a relay (about the size of the Live TV one's Plex-specific part); without it the high stays open | |
+| 18 | 2026-12-10 | B (review) / C3 | L12 keeps `currentUserID` in `plex.json` and the user's tokens in the Keychain: they can drift apart (the Dev sync copies one and not the other; a crash between the writes) | **Recorded for C3, not built:** the user's id is stored in the same Keychain item as the two tokens (one JSON value); `plex.json` keeps no user id that is trusted | Keep L12 and confirm the id with `plex.tv/api/v2/user` at each launch (a network call before any cached screen) | L12's table and C3's restore change; nothing built yet depends on it | |
 
 ## Closing
 
