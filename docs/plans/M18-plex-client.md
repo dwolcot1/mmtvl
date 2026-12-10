@@ -1,0 +1,1149 @@
+# M18 — Plex: core, Home users, design, Movies & TV
+
+## Status
+
+**Overall: ⬜ Planned** · 0 / 42 steps done · Updated 2026-12-09
+
+| # | Step | Role | Status | QA | Commit / note |
+|---|---|---|---|---|---|
+| A1 | Plex Check: a Dev/Debug tool that answers Q44 and the API unknowns | implementer, security | ⬜ Not started | – | |
+| A2 | Run Plex Check on the dev Mac; record the answers | human | ⬜ Not started | – | |
+| A3 | Pen: tokens, themes, the two styles' home and movie page | designer | ⬜ Not started | – | |
+| A4 | The user approves the two styles, the default and the theme options | human | ⬜ Not started | – | |
+| A5 | Pen: every other frame, both styles | designer | ⬜ Not started | – | |
+| A6 | The user approves the full design | human | ⬜ Not started | – | |
+| A7 | Re-plan checkpoint: frame ids and token names into phases C–E | doc | ⬜ Not started | – | |
+| B1 | `mmtvl-mpv`: a path-clean, repeatable libmpv build with its sources | implementer, security | ⬜ Not started | – | |
+| B2 | Create the public repo and publish the first release | human, release | ⬜ Not started | – | |
+| B3 | MMTVL links the published libmpv; Live TV keeps the old renderer | implementer, security | ⬜ Not started | – | |
+| B4 | `PlexKit` package: skeleton, network, the moved `PlexAPI` | implementer, security | ⬜ Not started | – | |
+| B5 | `PlexKit`: models and the browse API | implementer | ⬜ Not started | – | |
+| B6 | `PlexKit`: Plex Home (users, switch, server token) | implementer, security | ⬜ Not started | – | |
+| B7 | `PlexKit`: the SQLite cache and the library repository | implementer, security | ⬜ Not started | – | |
+| B8 | `PlexKit`: the art pipeline (disk store, decoded window, warmer) | implementer, security | ⬜ Not started | – | |
+| B9 | `PlexKit`: the playback API (decision, streams, timeline, transcode, markers) | implementer, security | ⬜ Not started | – | |
+| C1 | The Plex screen in the app: router seams, `plexClient`, demo data | implementer | ⬜ Not started | – | |
+| C2 | Styles and themes: tokens, presets, per-user choices | implementer | ⬜ Not started | – | |
+| C3 | Who's watching: the picker, PINs, the 60 s grace, the session | implementer, security | ⬜ Not started | – | |
+| C4 | Grid Lab: the held-key scroll, measured | implementer | ⬜ Not started | – | |
+| C5 | Dev build 1 and TV sitting 1 | human, release | ⬜ Not started | – | |
+| D1 | Shell and navigation: models | implementer | ⬜ Not started | – | |
+| D2 | Shell and navigation: both styles' views | designer | ⬜ Not started | – | |
+| D3 | Home hubs: models | implementer | ⬜ Not started | – | |
+| D4 | Home hubs: both styles' views | designer | ⬜ Not started | – | |
+| D5 | Library grid, sort, filter, jump: models | implementer | ⬜ Not started | – | |
+| D6 | Library grid: both styles' views | designer | ⬜ Not started | – | |
+| D7 | Movie, show, season pages: models | implementer | ⬜ Not started | – | |
+| D8 | Movie, show, season pages: both styles' views | designer | ⬜ Not started | – | |
+| D9 | Search: model and both styles' views | implementer, designer | ⬜ Not started | – | |
+| D10 | Appearance (in Plex) and Settings → Plex | implementer, designer | ⬜ Not started | – | |
+| E1 | `PlexPlayer`: the VOD core on `MPVHandle` | implementer, security | ⬜ Not started | – | |
+| E2 | The playback session: decision, resume, timeline, app wiring | implementer, security | ⬜ Not started | – | |
+| E3 | Player controls: seeking, menus, recovery | implementer | ⬜ Not started | – | |
+| E4 | Skip Intro and Credits, Up Next, next episode | implementer | ⬜ Not started | – | |
+| E5 | Player controls: both styles' views | designer | ⬜ Not started | – | |
+| E6 | The home shelf opens items in MMTVL's client | implementer | ⬜ Not started | – | |
+| F1 | Art warming and D62's measurements | implementer | ⬜ Not started | – | |
+| F2 | Security review of the branch | security-reviewer | ⬜ Not started | – | |
+| F3 | Dev build 2 and TV sitting 2 (fixes and Dev build 3 if needed) | human, release | ⬜ Not started | – | |
+| F4 | Docs | doc | ⬜ Not started | – | |
+| F5 | PR, merge, release 1.5.0, the tile switches over | human, release | ⬜ Not started | – | |
+| – | Final QA | qa | ⬜ Not started | – | |
+| – | Close-out & archive | orchestrator | ⬜ Not started | – | |
+
+Legend: ⬜ Not started · 🔵 In progress · ✅ Done · 🟡 Done, pending approval · 🔴 Blocked ·
+👤 Waiting on a person (hardware, device, visual check) · ⏭️ Skipped (reason in note).
+QA column: ✅ PASS · ❌ FAIL (round n) · – not run.
+
+This table is the source of truth for progress; the step checkboxes below mirror it.
+
+> **Next session starts here:** steps A1 (code, on a new branch `m18-plex`, worktree
+> `.claude/worktrees/m18-plex`, cut from `master`), A3 (pen) and B1 (the libmpv build, outside the
+> repo) are independent and can start together. Read: `CLAUDE.md`, this file's *Design* and the
+> step. Verify with `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test`.
+> Every question under *Decisions needed from the user* is answered (2026-12-09). Phases C–E's UI
+> steps can't start before A6 (the approved design) and A7.
+
+| | |
+|---|---|
+| Sub plan of | `docs/plans/MASTER_PLAN.md` |
+| Depends on | M17 (go, 2026-12-09; [findings](M17-findings.md)), M7 (Plex sign-in, the shelf), M7f (keyboard), M7m (burn-in guards), M15 (release scripts) |
+| Master plan decisions used | D2, D3, D8, D9, D20, D22, D28, D29, D33, D37, D41, D46, D51, D61–D66; Q43, Q44, Q47, Q48 |
+| Planned | 2026-12-09 |
+
+## Goal
+
+The Plex tile opens **MMTVL's own Plex client** instead of Plex HTPC. It asks "Who's watching?"
+with the Plex Home's users (the kids account included, PINs on the privacy keypad), then shows that
+user's home (Continue Watching, On Deck, Recently Added), the movie and TV libraries as poster
+grids with sort, filter and a jump list, movie, show and season pages, and search. Art is on screen
+when a screen opens: nothing visibly loads. Select plays the file directly through MMTVL's mpv, as
+M17 proved: HDR and Dolby Vision tone-mapped, lossless audio as 7.1 PCM, subtitles, resume, audio
+and subtitle choice, chapters, Skip Intro and Credits, next episode, with progress and watched
+state reported to the server. The client comes in **two complete designs the user switches
+between**, *Plex* and *Native*, each with themes, and each Home user keeps their own choice. The
+home screen's Plex shelf opens the chosen item in MMTVL's client. Plex HTPC stays installed and
+stays selectable (`plexClient`).
+
+## Out of scope
+
+- **Music, photos, Plex Live TV, the standalone app:** M19–M22. Their libraries don't show in M18.
+- **Plex Companion / casting to MMTVL's client** (Q43, user 2026-12-09): not built. Plex HTPC keeps
+  that role for whoever casts.
+- **Collections, playlists, person pages, Discover, Watchlist, reviews, on-demand subtitle search,
+  server administration, downloads/sync.** Cast and crew are shown, not opened.
+- **Remote (relay) and plain-http connections** (D28 stands): https `plex.direct`, local first.
+- **Passthrough (bitstream) audio, refresh-rate switching:** nothing to gain on this setup (M17).
+- **JWT sign-in:** the classic token flow stays (findings F1). Revisit if Plex sets an end date.
+- **The server's change notifications (WebSocket):** the cache refreshes on screen entry and after
+  playback. A later improvement.
+- **Moving production to the new mpv before the Plex client ships** (user 2026-12-09): everything
+  stays on the branch and in MMTVL Dev until F5.
+- **Hardware transcoding on the server:** a server setting, the user's call (M17).
+
+## Research & findings
+
+Marks: **[V]** verified in a primary source or the code on 2026-12-09; **[S]** secondary source;
+**unverified** with how to check. `file:line` numbers were read on branch `m17-probe`, which adds
+probe cases to a few shared files (`AppRouter.swift`, `AppDelegate.swift`, `Settings*`): on `master`
+the same symbols sit a few lines away. **Find by symbol name, not line.**
+
+### A. What M17 settled (copied from [M17-findings.md](M17-findings.md))
+
+- Direct play through `MPVHandle` + `MPVVideoView` with our own libmpv (mpv master `fada47d1`,
+  client API 2.7, the render API's `gpu-next`; FFmpeg n9.1; libplacebo master `bfdb8dec` + MR 962;
+  libcurl off) works for every class in the library: first frame 0.2–0.9 s, seeks 22–678 ms. [V]
+- Audio: `audio-channels=7.1,5.1,stereo`, `ao=coreaudio`; TrueHD and DTS-HD MA leave as 8-channel
+  PCM. The display's wake once moved macOS's default output to the mini's speakers. [V]
+- VideoToolbox refused two H.264 files (interlaced-type material); they played in software
+  **without a deinterlacer**. Sidecar subtitles, passthrough, HLG and Dolby Vision 5 / 8.4 were not
+  tested. One remux with a missing index can't seek. [V]
+- The server: MMTVL's identity alone gets **400** on the decision. It answers with
+  `X-Plex-Client-Profile-Name: Generic`; it converts only when the request's **query** carries
+  `X-Plex-Client-Profile-Extra` =
+  `add-transcode-target(type=videoProfile&context=streaming&protocol=hls&container=mpegts&videoCodec=h264&audioCodec=aac,ac3,eac3&replace=true)`
+  (percent-encoded, the same on the decision and on `start.m3u8`). Codes: general 1001 + transcode
+  1001 = can convert; 1000 / 1000 = direct play; 2000 / 3000 / 4005 = neither. Three files' direct
+  decisions were refused with 4005 when the chosen audio stream wasn't the first. 1080p SDR
+  converts at 4–5×; **4K Dolby Vision at 0.8× (stalls): it must direct-play.** [V]
+- Posters (864 items): 17 / 33 / 64 KB each at 218×327 / 326×489 / 488×732; cold p50 115–425 ms,
+  warm 2–8 ms; **8 at a time** is fastest; decode 0.4 ms; the whole library is 14.5–55 MB on disk.
+  The user chose **grid B** (windowed SwiftUI); a held direction stutters and scrolls too fast.
+  Margin, memory limit and frame times on the mini: **not measured**. [V]
+
+### B. The code today (`master`)
+
+- **Plex (4 files, `MMTVL/Plex/`).** `PlexNetwork` (`PlexNetwork.swift:4`): `send: @Sendable
+  (URLRequest) async throws -> (Data, Int)`; `.live` is an ephemeral `URLSession` that **follows
+  redirects** and has no size cap. `PlexAPI` (`PlexAPI.swift:5`, `nonisolated enum`): `headers(_:token:)`
+  (`:191`; token in `X-Plex-Token`, never a URL; `X-Plex-Product: MMTVL`, `X-Plex-Platform: macOS`),
+  plex.tv PIN, user and resources requests, `continueWatchingRequest`, `imageURL(server:path:width:height:)`
+  (`:249`), `Metadata` (`:103`, no Media/Part/Stream). `PlexConfig` (`plex.json`) and
+  `PlexTokenStore` (Keychain accounts `plex-token`, `plex-server-token`; `.inMemory` for tests)
+  in `PlexConfig.swift`. `PlexAccount` (`PlexAccount.swift:8`, main-actor `@Observable`): link
+  sign-in, `loadServers`, `connect()` (`:238`, **private**; first https non-relay connection whose
+  `/identity` matches), `continueWatching: [ShelfCard]`, `signOut()`. [V]
+- **There is no "plex" tile kind.** The tile is `LaunchItem(id: "plex", kind: .application(bundleID:
+  "tv.plex.htpc"))` (`Launcher/LaunchItem.swift:76`). `launch-items.json` uses synthesized `Codable`
+  and a corrupt file is reset to defaults (`App/JSONConfigFile.swift:11-24`): **a new `Kind` or
+  `InternalDestination` case written to the file would make an older build reset every tile.** [V]
+- **Routing.** `AppRouter.Screen` (`Launcher/AppRouter.swift:15`). A new screen touches:
+  `stopPlaybackForPowerOff`, `isStillScreen`, `stillScreenName`, `route`, `goHome`, `open(_:)`,
+  `activateShelfCard`, `LauncherRootView.screenBody` / `screenBackground` / `content`,
+  `ScreenVideoLayout.placements` (`Launcher/ScreenVideoLayout.swift:30`), and in
+  `App/AppDelegate.swift`: `updateIdleSnapshot().videoPlaying`, the `applyAppVolume` closure,
+  `applicationWillTerminate`, the phone's `typeEdit` / `postReturn` / `launcherAcceptsText`
+  closures. The template is Live TV: `protocol LiveTVHosting` (`IPTV/LiveTVModel.swift:8`),
+  `LiveTVOutcome { handled, leave, openSettings }`, injected through `AppRouter.init`, with
+  `FakeLiveTV` in tests. `InputRouter` passes `isRepeat`; today only `AppRouter` and
+  `SettingsModel` read it. The phone remote sends no repeats. [V]
+- **The shelf.** `ShelfCard.Action { playChannel, openTile }` (`Launcher/TopShelf.swift:11`);
+  `TopShelfModel.content(for:)` maps `.application("tv.plex.htpc")` to a carousel of
+  `plex.continueWatching`; `AppRouter.activateShelfCard` opens the tile (Plex HTPC, not the item);
+  the hint "Select: Resume in Plex" is a literal (`Launcher/ShelfCarouselView.swift:149`). [V]
+- **Player.** Generic and reusable as they are: `MPVHandle` (`IPTV/Player/MPVHandle.swift:15`:
+  `command`, `string`, `double`, `int64`, `setString`; events `fileLoaded`, `playbackRestart`,
+  `endFile(reason,error)`, `log`; **no property observation, no node reads**), `MPVVideoLayer` /
+  `MPVVideoView` (`MPVVideoView.swift`), `DisplayRefresh`, `MPVOptions.scriptsOff`, `MPVLogText`,
+  `SleepAssertion`, `PlaybackStats`, `VideoFormat`. `MPVPlayerController` (`LivePlayer.swift:49`)
+  is Live TV's (resolver, relay, timeshift, EOF retried as a failure): **not used for Plex**.
+  `MPVOptions.all` sets no audio, subtitle, TLS or colour option. Per-file options are the 4th
+  `loadfile` argument after index `-1` (`MPVOptions.swift:57`). [V]
+- **Design system.** `Theme` (`DesignSystem/Theme.swift`) is one flat enum of ~300 compile-time
+  `static let`s, 901 references in app code. The only run-time look is `glassStyle`, an
+  environment value set on the root view and pushed separately to the toast window
+  (`Glass.swift:74`, `AppRouter.swift` `.environment(\.glassStyle, …)`). Canvas: every screen
+  frames itself at `Theme.canvasSize` and the root scales it. **No theme notion exists.** [V]
+- **Focus.** No shared engine: each screen has a pure model with `handle(_ RemoteCommand)`.
+  Reusable: `LauncherFocusModel` (`Launcher/LauncherFocusModel.swift:2`, ragged 2-D grid, clamped,
+  `focus(index:)` for hover), `ListFocus` (`Settings/SettingsTypes.swift:471`). The guide draws
+  windowed rows with `.offset` (`IPTV/Guide/GuideView.swift`), the pattern grid B copied. Menus:
+  `LiveMenu` / `TileMenu` / `PowerMenu` are three copies of one model and view; none is generic. [V]
+- **Keyboard, PIN, toast.** `OnScreenKeyboard` (`Input/OnScreenKeyboard.swift`, pure; `handle`,
+  `apply(_ TextEdit)`) + `OnScreenKeyboardView`. `PINPad` (pure, holds no secret), `PINLockout`
+  (5 wrong → 60 s), `PINEntryView` are reusable; `PINEntryModel` / `PINFlow` compare with a
+  **locally stored** PIN, synchronously. `OverlayToast.shared.show(_:symbol:)`. [V]
+- **Storage.** `Keychain` (`App/Keychain.swift`, legacy login keychain, service from `AppVariant`).
+  `AppSettings`: a property with a default plus one decode line; enums decode from a String and
+  unknown values fall back. `JSONConfigFile<T>` in `LaunchItemStore.defaultDirectory`. GRDB:
+  `EPGStore` (`IPTV/EPG/EPGStore.swift`: `DatabasePool`, a migrator, delete-and-retry on a failed
+  open, `inMemory()`), imported only there. `ChannelLogoCache` (memory + SHA-256 files in
+  `~/Library/Caches/<bundle id>/`, no request headers); `ShelfImageLoader` (headers, memory only). [V]
+- **DevSync is a strict allow-list** (`App/DevSync.swift:35-48`; `DevSyncTests` assert it) and it
+  runs **inside production 1.4.1**: until F5 ships, a Dev deploy copies only today's files and
+  accounts, and a key production's `settings.json` lacks arrives in Dev as missing (= its default).
+  Files and Keychain accounts not on the list are never touched in Dev. [V]
+- **Tests.** One app-hosted target, Swift Testing. Helpers: `FakePlexServer`
+  (`MMTVLTests/PlexAccountTests.swift:6`), `PlexTokenStore.inMemory`, `StubTunerProtocol`
+  (`HDHomeRunAPITests.swift:8`, a `URLProtocol` with real redirects), `FakeLiveTV`,
+  `makeSettingsModel` (`SettingsTestSupport.swift`). The scheme's testables hold only `MMTVLTests`.
+  No local package with tests exists; a package doesn't inherit the app's MainActor default. [V]
+- **Debug arguments.** `-settingsDemo`, `-powerMenuDemoCommands "a,b,…"` (replays `RemoteCommand`s,
+  one a second, `AppDelegate.swift`), `-updatePreview <state>` (a fake engine). No screenshot
+  tooling: an agent's shell can't send keys or capture the screen here. [V]
+
+### C. The probe (`m17-probe`, never merged): what to port
+
+Read with `git show m17-probe:<path>`. Everything is under `MMTVL/Plex/Probe/`, wrapped in
+`#if MMTVL_DEV || DEBUG`.
+
+| Probe code | Use in M18 |
+|---|---|
+| `PlexProbeModels.swift` (lenient `PlexProbeFields` reader; `Item`, `Media`, `Part`, `Stream` with HDR and `DOVI*` fields, `Decision`) | Port into `PlexKit` nearly as is (step B5) |
+| `PlexProbeAPI.swift` (`isPlainKey`, `partURL` origin rule, section / metadata / decision requests, paging headers) | Port (B5, B9) |
+| `PlexProbeNetwork.RefusesRedirects`, `CappedBody` (in `PlexProbeModel.swift:8-44`, `PlexProbeImages.swift:318`) | Port into `PlexKit`'s network (B4): redirects refused, https only, a streamed size cap on **every** response |
+| `PlexProbeImages.swift`: `posterRequest`, `isUsableThumb`, SHA-256 names, `isCacheFileName`, `preparePrivateFolder`, `writePrivateFile`, `isJPEG`, `thumbnail` | Port (B8); drop the measurement passes |
+| `PlexProbeGrid.swift`: `PlexProbeGridLayout` maths, `PlexProbePosterWindow` (decode window, nearest first, 4 decodes) ; `PlexProbeGridWindowed.swift` (grid B, 40 lines) | Reference for B8 and D5/D6. Known flaws to fix: no byte budget, slots never pruned, out-of-range decodes not cancelled, no repeat handling |
+| `PlexProbeOptions.swift`: `base(caFile:)`, `isUsableToken`, `loadOptions` (`http-header-fields` per file, `stream-lavf-o=max_redirects=0`, `access-references=no`), `startOptions` | Reference for E1 |
+| `PlexProbeTranscode.swift`: query items, session ids, `stopRequest`, the playlist origin rule (`checkedURIs`), HLS load options | Reference for B9, E2 |
+| `PlexProbeDecisionCheck.swift` | Keep only the winning request (findings A) and `canTranscode` |
+| `PlexProbePlayer.swift`, `PlexProbeLog.redacted(_:secrets:)`, `PlexProbeMeasures.swift` (`PlexProbePlaybackMeter`, `PlexProbeAudioOutput`), `PlexProbeFrameMeter.swift` | Reference for E1; the frame meter is reused by Grid Lab (C4) and F1 |
+| `MPVVideoView.swift` changes: `renderer: String?` → `MPV_RENDER_PARAM_RENDERER`, `requestNewRenderContext()` | Port (B3) |
+| `PlexProbeCatalog`, `…Model`, `…View`, `…Results`, `…DisplayModes`, grids A and C, the Settings and router hooks, the licence edits | Not ported |
+
+### D. mpv packaging (Q47), checked 2026-12-09
+
+- MPVKit: 1.0.0 (2026-07-25) and the prerelease 1.1.0-n9.0.2 both bundle mpv 0.41.0. PR #89 (mpv
+  0.42) is open and probably can't build (mpv 0.42 needs libplacebo ≥ 7.387.0; `mpvkit/libplacebo-build`
+  stops at 7.360.1). Nothing mentions 0.43. [V] [MPVKit releases](https://github.com/mpvkit/MPVKit/releases), [PR #89](https://github.com/mpvkit/MPVKit/pull/89)
+- mpv 0.42.0 (2026-11-05) has the CoreAudio fix (PR #18679) but **not** the render API's `gpu-next`
+  (PR #18845, master, for 0.43: client API 2.7, `MPV_RENDER_PARAM_RENDERER`, **`gpu-next` becomes
+  the render API's default**, so an app that wants the old renderer must pass `"gpu"`). 0.43 has no
+  date; mpv's last gaps between releases were 5–10 months. [V] [client-api-changes](https://github.com/mpv-player/mpv/blob/master/DOCS/client-api-changes.rst)
+- libplacebo MR 962 (fixes mpv #18903, shader errors with VideoToolbox frames) is **still open**,
+  in no release (head `172aff82`). Latest tag v7.387.0. [V] [MR 962](https://code.videolan.org/videolan/libplacebo/-/merge_requests/962)
+- LGPL: static linking is allowed; the user must be able to relink (MMTVL is public and MIT, so its
+  source is the relink material). The library sources "including whatever changes were used" must
+  be offered **from the same place as the binaries**: a recipe pointing at upstream hosts isn't
+  enough. FFmpeg's checklist adds: the exact source, a `changes.diff`, the configure line. MPVKit's
+  scripts pass `--enable-version3` (gmp, gnutls), so the stack is LGPL **v3**. [V] [ffmpeg.org/legal](https://ffmpeg.org/legal.html)
+- M17's binaries embed this Mac's build paths (the user name): `mpv-configuration`, FFmpeg's
+  configure line, meson's cross file. Fix: build under a neutral path, `-ffile-prefix-map`,
+  `strip -S`; check with `strings -a <lib> | grep -E '/Users/|/home/'` on every `.a`. **Unverified**
+  until the rebuild (step B1). [V for the flags: Xcode 27's `clang --help`]
+- SwiftPM: one `binaryTarget(url:checksum:)` per xcframework zip (29); the manifest's checksums are
+  enforced at download; `Package.resolved` pins the package's revision, so `release.sh`'s
+  "Package.resolved unchanged" check keeps working. A local `path:` package has no pin at all.
+  GitHub release assets: < 2 GiB each. [V] **Unverified:** whether a cached artifact is re-checked;
+  test with a wrong checksum (B3).
+- Deinterlacing: with `hwdec=videotoolbox` mpv has no hardware deinterlacer; `deinterlace=auto`
+  falls back to converting frames for `bwdif`, or logs "no deinterlace filter available".
+  `hwdec=videotoolbox-copy` or software decoding is the safe pairing. **Unverified** on a file (E1). [V: `filters/f_auto_filters.c`]
+- Audio device: `audio-device=coreaudio/<UID>`; the `audio-device-list` property lists
+  `{name, description}`; `audio-fallback-to-null=yes` keeps playing when the device is gone. [V: mpv manual]
+
+### E. The Plex API, read from the official spec (v1.2.5, [developer.plex.tv/pms](https://developer.plex.tv/pms/)), python-plexapi 4.18.3 and plex-api.rs
+
+Nothing here was run against a server on 2026-12-09. **Step A1/A2 checks every "unverified".**
+
+- **Home users.** `GET https://plex.tv/api/home/users` (XML): per user `id`, `uuid`, `title`,
+  `thumb`, `admin`, `guest`, `restricted` (managed), `protected` (has a PIN), `restrictionProfile`
+  (`little_kid` | `older_kid` | `teen`). [S] Switch: `POST https://plex.tv/api/home/users/{id}/switch?pin=`
+  → `authenticationToken` (v2: `POST /api/v2/home/users/{uuid}/switch`, JSON `authToken`). [S]
+  The switched token got **401 on the server**; it must be exchanged at
+  `GET https://plex.tv/api/v2/resources?includeHttps=1` for that server's `accessToken`. [S, a 2026
+  forum thread] **Unverified:** the status of a wrong PIN, any lockout (plex.tv does answer 429
+  "rate limit exceeded" for 10–20 min in general), whether each switch makes a new token or device
+  entry, the v2 JSON shape, whether the admin can be "switched to" for a PIN check.
+- **Restrictions.** Plex documents rating profiles for movie and TV libraries. [V, support article]
+  **Unverified, and the design depends on it (Q44):** that the server filters *every* endpoint
+  (search, hubs, related, a direct `/library/metadata/{id}`) for a managed user's token. Known hole
+  [S]: with the server's "allowed without auth" network list set, LAN requests act as the owner.
+- **Browsing.** `Accept: application/json`. Sections `GET /library/sections`; items
+  `GET /library/sections/{id}/all?type=1|2|4` with the media query language (`sort=titleSort`,
+  `:desc`; `genre=`, `year=`, `unwatched=1`…); `…/sorts`, `…/filters` (each filter's `key` lists its
+  values); the jump list at the sort's `firstCharacterKey`; paging with `X-Plex-Container-Start` /
+  `-Size` (check the response: paging may be ignored); hubs `GET /hubs/promoted?count=`,
+  `/hubs/continueWatching?count=`, `/hubs/sections/{id}?count=`; metadata
+  `GET /library/metadata/{id}`; `/children`, `/allLeaves`, `/extras`, `/related`; post-play
+  `GET /hubs/metadata/{id}/postplay`; search `GET /hubs/search?query=&limit=`. [V] The include flags
+  (`includeChapters`, `includeMarkers`, `includeExtras`, `includeOnDeck`) are in python-plexapi
+  only. [S] **Unverified.**
+- **Playback.** Decision `GET /video/:/transcode/universal/decision` (`path`, `mediaIndex`,
+  `partIndex`, `directPlay`, `directStream`, `subtitles`, `protocol`, `offset`…); **no
+  `audioStreamID` parameter: it uses the streams selected on the part.** [V] Stream choice
+  `PUT /library/parts/{partId}?audioStreamID=&subtitleStreamID=&allParts=1` (0 = no subtitle). [V]
+  The spec says not to rely on playing a part without a decision. [V] Timeline `POST /:/timeline`
+  (`ratingKey`, `key`, `state=playing|paused|buffering|stopped`, `time`, `duration` in ms,
+  `continuing`), header `X-Plex-Session-Identifier`; "whenever the play state changes, or… every 10
+  seconds"; the answer may carry `terminationCode` / `terminationText`. [V] The server marks an item
+  played from timelines at `LibraryVideoPlayedThreshold` (default 90 %). [V] `PUT /:/scrobble` /
+  `/:/unscrobble?identifier=com.plexapp.plugins.library&key=`. [V] Transcode stop
+  `/video/:/transcode/universal/stop?session=` [S]; a `ping` is **unverified** (timelines appear to
+  keep a session alive).
+- **Markers, chapters, thumbnails.** `Marker { type, startTimeOffset, endTimeOffset, final }`;
+  `credits` is in the spec, `intro` implied. [V/S] Plex Pass on the server and the account. Chapters:
+  `Chapter` elements. Preview thumbnails: `GET /library/parts/{partId}/indexes/sd/{offsetMs}` when
+  the part's `indexes` says `sd` (a server setting). [V]
+- **Subtitles.** A sidecar `Stream` has a `key`; `GET /library/streams/{id}.{ext}`. [V]
+- **Images.** `GET /photo/:/transcode` (`url`, `width`, `height`, `minSize`, `upscale`, `format`
+  = `jpg|png`, `quality`, `blur`, `opacity`, `background`, `saturation`); no WebP. M17's posters
+  used a relative `url` with the token in a header: it works. [V] Metadata's `Image` array
+  (`coverPoster`, `background`, `clearLogo`, `snapshot`) and `UltraBlurColors` (four hex corners,
+  usable as an instant placeholder and background tint). [V]
+- **Companion (Q43).** The documented LAN protocol (GDM + `/player/*`) is small, but Plex's own
+  articles say it "does not apply to Plex for Mobile apps 2025.10 or higher", users report Plex
+  HTPC and third-party players gone from the new apps' cast lists through 2026, and the cloud path
+  is undocumented. [V articles, S reports] → not in M18.
+- **Branding.** A third-party app may not use Plex or a variant in its name, Plex's icons, an
+  orange/black play symbol, or copy Plex's look and feel; it may say it works with Plex. [V]
+  [Plex trademarks and guidelines](https://www.plex.tv/about/privacy-legal/plex-trademarks-and-guidelines/)
+  So: the *Plex* style follows the **structure** of Plex's TV interface, redrawn (D61), with our own
+  accent colours; the tile and screens say "Plex" only as the name of the service.
+
+### F. Design references for the two styles
+
+Apple's numbers are from the HIG's own pages (read 2026-12-09). The Plex half is weaker:
+plex.tv and support.plex.tv refused automated reads, so its facts are from the forums, search
+excerpts and press; the user's Plex HTPC on the mini is the reference for anything marked
+**unverified** (D61 allows building from watching it run; nothing is copied from it).
+
+**Native style: how Apple lays out a media app on tvOS 26/27.**
+
+- Safe area: 60 pt top and bottom, 80 pt sides. Grids: 40 pt between columns, at least 100 pt
+  between rows; unfocused widths 6 columns 260 pt, 7 columns 217 pt, 8 columns 184 pt (2:3 posters:
+  390, 326, 276 pt tall, derived). Titled rows get extra space above the title. [V]
+  [HIG Layout](https://developer.apple.com/design/human-interface-guidelines/layout)
+- Type (SF Pro; default 29, minimum 23): Title 1 76 / Title 2 57 / Title 3 48 / Headline 38 (all
+  Medium), Subtitle 1 38 Regular, Callout 31, Body 29, Caption 1 25, Caption 2 23. [V]
+  [HIG Typography](https://developer.apple.com/design/human-interface-guidelines/typography)
+- Focus: the item rises, grows, tilts with parallax and shines; five distinct states; a label
+  appears under the focused item (stated for Top Shelf rows; inside the TV app **unverified**).
+  MMTVL's `parallaxFocus` and `glassRim` already do this. [V]
+  [HIG Focus and selection](https://developer.apple.com/design/human-interface-guidelines/focus-and-selection)
+- Liquid Glass belongs to navigation and controls, never the content layer; never glass on glass;
+  the clear variant over media needs dimming behind it; tint only the primary action; image views
+  and buttons take glass when focused. [V] [HIG Materials](https://developer.apple.com/design/human-interface-guidelines/materials)
+- Navigation: the Apple TV app uses a **left sidebar** that is hidden until Back / Menu and closes
+  on a choice, with the profile at its top (Search, Home, …, Library). A tab bar on tvOS is 68 pt
+  tall, 46 pt from the top, translucent with the selected tab opaque. [V]
+  [Apple TV User Guide](https://support.apple.com/guide/tv/navigate-the-apple-tv-app-atvb59b423ba/tvos),
+  [HIG Tab bars](https://developer.apple.com/design/human-interface-guidelines/tab-bars)
+- Home: a full-bleed featured item, then Continue Watching, then more rows of tall glass-edged
+  posters; a row's title is selectable. [V]
+- Item page: Play, Add to Watchlist, Info, then episodes, trailers, related, cast and crew on
+  scrolling down. The exact tvOS 26/27 layout (art full-bleed, logo lower-left, a glass button row,
+  round cast portraits, information columns) is **unverified**: no Apple document shows it.
+- Player: the title above the transport bar, glass controls on its trailing side, a thumbnail above
+  the timeline while scrubbing, tabs below it (Info, Chapters, Continue Watching), left / right
+  skip 10 s, skip actions at the bottom-trailing corner only while the bar is hidden, Up Next as a
+  proposal with the video shrunk. Overlays small and brief (image retention). [V]
+  [AVKit](https://developer.apple.com/documentation/avkit/customizing-the-tvos-playback-experience),
+  [HIG Playing video](https://developer.apple.com/design/human-interface-guidelines/playing-video)
+- tvOS 27 changed none of this that could be found. [S]
+
+**Plex style: the structure of Plex's big-screen interface** (the classic one Plex HTPC runs; the
+2025–2026 "new experience" went to top tabs and back to a side panel in 2026-08).
+
+- A left side panel that collapses to an icon rail: pinned libraries, More, settings, the user;
+  the pinned order drives the home rows. [S] Exact entries and order: **unverified**.
+- Home: hub rows (Continue Watching, Recently Added per library); the focused item's art and
+  details shown inline at the top, the background following it ("Modern Layout"). [S] Card shapes
+  per row (16:9 with a progress bar against 2:3): **unverified**.
+- Library: tabs Recommended / Library / Collections / Playlists / Categories (M18 builds the
+  Library tab's grid only), an A–Z jump bar, sort and filter. [S] Their placement: **unverified**.
+- Item page: a background of art colours or dimmed art; the poster or the title's logo; year,
+  duration, ratings; Play, a "…" menu, the played toggle, audio and subtitle pickers, the summary;
+  rows: seasons and episodes, Trailers & Extras, Cast & Crew, related. [S]
+- Player: a seek bar over a bottom gradient; a playback settings menu (audio, subtitles, quality);
+  Skip Intro and Skip Credits; Up Next during the credits with the video minimised and a countdown
+  (15 s on TVs); "Passout Protection" after 2 hours. [S, a staff post of 2023-10-28]
+- Users: a profile picker (avatars, initials when there is no picture) and a 4-digit PIN. [S]
+- Themes: Dark, Light (a lighter default), High Contrast (true black), Moonlight (dark, blue
+  accent), and a fifth, Bubble Gum (dark, pink). Appearance settings: Home Background (Artwork
+  Colors | None), Details Background (Artwork Colors | Dimmed Art | None), a clock, Reduce Motion.
+  [S] L16's Background option mirrors these.
+- **Rules for this style (findings E, branding):** structure and behaviour only. No orange on
+  near-black, no play-shaped mark, not Plex's typeface, SF Symbols for icons. Plex's guidelines
+  also forbid copying its "look and feel", written about its web sites. **Question for step A4:**
+  the style's on-screen label; "Plex" as a mode name isn't covered by the guidelines, "Classic" is
+  the safer word.
+
+## Design
+
+### Branches, builds and the shape of the work (L1)
+
+- **L1.** All code is on **`m18-plex`** (worktree `.claude/worktrees/m18-plex`, from `master`), one
+  PR at the end (user, 2026-12-09: production moves to the new mpv only with the Plex client). Plan
+  and master plan commits go on `master`. `master` is merged into the branch before every Dev
+  build (`release.sh --dev` needs the branch's build number to equal `origin/master`'s), and each
+  "Build N (Dev)" commit is brought to `master` before the next build (Q46). The probe branch
+  `m17-probe` stays as a reference and is deleted at close-out.
+- **Five phases.** A: checks and design. B: foundations (libmpv, `PlexKit`). C: the app shell,
+  themes, users, Grid Lab → Dev build 1. D: browse screens. E: player. F: measure, review, Dev
+  build 2 (3), release. A, B1 and B4–B9 don't wait for each other.
+
+### libmpv (L2, D66)
+
+- **L2.** Our own LGPL build, published in a **dedicated public repo, `dwolcot1/mmtvl-mpv`**
+  (created in step B2 after the user's yes): the recipe (from `m17-probe:Vendor/MPVKit-local/BUILD.md`
+  and `patches/`), a `Package.swift` with 29 `binaryTarget(url:checksum:)`s, and per release: the
+  xcframework zips, a source tarball for each LGPL component as built (mpv, FFmpeg, libplacebo with
+  MR 962 applied, fribidi; plus any other LGPL item the build lists), `changes.diff`, the configure
+  lines, licence texts, `SHA256SUMS`. MMTVL pins it by exact version. Pins start at M17's rung A;
+  re-pin only if B1 finds MR 962 merged (then libplacebo master at the merge) or a build fault.
+- **L3.** Live TV passes `MPV_RENDER_PARAM_RENDERER = "gpu"`: with API 2.7 the default would
+  silently move it to `gpu-next`. Plex passes `"gpu-next"`. Live TV's options don't change.
+- **L4.** The app becomes **arm64 only** (`ARCHS = arm64`, all configurations): the frameworks are
+  arm64 and both Macs are Apple silicon.
+
+### `PlexKit` (L5–L9, D61)
+
+A local Swift package, `Packages/PlexKit/` (swift-tools 6.2, macOS 26, Swift 6 mode, **no default
+actor isolation**), depending only on GRDB (the same pin as the app). No `import` of anything in
+MMTVL; no `os.Logger` subsystem of its own (a `PlexLog` closure is injected); no paths of its own
+(folders are injected). Public API in outline:
+
+```swift
+// Network
+public struct PlexTransport: Sendable {            // moved PlexNetwork, renamed
+    public var send: @Sendable (URLRequest, _ maxBytes: Int) async throws -> PlexResponse
+    public static func live() -> PlexTransport     // https only, refuses redirects, streamed cap
+}
+public struct PlexClientInfo: Sendable { identifier, product, version, deviceName, platformVersion }
+public struct PlexServer: Sendable, Hashable { let url: URL; let machineID: String }   // origin only
+public struct PlexCredentials: Sendable { let userID: String; let serverToken: String }  // never Codable, never logged
+
+// API (pure request builders + decoders, like today's PlexAPI)
+public enum PlexAPI { … today's members … }         // moved from the app, made public
+public enum PlexBrowseAPI { sections, items(section:type:query:page:), sorts, filters, filterValues,
+    firstCharacters, hubs(home|section|continueWatching), metadata(id:includes:), children, extras, related, postPlay, search }
+public enum PlexHomeAPI { users, switchUser(id:pin:), resources }           // plex.tv
+public enum PlexPlaybackAPI { decision, partURL, selectStreams, timeline, scrobble, unscrobble,
+    transcodeStart, transcodeStop, sidecar(streamID:ext:), previewThumbnail(partID:offsetMs:) }
+
+// Models (lenient decoding, every field optional, as PlexProbeModels)
+public struct PlexSection, PlexItem (movie|show|season|episode|clip), PlexMedia, PlexPart, PlexStream,
+    PlexHub, PlexMarker, PlexChapter, PlexRole, PlexImageRef, PlexBlurColors, PlexHomeUser, PlexDecision
+
+// Stores
+public final class PlexCacheStore: Sendable        // GRDB; rows scoped by (serverID, userID)
+public actor PlexLibrary                           // stale-while-revalidate over API + cache
+public final class PlexArtStore: Sendable          // encoded art on disk, fetch 8 at a time
+@MainActor @Observable public final class PlexArtWindow   // decoded bitmaps for what is on screen
+public actor PlexArtWarmer                         // whole-library warming while idle
+public enum PlexPlaybackPlanner                    // pure: item + streams + decision → a PlaybackPlan
+```
+
+- **L5.** `PlexAPI`, `PlexNetwork` (as `PlexTransport`) and the pure parts of `PlexConfig` move
+  into `PlexKit`; `PlexAccount` and `PlexTokenStore` stay in the app (main-actor, Keychain). Every
+  request goes through one transport that is **https only, refuses redirects, and caps the body
+  while streaming** (JSON 8 MiB, images 4 MiB, sidecars 4 MiB, plex.tv answers 1 MiB).
+- **L6.** Keys from the server (section keys, rating keys, part and stream ids) must be 1–20 ASCII
+  digits before they go into a path (`isPlainKey`); any URL built from a server-supplied path must
+  stay on the server's own scheme, host and port (`partURL`'s rule) or it isn't requested. Image
+  paths are allow-listed by pattern (step A2 fixes the list from what the server really returns).
+- **L7. The cache** is `~/Library/Caches/<bundle id>/Plex/library.sqlite` (0700 folder; a cache:
+  deleted and rebuilt if it won't open, like `EPGStore`), **not** Application Support, so DevSync
+  never copies it. Tables: `section`, `item` (the JSON of a list item plus indexed `ratingKey`,
+  `sectionID`, `type`, `titleSort`, `addedAt`, `parentKey`), `detail` (full metadata JSON),
+  `hub` (ordered rating keys per hub), `listing` (ordered keys per section + query, with
+  `totalSize`), each row keyed by **`serverID` + `userID`** and stamped `fetchedAt`. A restricted
+  user never reads another user's rows; switching users changes the scope, it doesn't clear it.
+  Sign-out and Settings → Plex → Clear Cache delete the file and the art folder.
+- **L8. `PlexLibrary`** returns `AsyncStream<PlexSnapshot<T>>`: the cached value at once (marked
+  `.cached(age)`), then the fresh one when the server answers; a failed refresh keeps the cached
+  value and reports `.stale(error)`. Refresh rules: a screen's data on every entry when older than
+  60 s; hubs and the opened item after every playback; a section's full listing when its
+  `totalSize` or newest `addedAt` changed, else at most every 6 h.
+- **L9. Art** (D62). `PlexArtStore`: `~/Library/Caches/<bundle id>/Plex/Art/`, file name =
+  SHA-256(`serverID` + path + pixel size) + `.jpg`, 0600, written with `O_EXCL|O_NOFOLLOW` then
+  renamed; requests carry the token in a header, ask for the **exact pixel size shown** (points ×
+  the canvas scale × the backing scale, rounded up to a multiple of 2), `format=jpg`; JPEG only
+  (`isJPEG`); at most **8** in flight, nearest the focus first; a failure is remembered 5 min.
+  `PlexArtWindow` holds decoded `CGImage`s for the rows a screen says it wants (visible ± a margin,
+  ahead in the direction of travel first), decodes off the main actor (4 at a time,
+  `CGImageSourceCreateThumbnailAtIndex`), cancels decodes that fall out of the window, and has a
+  byte budget. Provisional numbers until F1 measures them on the mini: margin 2 rows, budget
+  96 MiB. `PlexArtWarmer` fetches every poster of every visible library at the grid size, and each
+  item's background at 1920 wide for the first 40 items of each home hub, while nothing plays and
+  no key was pressed for 10 s; it stops on any key. Placeholders while a bitmap decodes: the item's
+  `UltraBlurColors` gradient, else the theme's tile fill; never a spinner.
+
+### Users (L10–L13, D64; the user's answers of 2026-12-09)
+
+- **L10. Who's watching?** Every time the Plex client opens from MMTVL's home screen (the tile or a
+  shelf card) it shows the picker, **unless Plex was left less than 60 s ago** (`plexUserGrace`),
+  in which case it reopens as the same user where it was. The grace ends early at a wake, a
+  Power-off, the screen saver, a relaunch and a sign-out. A Home with one user and a signed-in
+  account without a Home skip the picker. The sidebar (or its Native equivalent) has **Switch
+  User**, which shows the same picker. *(The planner's reading of "60 sec timeout from Plex to home
+  back to Plex before requiring pin again on user account and user switching": inside 60 s neither
+  the picker nor a PIN is asked.)*
+- **L11. PINs.** A user Plex marks `protected` (the main account included) asks for its 4-digit
+  Plex PIN on the privacy keypad (`PINPad`); plex.tv's switch call checks it; **the PIN is never
+  stored or logged**. Kids' accounts without a PIN open at once. 5 wrong PINs for one user lock
+  that user's entry for 60 s (`PINLockout`, per user, in memory), which also keeps MMTVL under
+  plex.tv's rate limit. **Backstop:** choosing an unrestricted user that has **no** Plex PIN asks
+  for MMTVL's launcher PIN (D20) when one is set and the Home has at least one restricted user, so
+  a child can't leave the kids account by picking an unprotected adult.
+- **L12. The session.** `PlexSession` (app, main-actor): the current `PlexHomeUser` (id, uuid,
+  flags; the title only in memory) and its `PlexCredentials`. On a pick: switch → exchange at
+  `/api/v2/resources` for the chosen server's `accessToken` → the session. The **current user's**
+  two tokens are kept in the Keychain as accounts **`plex-current-user-token`** and
+  **`plex-current-user-server-token`** (replaced at each switch, removed at sign-out) so the home
+  shelf works after a relaunch; other users' tokens aren't kept. The current user's id is
+  `plex.json`'s new `currentUserID`. MMTVL never filters in the client: every call uses the
+  current user's server token (D64).
+- **L13. The home shelf follows the last user picked** (D64): Continue Watching is loaded with the
+  session's token. Selecting a card opens the client (picker and PIN by L10, focused on that user),
+  then the item.
+
+### Styles and themes (L14–L18, D63; Q48 answered: two full sets of screens)
+
+- **L14. Two complete sets of screens** (user, 2026-12-09). Shared between them: `PlexKit`, the
+  session, the player core, each screen's **content** type (what is loaded and shown), the focus
+  helpers and the menu, keyboard, PIN and state components' *models*. Per style: each screen's
+  **focus model** where the layout differs (a sidebar against a tab bar is a different focus
+  graph), every **view**, and the token values. Files: `MMTVL/Plex/Screens/<Screen>/<Screen>Content.swift`,
+  `…/PlexStyle/<Screen>PlexModel.swift` + `…PlexView.swift`, `…/NativeStyle/<Screen>NativeModel.swift`
+  + `…NativeView.swift`. A screen whose two focus graphs turn out equal shares one model (decided
+  per screen in step A7).
+- **L15. Tokens.** `PlexTokens` is a struct of instance properties (colours, fonts, radii, spacing,
+  sizes, durations), one static value per style and theme, carried in the environment
+  (`\.plexTokens`) and pushed to the toast window like `glassStyle`. Every property has the **same
+  name as a pen variable** in `design/plex.pen` (D63); screens read tokens only, never literals and
+  never `Theme.` colours or fonts (layout constants that aren't themed, such as `Theme.canvasSize`
+  and animation timings, may be reused). `PlexTokensTests` checks every theme is complete.
+- **L16. Themes** are per style. Presets: **Dark** (default), **Light**, **High Contrast**,
+  **Moonlight**, and **MMTVL Glass** (the default of *Native*). Custom options on top of a preset,
+  each a small fixed set: **Accent** (12 swatches, none of them Plex's orange), **Background**
+  (Solid, Tinted by Art from `UltraBlurColors`, Art Behind), **Panels** (D46's five glass steps;
+  *Native* follows MMTVL's `glassStyle` unless overridden), **Poster Size** (Small 8 / Medium 7 /
+  Large 6 columns), **Titles** (Under Focused Item, Under Every Item). Reduce Transparency forces
+  solid panels in every theme. Step A4 may add or remove options.
+- **L17. Saved per Home user** in `plex-users.json` (`~/Library/Application Support/MMTVL/`):
+  `{ "<user uuid>": { "style": "plex"|"native", "theme": "dark"|…, "accent": …, "background": …,
+  "panels": …, "posterSize": …, "titles": … } }`; unknown values read as the defaults; no names, no
+  tokens. Default style: **Plex**, unless the user picks otherwise in step A4. Changing the style
+  inside Plex → Appearance rebuilds the client at its home; a theme change applies at once.
+- **L18. Burn-in (D51).** Browse screens, the picker and paused or ended video are still screens
+  (dim after 5 min, then the screen saver). Player overlays fade 15 s after the last press while
+  paused (`Theme.pausedOverlayDuration`); Up Next counts down once and then leaves the still frame
+  to the dimmer. No theme may show a permanent bright element over video.
+
+### The app side (L19–L24)
+
+- **L19. The tile and `plexClient`.** `settings.json` gains `plexClient`: `htpc` | `native`
+  (Settings → Plex → Open Plex With; unknown values read as the default). **Default `htpc` in
+  production, `native` in MMTVL Dev** (`AppVariant.isDev`), because production's sync rewrites
+  Dev's `settings.json` at each deploy and production 1.4.1 doesn't know the key. The tile stays
+  `.application("tv.plex.htpc")` in `launch-items.json` (findings B: a new kind would reset an
+  older build's tiles); `AppRouter.open` and `activateShelfCard` open the client instead when
+  `plexClient == native`, and the tile menu then hides Quit / Restart / Open Full Screen.
+- **L20. One screen, `.plex`**, with `protocol PlexHosting` (like `LiveTVHosting`):
+  `open(_ target: PlexOpenTarget)`, `handle(_:isRepeat:) -> PlexOutcome { handled, leave }`,
+  `close()`, `stopPlayback()`, `isShowingVideo`, `isStill`, `typeText(_:)`, `submitText()`,
+  `setAppVolume(_:muted:)`. `PlexModel` (`MMTVL/Plex/PlexModel.swift`) owns the navigation stack,
+  the session and the player. **Back** pops a page; from the client's root Back leaves to MMTVL's
+  home (unlike Live TV: nothing keeps playing). **Home** always leaves, stopping playback with a
+  final timeline. **Menu** opens the focused item's menu. Channel Up / Down page lists.
+- **L21. Components shared by both styles** (`MMTVL/Plex/Shared/`): `GridFocus` (columns, held-key
+  rules), `RowsFocus` (stacked rows that remember each row's column), `MenuModel<Action>` (from
+  `LiveMenu`: a window of 8 rows, paging, hover and click), `PlexStateContent` (loading / empty /
+  error / signed-out). Mouse: hover focuses, a click selects, the wheel moves a row, on every
+  Plex screen.
+- **L22. Search** uses D41's `OnScreenKeyboard`; the phone's text field types into it while the
+  Plex screen is open (added to `typeEdit`, `postReturn`, `launcherAcceptsText`).
+- **L23. Logging.** Categories `Plex` (existing) and `PlexPlayer` (new). Never a token, PIN, link
+  code, full URI, **user name, item title or file name**: rating keys, counts, statuses, the
+  server's name and URI host only. mpv lines pass `MPVLogText.redacted` plus a secrets list (the
+  token, the host, the session id), as `PlexProbeLog` did; mpv's `track-list` is read, never logged.
+- **L24. Demo data.** Debug and Dev builds take `-plexDemo YES` (a `PlexTransport` that serves a
+  bundled, made-up library: `MMTVLTests/Fixtures/Plex/` is test-only, so the demo set lives in
+  `MMTVL/Plex/Demo/`, compiled under `#if DEBUG || MMTVL_DEV`, with generated gradient art, 600
+  movies, 40 shows, 3 Home users, one with PIN "0000") and `-plexDemoCommands "select,down,…"`
+  (replayed one a second, like `-powerMenuDemoCommands`). Every UI step's "Done when" names a
+  `-plexDemo` state a person can open and compare with the pen frame. Read from the launch
+  arguments only, never `UserDefaults`.
+
+### The player (L25–L33)
+
+- **L25. `PlexPlayer`** (`MMTVL/Plex/Player/PlexPlayer.swift`, main-actor): its own `MPVHandle` and
+  `MPVVideoView`, made at first use and kept (D22: cores are never destroyed), separate from Live
+  TV's pool; the Live TV preview is already stopped on other screens. Options = `MPVOptions.scriptsOff`
+  + `vo=libmpv`, `hwdec=videotoolbox`, `idle=yes`, `keep-open=yes` (EOF holds the last frame for Up
+  Next), `tls-verify=yes`, `tls-ca-file=/etc/ssl/cert.pem`, `audio-channels=7.1,5.1,stereo`,
+  `sub-auto=no`, `blend-subtitles=no`, `demuxer-max-bytes=512MiB`, `demuxer-max-back-bytes=256MiB`,
+  `video-sync=display-resample`, `interpolation=no`, `video-timing-offset=0`; renderer `gpu-next`;
+  picture options at mpv's "auto". The display rate goes in as for Live TV (`DisplayRefresh`).
+- **L26. The token reaches mpv only as a per-file option** (`http-header-fields`, length-quoted),
+  with `stream-lavf-o=max_redirects=0` and `access-references=no` (transcodes: `yes`, with every
+  playlist URI checked against the server's origin first); the URL must be https on the server's
+  origin. `MPVHandle` gains `observe(_ name:)` / a `.propertyChanged(name)` event (mpv
+  `mpv_observe_property`) for `time-pos`, `duration`, `pause`, `paused-for-cache`, `seeking`,
+  `eof-reached`, `aid`, `sid`, and `node(_ name:)` returning JSON for `track-list`.
+- **L27. Direct play first.** Plan for an item: pick the Media (the highest resolution; a version
+  menu when there are several), set the part's selected streams on the server when the user chose
+  other than the default (`PUT /library/parts/…`), ask the decision (Generic profile + a direct-play
+  profile naming what the mini plays), then play the Part directly. If the decision refuses but
+  the container and codecs are ones M17 played, play it directly anyway and log the codes (M17's
+  4005 case). A **transcode** happens only when the user picks a quality in the player's menu
+  (Original, 1080p 8 Mb/s, 720p 4 Mb/s) or direct play failed twice; **never offered for 2160p
+  Dolby Vision or HDR** (the server can't keep up; the row says why). A seek inside a transcode
+  restarts the session at the offset.
+- **L28. Tracks.** Menus list the server's streams (language, codec, channels, forced, the
+  server's `displayTitle`); the choice maps to mpv's track by `ff-index` = the stream's `index`
+  (**unverified**; step A2 or E1 checks, fallback: order within the type) and is saved on the
+  server. Sidecar subtitles are downloaded by `PlexKit` into
+  `~/Library/Caches/<bundle id>/Plex/Subtitles/` (0600, deleted when playback ends) and added with
+  `sub-add <file>`, so the token is never a global mpv option.
+- **L29. Reporting.** One session id per playback (32 hex). `POST /:/timeline` on every state
+  change and every 10 s while playing, `state=stopped` with the last position on every exit (a
+  blocking send of at most 2 s at quit); a `terminationCode` in the answer stops playback with the
+  server's text. The server marks watched; the item menu's Mark as Watched / Unwatched calls
+  scrobble / unscrobble. Resume: a detail page shows **Resume from 1:02:03** and **Play from
+  Beginning** when `viewOffset` is past 60 s and before the played threshold.
+- **L30. Seeking.** Left / Right step 10 s, Rewind / Fast Forward 30 s; held, the step grows (10 →
+  30 → 60 → 300 s) and the seek is sent 300 ms after the last press, with the target time (and
+  the preview thumbnail when the part has `indexes`) shown meanwhile. A seek that hasn't drawn a
+  frame in 8 s is cancelled: playback reloads at the position before it and a toast says "Can't
+  skip in this file" (M17's remux). Chapters, when the item has them, are a menu.
+- **L31. Audio output.** `settings.json` `plexAudioOutput`: `hdmi` (default) | `system`. `hdmi`
+  sets `audio-device` to the first CoreAudio output whose transport is HDMI or DisplayPort (from
+  the code behind `SystemPower.defaultOutputDevice` / `transportName`,
+  `AVControl/PowerController.swift`), checked at every playback start, with
+  `audio-fallback-to-null=no`; when there is none it follows the system and shows one toast, "Sound
+  isn't going to the TV". Live TV is unchanged. MMTVL's `app` volume route reaches the Plex player.
+- **L32. Interlaced files** (a video stream whose `scanType` is `interlaced`) load with
+  `deinterlace=yes` and `hwdec=videotoolbox-copy`; when VideoToolbox refuses a file mpv already
+  falls back to software. **Unverified** on the user's 1080i file: step E1's check, TV sitting 2.
+- **L33. Skip and Up Next.** An `intro` marker shows **Skip Intro** while inside it, a `credits`
+  marker **Skip Credits** (Select acts; both fade with the overlays). At a `final` credits marker,
+  or at EOF, an episode shows **Up Next** (the next episode from the season's children, else the
+  post-play hub's first item) with a 10 s countdown: Select plays now, Back cancels and stays.
+  After 3 episodes started by the countdown without any press, "Still watching?" waits instead. A
+  movie's end returns to its page. **Advanced Picture** (the player's menu → Advanced; also
+  Settings → Plex): Renderer (gpu-next | gpu), Target Peak (Auto | 100 | 203), Tone Mapping (Auto +
+  mpv's list), one step per Select, applied at once (a renderer change reloads at the position).
+
+### New settings, files, Keychain accounts, log categories
+
+| Kind | Name | Notes |
+|---|---|---|
+| `settings.json` | `plexClient` | `htpc` \| `native`; default by variant (L19) |
+| `settings.json` | `plexAudioOutput` | `hdmi` (default) \| `system` (L31) |
+| `settings.json` | `plexRenderer`, `plexTargetPeak`, `plexToneMapping` | Advanced Picture; defaults `gpu-next`, `auto`, `auto` |
+| `plex.json` | `currentUserID` | the last Home user picked |
+| App Support | `plex-users.json` | per-user style and theme (L17); added to DevSync's allow-list in F4 |
+| Caches | `Plex/library.sqlite` (+ `-wal`, `-shm`), `Plex/Art/`, `Plex/Subtitles/` | safe to delete |
+| Keychain | `plex-current-user-token`, `plex-current-user-server-token` | L12; not synced to Dev |
+| Log | category `PlexPlayer` | L23 |
+| Launch arguments (Debug, Dev) | `-plexDemo`, `-plexDemoCommands`, `-plexCheck`, `-plexGridLab` | L24, A1, C4 |
+| Package | `Packages/PlexKit` (local), `mmtvl-mpv` (remote, exact) replacing MPVKit | |
+
+## Implementation steps
+
+Every code step ends with the full suite
+(`xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test`), which must pass,
+and the Staging configuration must build
+(`xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -configuration Staging -derivedDataPath build build`).
+"Demo" means `open "build/Build/Products/Debug/MMTVL.app" --args -windowed YES -plexDemo YES` plus
+the arguments the step names; an agent can launch it and read the log but **can't see the screen**:
+on-screen comparisons are listed under *Manual verification* for the user and repeated at the TV
+sittings.
+
+### Phase A: checks and design
+
+- [ ] **A1. Plex Check** `[implementer]` `[security]`: branch `m18-plex`; files:
+  `MMTVL/Plex/Check/PlexCheck.swift`, `PlexCheckView.swift` (both `#if DEBUG || MMTVL_DEV`), a
+  Settings → System → Testing row, `-plexCheck YES`; tests `MMTVLTests/PlexCheckTests.swift`.
+  - A screen with a list of checks, run one at a time with Select, each writing a line to
+    `~/Library/Application Support/<variant>/plex-check.json` (0600): **statuses, counts, field
+    names and booleans only; never a name, title, token, PIN or URL.** It uses the signed-in
+    account's token from `PlexTokenStore` and its own minimal requests (ported probe network:
+    https, no redirects, capped). Checks:
+    1. Home users: status of `GET /api/home/users`; count; how many `restricted`, `protected`,
+       `admin`; the field names present; the same for `/api/v2/home/users` (JSON).
+    2. Switch to a user the tester picks (shown by position and flags; the name is on screen only):
+       status; whether a token came back; for a protected user the PIN is typed on the keypad.
+       **One** deliberate wrong PIN on request: status and error code. Switch twice: are the two
+       tokens equal (compare hashes in memory)? Switch to the admin: status.
+    3. Exchange at `/api/v2/resources`: status; does the chosen server appear with an
+       `accessToken`; does the user token itself get 200 or 401 on the server's `/identity`-guarded
+       `GET /library/sections`.
+    4. **Restrictions (Q44).** The tester first opens one item the kids account must not see (as
+       the admin, from a short list of the newest R / TV-MA items shown on screen) and one it may.
+       Then, with the managed user's server token: `GET /library/metadata/{blocked}` (status,
+       item count), `/hubs/search?query=<the blocked title>` (does any hub contain the blocked
+       key), `/hubs/promoted` and `/hubs/continueWatching` and the section's `/all` (is the blocked
+       key in any), `/library/metadata/{blocked}/related`, `/library/sections` (count against the
+       admin's), `/photo/:/transcode` of the blocked item's thumb (status), the Part's file with
+       `Range: bytes=0-1` (status). Result line per call: `allowed` | `denied` | `absent`.
+    5. API forms, as the admin: do `includeMarkers=1`, `includeChapters=1`, `includeExtras=1`,
+       `includeOnDeck=1` add those elements (field names found); the marker `type` strings seen
+       across 20 episodes; `/library/sections/{id}/sorts` and `/filters` (counts, the keys' shapes);
+       the `firstCharacterKey` path form; `/hubs/promoted`, `/hubs/sections/{id}`,
+       `/hubs/continueWatching` (statuses, hub identifiers); `/hubs/metadata/{id}/postplay`;
+       paging honoured (ask 5, count); the **path shapes** of `thumb`, `art`, `Image[].url`,
+       `grandparentThumb`, chapter thumbs (as patterns with digits replaced by `#`);
+       `UltraBlurColors` present; a part with `indexes`; a sidecar stream's `key` shape and
+       `GET /library/streams/{id}.srt` (status, content type); `PUT /library/parts/{id}` with the
+       streams already selected (status; no change made).
+    6. Timeline: with a throwaway session id, `POST /:/timeline` `state=stopped` at the item's
+       current `viewOffset` for one item the tester picks (status; the answer's field names). The
+       tester is told this touches that item's progress by nothing (same offset).
+  - Tests: every request builder (no token in a URL, plain keys only), the result file's schema
+    (a test that fails if a title-like or URL-like string could be written: results are built from
+    enums and integers), `denied` / `allowed` classification from canned answers.
+  - Done when: the suite passes; `-plexCheck YES` opens the screen in a windowed Debug build;
+    `grep -ci "plex.direct\|X-Plex-Token" plex-check.json` prints 0 after a run against
+    `-plexDemo`'s server (step C1 adds that; until then against `FakePlexServer` in tests).
+- [ ] **A2. Run Plex Check** `[human]` (needs the Debug build signed in: Settings → Plex → Sign In).
+  - The user runs checks 1–6 on the dev Mac (about 15 minutes, the kids account's PIN state
+    needed), then the orchestrator reads `plex-check.json` and writes the answers into findings E,
+    marking each "unverified" as answered, and fixes L6's image path list.
+  - **If check 4 shows any `allowed` for the blocked item:** stop and ask the user (D64 rests on
+    the server enforcing restrictions). Recorded options: refuse to enable Home users, or add a
+    client-side block list as a second layer for the leaking endpoints.
+  - Also by hand: on the user's phone, does the Plex app list Plex HTPC as a player today (Q43's
+    last check; one line in *Deviations*).
+  - Done when: findings E has no "unverified" that step B5–B9 depend on, or each remaining one is
+    listed with its fallback.
+- [ ] **A3. Pen: tokens, themes, two styles' home and movie page** `[designer]`: file
+  `design/plex.pen` (new; Pencil MCP only; load the `pencil` skill; save it yourself).
+  - Read findings F and E's branding rules first. Read the variables of the user's `mmtvl.pen`
+    (through Pencil) and reuse a variable's name where the meaning is the same.
+  - Variables: every colour, radius, spacing, type size and duration the frames use, named as the
+    Swift tokens will be (`plexBackground`, `plexSurface`, `plexTextPrimary`, `plexAccent`,
+    `plexPosterCornerRadius`, …), as **theme modes** of one variable set: Plex-style Dark, Light,
+    High Contrast, Moonlight; Native-style MMTVL Glass, Dark, Light, High Contrast, Moonlight.
+  - Frames at 1920 × 1080, made-up titles and gradient or generated art only (no real artwork, no
+    Plex logo, icon or font, none of Plex's orange): **Home** and **Movie page**, each in *Plex*
+    style and *Native* style (4 frames), with the focus state drawn; one strip per style showing
+    the home frame in each theme at reduced size; one frame showing the custom options (accent
+    swatches, the three backgrounds, the poster sizes, titles on/off).
+  - Done when: the frames exist and are saved; `design/plex.pen` holds no real title, name or
+    address (checked by eye, D34's rule); a PNG of each frame is exported to the scratchpad and its
+    full path given to the user.
+- [ ] **A4. The user approves the styles** `[human]`.
+  - Before the frames are final the user looks at Plex HTPC on the mini for findings F's
+    **unverified** layout points and says where the *Plex* frames should follow it.
+  - Asked with the frames in front of them: each style approved or changed; the styles' on-screen
+    names (findings F); **the default style**;
+    the theme presets and custom options (L16); confirm "two full sets" (Q48) now that the
+    difference is visible; whether *Native* follows MMTVL's `glassStyle`.
+  - Done when: the answers are in *Decisions needed from the user* and L14–L17 are corrected.
+- [ ] **A5. Pen: the remaining frames, both styles** `[designer]`: `design/plex.pen`.
+  - For each style: the shell (navigation collapsed and expanded, or the tab bar), Who's watching
+    (3 and 6 users; a kids account; the focus state), the PIN keypad for a Plex user (D20's privacy
+    keypad restyled with tokens; the wrong-PIN and locked states), the library grid (Small, Medium,
+    Large posters; the sort and filter menus; the jump list; an empty and a loading state with
+    `UltraBlurColors` placeholders), the show page, the season page with episodes (watched,
+    in-progress, unwatched marks), search (keyboard, results, no results), the player (controls
+    shown; paused; the seek target with a thumbnail; the audio, subtitle, quality, chapter and
+    Advanced menus; Skip Intro; Up Next with its countdown; Still watching?; the error panel),
+    Appearance, and the item menu. Each frame named `<Style> / <Screen> / <State>`.
+  - Done when: as A3, and every state named in phases C–E's steps has a frame in both styles.
+- [ ] **A6. The user approves the full design** `[human]`. Done when: yes, or changes made and yes.
+- [ ] **A7. Re-plan checkpoint** `[doc]`: this file.
+  - For each UI step in C–E: write the frame names, the token names its views use, and whether the
+    two styles share a focus model (L14). Generate the token list (name, type, each theme's value)
+    from the pen variables into the plan's appendix for step C2. No app code.
+  - Done when: every `[designer]` step below names its frames; committed on `master`.
+
+### Phase B: foundations
+
+- [ ] **B1. `mmtvl-mpv`: the build** `[implementer]` `[security]`: a new local git repo at
+  `~/Developer/mmtvl-mpv` (not inside MMTVL's tree; nothing is pushed in this step).
+  - Start from `git show m17-probe:Vendor/MPVKit-local/BUILD.md` and its `patches/`,
+    `verify-checksums.sh`, `checksums.txt`. Make it a script (`build.sh`) that: works under the
+    fixed path `/private/tmp/mmtvl-mpv-build` (no user name in any path), fetches every input by
+    exact commit or checksum and verifies before running any of its code (M17's rule), adds
+    `-ffile-prefix-map=<work>=.` to C, ObjC and asm flags, builds release without debug info,
+    `strip -S`s each archive, keeps libcurl off and the LGPL-only flags (`-Dgpl=false`, no
+    `--enable-gpl`, no `--enable-nonfree`), and writes: 29 `<Name>.xcframework.zip`, `SHA256SUMS`,
+    `Package.swift` (29 `binaryTarget(url:checksum:)` for `https://github.com/dwolcot1/mmtvl-mpv/releases/download/<tag>/…`,
+    products `MPVKit` → the same module names the app imports today, `Libmpv`), `sources/` (a
+    tarball per LGPL component exactly as built, the patches, `changes.diff`, each configure line),
+    `LICENSES/`, and `BUILD-INFO.md` (pins, tool versions, the licence each library reports:
+    read FFmpeg's `FFMPEG_LICENSE`).
+  - First check whether libplacebo MR 962 has merged; if so pin libplacebo master at the merge and
+    drop the fork; else keep M17's pin.
+  - `check.sh`: fails if `strings -a` on any archive, header, plist or `Package.swift` matches
+    `/Users/|/home/` or the builder's login name; if any zip's hash differs from `SHA256SUMS`; if
+    `nm` shows a GPL-only symbol list (libsmbclient, x264, x265) — none are built, the check
+    proves it.
+  - Security review of the recipe (fetch-then-verify order, no network code run before
+    verification, no secrets, the published tree contains nothing from this Mac).
+  - Done when: `build.sh && check.sh` exits 0 twice in a row from a clean work folder and the two
+    runs' `SHA256SUMS` are equal or the differing files are listed with the reason; a test program
+    links the frameworks and creates a render context with `gpu-next` and with `gpu`.
+- [ ] **B2. Create the repo and publish** `[human]` `[release]`.
+  - **Ask the user** (outward-facing, twice: creating the public repo `dwolcot1/mmtvl-mpv`;
+    publishing release `v0.43.0-dev.1`). Before the push: `gitleaks dir` over the tree with zips'
+    text copied to neutral names (the `.gz`/`.zip` skip rule in `CLAUDE.md`), commits with the
+    noreply address. Release assets: the zips, `SHA256SUMS`, the source tarballs.
+  - Done when: `gh release view v0.43.0-dev.1 -R dwolcot1/mmtvl-mpv` lists every asset;
+    downloading each zip and hashing it matches `Package.swift`.
+- [ ] **B3. MMTVL links the published libmpv** `[implementer]` `[security]`: files
+  `MMTVL.xcodeproj/project.pbxproj` (package reference: remote `mmtvl-mpv`, exact version;
+  `ARCHS = arm64` in every configuration), `…/swiftpm/Package.resolved`,
+  `MMTVL/IPTV/Player/MPVVideoView.swift` (port `renderer` and `requestNewRenderContext()` from
+  `m17-probe`), `MMTVL/IPTV/Player/LivePlayer.swift` (Live TV's layers set `renderer = "gpu"`, L3),
+  `MMTVL/Settings/ThirdPartyLicenses.swift`, `MMTVL/Licenses/THIRD_PARTY_NOTICES.md` (exact
+  versions, "modified" where patched, the source offer pointing at the release),
+  `scripts/release-checks.zsh` if its code-item list needs it.
+  - Tests: `ThirdPartyLicensesTests` passes with the new list; `MPVOptionsTests` unchanged and
+    passing; new `MPVRendererTests/liveTVAsksForTheOldRenderer()` and
+    `…/aLayerWithoutARendererPassesNone()`; `MPVScriptsOffTests` against the new core.
+  - Checks by the implementer: a deliberately wrong checksum in a scratch copy of the manifest
+    makes resolution fail (findings D); `xcodebuild -resolvePackageDependencies` then a build with
+    `-disableAutomaticPackageResolution` succeeds.
+  - Done when: the suite passes; Debug, Staging and Release build; with this Mac unlocked,
+    `open build/Build/Products/Debug/MMTVL.app --args -windowed YES -liveTVMuted YES` then the MPV
+    `log show` line shows "Playing after" and no "unable to set the input channel layout"
+    (listed for the user if the screen is locked).
+- [ ] **B4. `PlexKit`: skeleton, network, the moved `PlexAPI`** `[implementer]` `[security]`:
+  files `Packages/PlexKit/Package.swift`, `Sources/PlexKit/{PlexTransport,PlexClientInfo,PlexAPI,PlexFields,PlexLog}.swift`,
+  `Tests/PlexKitTests/…`; the app: `MMTVL/Plex/PlexNetwork.swift` and `PlexAPI.swift` deleted,
+  their users (`PlexAccount`, `ShelfImageLoader`, tests) import `PlexKit`; project: the local
+  package reference, the app links `PlexKit`, the scheme gains `PlexKitTests`.
+  - `PlexTransport.live()`: ephemeral session, a delegate that refuses redirects, refuses
+    non-https, streams the body and cancels past `maxBytes` (port `CappedBody`).
+    `PlexFields` = the probe's lenient reader. The moved `PlexAPI` keeps its behaviour.
+  - Tests (`PlexKitTests`): `PlexTransportTests` with a `URLProtocol` stub: a redirect is returned
+    as a 3xx, never followed; http is refused before a request is made; a body over the cap fails
+    with `tooLarge` with and without `Content-Length`; cancellation. The existing `PlexAPITests`
+    move into the package. `MMTVLTests/PlexAccountTests`, `TopShelfModelTests`,
+    `ShelfImageLoaderTests`, `SettingsPlexTests` pass unchanged in behaviour.
+  - Done when: the suite passes and its output shows `PlexKitTests` ran (if the scheme can't run a
+    package's tests in this project, **unverified**, move the package's tests into
+    `MMTVLTests/PlexKit/` with `import PlexKit` and record it).
+- [ ] **B5. `PlexKit`: models and the browse API** `[implementer]`: files
+  `Sources/PlexKit/Models/*.swift`, `PlexBrowseAPI.swift`, `PlexQuery.swift` (sort and filter →
+  query items), `PlexKeys.swift` (`isPlainKey`, the origin rule, the image path allow-list from A2);
+  tests `PlexModelsTests`, `PlexBrowseAPITests`, `PlexQueryTests`, fixtures
+  `Tests/PlexKitTests/Fixtures/*.json` (made-up titles, `.example` hosts).
+  - Port `PlexProbeModels` and `PlexProbeAPI`; add hubs, sorts, filters, first characters,
+    children, extras, related, post-play, search, markers, chapters, roles, images, blur colours.
+  - Tests assert: every request's path, query and paging headers; no token in any URL; hostile
+    keys and off-origin paths give no request; lenient decoding (missing, null, string-typed
+    numbers); a hub answer in each form A2 recorded.
+  - Done when: the suite passes.
+- [ ] **B6. `PlexKit`: Plex Home** `[implementer]` `[security]`: files `PlexHomeAPI.swift`,
+  `Models/PlexHomeUser.swift`, `PlexHome.swift` (an actor: `users()`, `switchTo(user:pin:) ->
+  PlexCredentials`, with the resources exchange and the server match by `machineID`); tests
+  `PlexHomeTests`.
+  - Use the forms A2 verified (v1 XML or v2 JSON; an XML answer is parsed with `XMLParser`, size
+    capped, no external entities). Errors: `.wrongPIN`, `.rateLimited(retryAfter)`, `.notInHome`,
+    `.serverNotShared`, `.unauthorized`. `PlexCredentials` and tokens have no `description`,
+    aren't `Codable`, and no error carries them.
+  - Tests: the list with each flag; a switch with and without a PIN; wrong PIN; 429; a user without
+    access to the server; the token never appears in a thrown error's text.
+  - Done when: the suite passes.
+- [ ] **B7. `PlexKit`: the cache and the repository** `[implementer]` `[security]`: files
+  `PlexCacheStore.swift`, `PlexLibrary.swift`, `PlexSnapshot.swift`; tests `PlexCacheStoreTests`,
+  `PlexLibraryTests`.
+  - As L7 and L8. `PlexCacheStore.open(at:)` / `.inMemory()`; migrations v1; the folder 0700.
+  - Tests: rows written for user A are invisible to user B and to another server; a corrupt file
+    is replaced; `PlexLibrary` yields cached then fresh, keeps cached on failure, pages a section
+    until `totalSize` and stops on a repeated page or 100,000 items, refreshes by L8's rules
+    (injected clock), is cancellable; 5,000 cached items list in under 50 ms (a loose bound).
+  - Done when: the suite passes.
+- [ ] **B8. `PlexKit`: the art pipeline** `[implementer]` `[security]`: files `PlexArtStore.swift`,
+  `PlexArtWindow.swift`, `PlexArtWarmer.swift`, `PlexArtRequest.swift`; tests `PlexArtStoreTests`,
+  `PlexArtWindowTests`, `PlexArtWarmerTests`.
+  - As L9; port the probe's folder, file and JPEG code. `PlexArtWindow.setWanted(_ keys:focus:direction:)`.
+  - Tests: the request (exact size, header token, no token in the URL); path allow-list; a symlink
+    in place of the folder or a file is replaced, never followed; non-JPEG bodies are dropped; at
+    most 8 fetches and 4 decodes in flight; out-of-window decodes are cancelled and their results
+    dropped; the byte budget evicts farthest-first; the warmer stops on `noteActivity()` and never
+    runs while `isPlaying`.
+  - Done when: the suite passes.
+- [ ] **B9. `PlexKit`: the playback API** `[implementer]` `[security]`: files
+  `PlexPlaybackAPI.swift`, `PlexPlaybackPlanner.swift`, `PlexTranscode.swift` (session ids, the
+  playlist origin check), `PlexTimeline.swift`; tests `PlexPlaybackAPITests`,
+  `PlexPlaybackPlannerTests`, `PlexTranscodeTests`.
+  - The decision request in M17's winning form (findings A); `canDirectPlay` / `canTranscode` from
+    the codes; the planner (L27) as a pure function over the item, the user's stream choices, the
+    decision and a capability table (containers and codecs M17 played); `selectStreams`;
+    `timeline`; `scrobble`; `sidecar`; `previewThumbnail`; transcode start / stop.
+  - Tests: each request; the planner's table (direct play; 4005 with a known-good file → direct
+    anyway; an unknown codec → transcode; 2160p HDR or Dolby Vision → never transcode; the user's
+    quality pick); playlist URIs off the server's origin are refused; ports of the probe's
+    `PlexProbeTranscodeTests` origin cases.
+  - Done when: the suite passes.
+
+### Phase C: the app shell, themes, users, Grid Lab
+
+- [ ] **C1. The Plex screen in the app** `[implementer]`: files `MMTVL/Plex/PlexModel.swift`,
+  `PlexHosting.swift`, `PlexSession.swift` (a stub user until C3), `Plex/Shared/{GridFocus,RowsFocus,MenuModel,PlexStateContent}.swift`,
+  `Plex/Demo/PlexDemoServer.swift` (L24), `PlexRootView.swift` (a placeholder page per route);
+  changed: `Launcher/AppRouter.swift` (every seam in findings B), `Launcher/ScreenVideoLayout.swift`,
+  `Launcher/TileMenu.swift`, `App/AppDelegate.swift`, `App/AppSettings.swift` (`plexClient`),
+  `Plex/PlexAccount.swift` (a public `server() async -> (PlexServer, token)?`, https only),
+  `Settings/*` (the Open Plex With row); tests `PlexModelTests`, `AppRouterPlexTests`,
+  `GridFocusTests`, `RowsFocusTests`, `MenuModelTests`, `PlexDemoServerTests`, plus cases in
+  `ScreenVideoLayoutTests`, `TileMenuTests`, `SettingsPlexTests`, `AppSettingsTests`.
+  - Tests assert: with `plexClient == native` the tile and a shelf card open `.plex` and with
+    `htpc` they launch the app as today; Home leaves and calls `close()`; Back at the root leaves;
+    Power-off calls `stopPlayback()`; `.plex` is still when not showing video; the update idle
+    gate counts Plex video; `plexClient` defaults by variant and unknown values fall back;
+    `launch-items.json` is byte-identical after opening Plex (no new kind written).
+  - Done when: the suite passes; Demo with `-plexDemoCommands "select"` from home logs
+    `Plex: opened (demo)` in category `Plex` and Home returns.
+- [ ] **C2. Styles and themes** `[implementer]`: files `MMTVL/Plex/Theme/{PlexTokens,PlexStyle,PlexTheme,PlexThemeOptions,PlexUserPrefs}.swift`
+  (values from A7's appendix), `plex-users.json` store; tests `PlexTokensTests` (every style ×
+  theme defines every token; text on its background meets a contrast ratio of 4.5 in every theme,
+  7 in High Contrast), `PlexUserPrefsTests` (defaults, unknown values, corrupt file → `.bak`).
+  - Done when: the suite passes; no file under `MMTVL/Plex/Screens/` contains `Color(` or
+    `Font.system(` (a test greps the sources, as `render-thread.test.mjs` does for Roku).
+- [ ] **C3. Who's watching** `[implementer]` `[security]`; views `[designer]` in the same step:
+  files `Plex/Users/{PlexUserPickerModel,PlexPINEntryModel,PlexSessionController}.swift`,
+  `…/PlexStyle/*View.swift`, `…/NativeStyle/*View.swift`; changed `PlexSession.swift`,
+  `PlexConfig.swift` (`currentUserID`), `PlexTokenStore` (the two current-user accounts),
+  `PlexAccount.swift` (Continue Watching with the session's token; sign-out clears the session,
+  both accounts, the cache and the art); tests `PlexUserPickerModelTests`, `PlexPINEntryModelTests`,
+  `PlexSessionControllerTests`.
+  - As L10–L13. `PlexPINEntryModel` wraps `PINPad` with an async `verify`; while plex.tv answers,
+    presses are ignored and the dots pulse; `.wrongPIN` shakes and counts toward the lockout;
+    `.rateLimited` shows "Try again in a few minutes".
+  - Tests: the picker shows on open and not inside 60 s (injected clock); the grace ends at wake,
+    Power-off, screen saver, sign-out; one-user Homes skip it; a protected user asks for the PIN;
+    an unprotected kids user doesn't; the launcher-PIN backstop (set / not set / no restricted
+    user in the Home); 5 wrong PINs lock that user only; tokens are replaced in the Keychain store
+    at a switch and removed at sign-out; the cache scope changes with the user; no token, PIN or
+    user title reaches a log line (a capturing logger).
+  - Done when: the suite passes; Demo opens the picker, user 2's PIN "0000" enters, a wrong PIN
+    shakes (frames `<Style> / Who's Watching / *`).
+- [ ] **C4. Grid Lab** `[implementer]`: files `Plex/Lab/PlexGridLab*.swift` (`#if DEBUG ||
+  MMTVL_DEV`; `-plexGridLab YES`, a Testing row), the ported `PlexProbeFrameMeter`; tests
+  `PlexGridLabTests`.
+  - The real pipeline (B7, B8) and grid B with the real library, in the *Plex* style's approved
+    poster sizes. **Scroll modes**, switched with Menu: (1) M17's spring per row, (2) constant
+    speed while a key repeats at 4, 6 and 9 rows/s, easing out on release, (3) as 2 with the
+    posters' focus zoom suspended while moving. Margin 1, 2, 4 with Play/Pause. A 30 s scripted
+    hold of Down and of Channel Down per mode writes one line to `plex-grid-lab.jsonl`: frame
+    intervals p50 / p95 / p99, frames over 1.5×, blank-cell samples, peak decoded bytes, memory.
+  - `GridFocus` takes `isRepeat` and exposes the mode's rule so D5 uses the winner unchanged.
+  - Done when: the suite passes; Demo with `-plexGridLab YES` runs a script and writes a record.
+- [ ] **C5. Dev build 1 and TV sitting 1** `[human]` `[release]` (after the user's yes:
+  `scripts/release.sh --dev` in Terminal, `scripts/deploy-mm.sh --dev`).
+  - Checks at the TV (receiver at −75 dB for sound checks, per the user's habit; TV and receiver
+    off afterwards):
+    1. **Live TV on the new libmpv:** a playlist channel, an antenna channel (5.1), Multiview with
+       3 windows, the home preview, timeshift. `ssh mm "/usr/bin/log show --last 30m --predicate
+       'subsystem == \"dev.mmtvl.launcher\" AND category == \"MPV\"' --info | grep -E 'Playing after|Stats|input channel layout'"`:
+       starts under 1 s, no channel-layout error.
+    2. **Who's watching** with the real Home: every user listed, the kids account opens without a
+       PIN, the main account asks for its PIN, a wrong PIN shakes, leaving and returning inside
+       and after 60 s, Switch User, the launcher-PIN backstop.
+    3. **Grid Lab:** each scroll mode by hand and by script; the user picks the mode and speed
+       (M17's go condition 3); the records are copied back and read.
+  - Done when: the user's answers and the records' numbers are in *Deviations*; `GridFocus`'s
+    default mode and D62's margin are set from them; `--switch prod` returns the TV (ask).
+
+### Phase D: browse screens
+
+Each `[implementer]` step builds the content type, both styles' focus models and their tests;
+each `[designer]` step builds the two views against A7's frames and tokens. A view step is done
+when the suite passes, Demo opens the named state with the named commands in both styles (set
+with `-plexDemoStyle plex|native`), and the state is added to *Manual verification*.
+
+- [ ] **D1. Shell and navigation: models** `[implementer]`: `Plex/Screens/Shell/`. Routes: home,
+  a library, search, appearance, switch user; the libraries are the server's movie and show
+  sections in the server's order (others hidden); the route stack; where focus lands on Back.
+  Tests `PlexShellModelTests` (both styles' graphs; a section that disappears; a restricted user
+  with one library).
+- [ ] **D2. Shell and navigation: views** `[designer]`.
+- [ ] **D3. Home hubs: models** `[implementer]`: `Plex/Screens/Home/`. Continue Watching, On Deck,
+  then Recently Added per library, from the hub endpoints A2 confirmed; rows remember their
+  column; Select opens the item's page (an episode: its page, with Play focused); Play/Pause plays
+  at once; Menu: Play from Beginning, Mark as Watched / Unwatched, Go to Show. The art window
+  wants the focused row ± 1. Tests `PlexHomeContentTests`, `PlexHomeModelTests` (cached first then
+  fresh without a focus jump; an empty hub is skipped; a hub that shrinks under the focus).
+- [ ] **D4. Home hubs: views** `[designer]`.
+- [ ] **D5. Library grid, sort, filter, jump: models** `[implementer]`: `Plex/Screens/Library/`.
+  `PlexLibraryContent` (the listing from `PlexLibrary`, the chosen sort and filters per user and
+  section, kept in `plex-users.json`), `GridFocus` with C5's scroll rule, the jump list (focus
+  moves to the first item of a letter), sort (the server's sorts) and filter (Unwatched, Genre,
+  Year, Resolution, Content Rating: the server's filters that A2 saw, values fetched on open)
+  as `MenuModel`s, Channel Up / Down page. Tests `PlexLibraryContentTests`, `PlexLibraryModelTests`
+  (5,000 items; a sort change keeps nothing stale on screen; a filter with no results; the window
+  of wanted art follows the direction of travel; held-key rule).
+- [ ] **D6. Library grid: views** `[designer]`: windowed rows as grid B; placeholders from
+  `UltraBlurColors`.
+- [ ] **D7. Movie, show, season pages: models** `[implementer]`: `Plex/Screens/Detail/`. Movie:
+  Play / Resume, Play from Beginning, Trailer (the first extra), Watched toggle, version, audio
+  and subtitle pickers (saved on the server), summary, cast (shown only), extras, related. Show:
+  Play (the on-deck episode), seasons, related. Season: episodes with marks; Menu on an episode.
+  The page's background is the item's art, requested at 1920 wide. Tests
+  `PlexDetailContentTests`, `PlexDetailModelTests`.
+- [ ] **D8. Movie, show, season pages: views** `[designer]`.
+- [ ] **D9. Search** `[implementer]` `[designer]`: `Plex/Screens/Search/`. The keyboard (L22), a
+  300 ms debounce, `/hubs/search` with `limit=12`, results grouped Movies, Shows, Episodes; phone
+  text and Return (opens the first result). Tests `PlexSearchModelTests`; `AppDelegate`'s three
+  phone closures covered in `AppRouterPlexTests`.
+- [ ] **D10. Appearance and Settings → Plex** `[implementer]` `[designer]`: `Plex/Screens/Appearance/`
+  (style, theme, the options of L16, applied live, saved per user); `Settings/SettingsModel+Pages.swift`
+  and friends: Open Plex With, Home (N users; the current user's position, not name), Audio Output,
+  Advanced Picture, Clear Plex Cache (a confirm page; shows the cache's size), the footer text.
+  Tests `PlexAppearanceModelTests`, `SettingsPlexTests` cases.
+
+### Phase E: the player
+
+- [ ] **E1. `PlexPlayer`** `[implementer]` `[security]`: files `Plex/Player/{PlexPlayer,PlexPlayerOptions,PlexPlayerLog,PlexAudioDevice}.swift`;
+  changed `IPTV/Player/MPVHandle.swift` (observation and `node`, L26), `MPVOptions.swift`
+  (`MPVLoadCommand.make(url:options:)`); tests `PlexPlayerOptionsTests`, `PlexPlayerTests` (a stub
+  core), `PlexPlayerLoopbackTests` (ported: a real core with `vo=null` against loopback listeners
+  proves no redirect is followed with the header and that the token isn't in any log line),
+  `MPVHandleObservationTests`, `PlexAudioDeviceTests`.
+  - As L25, L26, L31, L32. State: `idle | loading | playing | paused | buffering | ended |
+  failed(text)`, `position`, `duration`, `tracks`. The sleep assertion is held while loading and
+  playing and released on pause.
+  - Done when: the suite passes; Demo plays the demo server's bundled 10 s test clip (generated,
+    in `Plex/Demo/`) with `-plexDemoCommands` reaching Play, and the `PlexPlayer` log shows
+    "Playing after N ms" and "audio out <transport> N ch".
+- [ ] **E2. The playback session** `[implementer]` `[security]`: files `Plex/Player/{PlexPlaybackSession,PlexTimelineReporter}.swift`;
+  changed `PlexModel.swift`, `AppRouter.swift`, `AppDelegate.swift` (Power-off, the idle gate,
+  app volume, terminate), `ScreenVideoLayout` / the root view (the player's video at window size);
+  tests `PlexPlaybackSessionTests`, `PlexTimelineReporterTests`, `AppRouterPlexTests` cases.
+  - As L27–L29: plan, stream selection, decision, load, resume, sidecars, timelines, stop on every
+    exit (Home, Back, Power-off, the receiver turning off, wake, quit, a failure), termination.
+  - Tests: the order of requests for direct play and for a transcode; a `stopped` timeline on each
+    exit path, exactly once; 10 s cadence (injected clock); a transcode's stop request on each
+    exit; resume offsets; a 401 mid-playback ends with "Sign in again"; nothing is reported for
+    the demo server's clip when `-plexDemo` (so screenshots never touch a server).
+- [ ] **E3. Player controls** `[implementer]`: files `Plex/Player/{PlexPlayerControlsModel,PlexSeekModel,PlexPlayerMenus}.swift`;
+  tests `PlexPlayerControlsModelTests`, `PlexSeekModelTests`.
+  - As L30, L33's Advanced Picture, and: Select shows or hides the controls; Play/Pause; Back hides
+    the controls, then asks nothing and returns to the page; Menu opens Audio, Subtitles, Quality,
+    Chapters, Advanced; overlays fade (L18); a failed load shows the error panel with Try Again.
+- [ ] **E4. Skip, Up Next, next episode** `[implementer]`: files `Plex/Player/{PlexMarkersModel,PlexUpNextModel}.swift`;
+  tests `PlexMarkersModelTests`, `PlexUpNextModelTests` (L33: each marker window; the countdown;
+  Back cancels; three unattended episodes; a season's last episode; a movie's end).
+- [ ] **E5. Player controls: views** `[designer]`: both styles, over video with the banner glass
+  role or the theme's equivalent; the seek thumbnail; menus; Skip; Up Next; the error panel.
+- [ ] **E6. The home shelf** `[implementer]`: changed `Launcher/TopShelf.swift`
+  (`ShelfCard.Action.playPlex(ratingKey:)` when `plexClient == native`), `AppRouter.activateShelfCard`,
+  `ShelfCarouselView.swift` (the hint: "Select: Resume" / "Select: Resume in Plex"),
+  `PlexAccount.card`; tests `TopShelfModelTests`, `AppRouterTests` cases (a card opens the picker,
+  then the item's page with Resume focused; with `htpc` nothing changed).
+
+### Phase F: measure, review, ship
+
+- [ ] **F1. Art warming and D62's numbers** `[implementer]`: wire `PlexArtWarmer` (idle rules of
+  L9); a Dev-only "Plex Measure" script (`-plexMeasure YES`, reusing the frame meter): a held
+  scroll through the largest library in each style at each poster size, the home screen's rows,
+  and opening 20 pages, recording frame intervals, blank cells, decoded bytes, memory and
+  time-to-art per screen to `plex-measure.jsonl`. Tests `PlexMeasureTests` (the record's schema).
+- [ ] **F2. Security review of the branch** `[security]` (`security-reviewer`, over
+  `master...m18-plex`): tokens (Keychain, memory, logs, mpv options, redirects), the PIN path, the
+  per-user cache scope, files in Caches (links, permissions), paths built from server data, the
+  playlist origin rule, the new package and its release, the demo and Dev-only tools not reachable
+  in a Release build. Mediums and above are fixed before F3.
+- [ ] **F3. Dev build 2 and TV sitting 2** `[human]` `[release]` (ask; `release.sh --dev`,
+  `deploy-mm.sh --dev`). A third build only if fixes need the TV again.
+  1. **Both styles, every screen**, against the frames; each theme once; the custom options.
+  2. **Nothing loads visibly** (D62): home, each library at each poster size, held scrolling, 10
+     pages; then `plex-measure.jsonl` is read: blank-cell samples 0 after warming, p99 frame
+     interval under 25 ms, memory under the budget.
+  3. **Kids account:** restricted items absent from home, library, search and a shelf card; the
+     home shelf shows the kids' Continue Watching after picking kids.
+  4. **Playback matrix** (M17's classes plus what it couldn't test): 1080p SDR, 2160p HDR10,
+     Dolby Vision 7 and 8.1, TrueHD 7.1 and DTS-HD MA (the receiver's display says PCM 7.1), a
+     1080i file (no combing), MPEG-2, VC-1, AV1, PGS / SRT / ASS, **a sidecar subtitle**, a second
+     audio track, resume, Skip Intro and Credits, Up Next through two episodes, a transcode by
+     choice (1080p SDR to 8 Mb/s), the remux that can't seek (the toast, playback goes on),
+     watched state and progress seen from another Plex app, Power during playback (stops, reports,
+     home), the display's wake (sound stays on HDMI).
+     `ssh mm "/usr/bin/log show --last 2h --predicate 'subsystem == \"dev.mmtvl.launcher\" AND (category == \"Plex\" OR category == \"PlexPlayer\")' --info"`
+     and `… | grep -ci 'plex.direct\|X-Plex-Token'` printing 0.
+  5. Burn-in: paused overlays gone after 15 s; a browse screen dims after 5 min.
+  - Done when: each line is marked by the user; fixes done and re-checked.
+- [ ] **F4. Docs** `[doc]`: `CLAUDE.md` (Commands: the new log lines and arguments; Project setup:
+  `mmtvl-mpv`, arm64, `PlexKit` and how its tests run, the libmpv update and release steps;
+  Conventions: `plexClient`, `plexAudioOutput`, the picture keys, `plex.json` `currentUserID`,
+  `plex-users.json`, the Caches folders, the two Keychain accounts, categories `PlexPlayer`, the
+  user and PIN rules, the never-log list; a "Plex client (M18)" paragraph), `README.md` (the Plex
+  client, the server's "allowed without auth" warning, Plex Pass for Skip), `Licenses/`,
+  `App/DevSync.swift` + `DevSyncTests` (`plex-users.json` joins the allow-list), the master plan
+  (§5, §6, D12's Plex line, questions).
+- [ ] **F5. PR, merge, release 1.5.0, the tile switches** `[human]` `[release]` (each asked):
+  gitleaks scans; PR `m18-plex` → `master`, CI watched, squash-merge; `MARKETING_VERSION` 1.5.0;
+  `scripts/release.sh`; the release checklist in `CLAUDE.md`; on the mini: Live TV re-checked on
+  production (sitting 1's list, item 1), then Settings → Plex → Open Plex With → MMTVL.
+  - Done when: `gh release view v1.5.0` and the feed read back; the user confirms the tile opens
+    MMTVL's client on production.
+
+## Tests
+
+Named in each step. Totals expected: about 45 new suites, most in `PlexKitTests`. Fixtures use
+made-up titles, `.example` hosts and no real ids. Commands: the suite and Staging build above;
+`zsh scripts/test_variant.sh && zsh scripts/test_release_checks.sh` after B3 and F4.
+
+## Manual verification
+
+- **Dev Mac (the user, when a step asks):** A2 (Plex Check); B3's Live TV line when the screen was
+  locked for the agent; every `[designer]` step's Demo states against its frames, in both styles
+  (one pass at the end of phases C, D and E is enough: three short sessions).
+- **The mini and the TV:** two sittings (C5, F3) on two Dev builds, a third build only for fixes;
+  then production 1.5.0 (F5). Four notarized builds in all, five at most.
+- **Never claimed by an agent:** anything on the TV, the receiver's display, sound, or how a frame
+  looks.
+
+## Risks & fallbacks
+
+| Risk | Signal | Fallback |
+|---|---|---|
+| The server doesn't enforce a managed user's restrictions everywhere (Q44) | A2 check 4 shows `allowed` | Stop and ask: no Home users in M18, or a client-side block list for the leaking endpoints, stated as weaker than D64 |
+| plex.tv's switch behaves differently from the secondary sources (PIN errors, tokens) | A2 checks 2–3 | B6 is written from A2's answers; the picker hides until they are known |
+| Two full sets of screens double the UI work and its checks | Phase D runs long | The user can ship one style first (the other greyed out in Appearance); recorded as a deviation, their call |
+| mpv master and an unmerged libplacebo patch in production | A playback or Live TV fault in sitting 1 or 2 | Re-pin (`mmtvl-mpv` release 2); Live TV can fall back to its `gpu` renderer (already so, L3); last resort mpv v0.42.0 + `gpu` for everything |
+| Publishing binaries with this Mac's paths or a GPL part | B1's `check.sh` | Nothing is published until it passes |
+| The held-key scroll can't hold the frame rate in SwiftUI | C5's records | Fewer live effects while moving (mode 3); then an `NSCollectionView` grid for the library only (M17's grid C as reference) |
+| The long-lived branch drifts from `master` | Merge conflicts before a Dev build | Merge `master` weekly and before every build; plan and doc commits only on `master` |
+| DevSync (in production 1.4.1) overwrites Dev's Plex settings | `plexClient` back to default after a deploy | By design the Dev default is `native` (L19); other Plex state lives in files and accounts the sync never touches |
+| `PlexKit`'s tests don't run from the app's scheme | B4 | Host them in `MMTVLTests/PlexKit/` |
+| Deinterlacing with VideoToolbox frames fails | E1's log line "no deinterlace filter available" | `hwdec=no` for interlaced files |
+| Plex's branding rules | A design that reads as a copy | The *Plex* style follows structure only; own colours, icons (SF Symbols) and type; the app is never named after Plex |
+
+## Decisions needed from the user
+
+All answered 2026-12-09 unless marked.
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | Where the plan is committed | On `master` |
+| 2 | Which user Plex opens as (D64) | The picker every time Plex opens; the main account keeps its PIN protection; kids' accounts need no PIN; leaving Plex and coming back inside 60 s asks nothing (L10, L11; the planner's reading, to confirm at C5) |
+| 3 | Leaving a kids account when an adult has no Plex PIN | MMTVL's launcher PIN as the backstop (L11) |
+| 4 | How deep the two styles differ (Q48) | Two full sets of screens (L14); confirmed again at A4 |
+| 5 | Which mpv ships (Q47) | Our own LGPL build in a dedicated public repo (L2); creating it and publishing are asked at B2 |
+| 6 | When production moves to the new mpv | Only with the Plex client (L1) |
+| 7 | Plex Companion (Q43) | Not in M18 |
+| 8 | The two styles, the default style, theme options | **Open: step A4** |
+| 9 | The held-key scroll and its speed | **Open: step C5** |
+
+## Deviations & questions
+
+*(Executors append here: date, step, what happened, what they need.)*
+
+## Pending approvals
+
+| # | Date | Step | Question | Taken (recommended) | Alternatives | Effect if overridden | Approved? |
+|---|---|---|---|---|---|---|---|
+
+## Closing
+
+*(Added at archive time.)*
