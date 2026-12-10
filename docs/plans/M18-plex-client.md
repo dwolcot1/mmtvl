@@ -7,7 +7,7 @@
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
 | A1 | Plex Check: a Dev/Debug tool that answers Q44 and the API unknowns | implementer, security | ✅ Done | ✅ PASS (round 2) | `cecc052` on `m18-plex`; approval 1 given |
-| A2 | Run Plex Check on the dev Mac; record the answers | human | 👤 Waiting on a person | – | |
+| A2 | Run Plex Check on the dev Mac; record the answers | human | 🔵 In progress (run once 2026-12-09; gaps in Deviations) | – | |
 | A3 | Pen: tokens, themes, the two styles' home and movie page | designer | ✅ Done | ✅ PASS (round 2) | `aad6109` |
 | A4 | The user approves the two styles, the default and the theme options | human | ✅ Done | – | 2026-12-09; `d306280` |
 | A5 | Pen: every other frame, both styles | designer | ✅ Done | ✅ PASS (round 3) | `79cc92f` |
@@ -1347,6 +1347,35 @@ All answered 2026-12-09 unless marked.
   they can see; a setting that would enable it is unverified). **Classic against Plex HTPC:**
   approved as drawn, for now; findings F's layout points stay unverified and can be raised at C5.
   A2 (Plex Check) is still the user's to run.
+
+- **2026-12-09, A2 (first run by the user; `plex-check.json`, 6 lines; findings E not yet rewritten).**
+  - **Check 1:** v1 (XML) and v2 (JSON) both 200; 4 users: 1 admin (the only PIN-protected one), 3
+    managed, no guest; every user has a `uuid`; `restrictionProfile` is empty on all (the
+    restrictions are per-library sharing and label / rating filters, the user says).
+  - **Check 2:** v1 switch to a managed user without a PIN: 201, a token in `authToken` /
+    `authenticationToken` (XML). v2 switch to the admin with the PIN: 201, `authToken` (JSON). The
+    admin's token still works after each (`admin.tokenStillValid` true): the security review's
+    plausible medium is answered. **Not run:** v2 on a managed user, Switch Twice, the wrong PIN
+    (the error's shape and status are still unverified for C3).
+  - **Check 3:** `/api/v2/resources` as the managed user lists the server with its own
+    `accessToken` (differs from the user token and from the admin's server token); sections 200.
+  - **Check 4 (Q44): the blocked item is `absent` or `denied` on all eight routes** (metadata 404,
+    photo 404, related 404, part file 403, section listing denied, search, both hubs absent); the
+    managed user sees 2 of the admin's 9 sections. **But the control failed:** the "allowed" item
+    gave the same answers, so both picked items sit in libraries the managed user isn't given.
+    Proven: the server enforces **library sharing** on every route tried, by direct id too. **Not
+    proven: a label or rating filter inside a shared library** (the case D64 leans on for the
+    users' TV filters). Needs a second run with a blocked item that is inside one of the two
+    shared libraries and an allowed item the managed user really sees; the picker lists only the
+    newest items by rating, so it may need a small change to list from the managed user's own
+    sections (a fix for the A1 implementer).
+  - **Check 5:** hub identifiers, sorts (movie 9, show 8), filters (28 / 15), `firstCharacter`,
+    paging with `totalSize`, the image paths (`/library/metadata/#/thumb|art|clearLogo|squareArt/#`),
+    `Image` types `background`, `backgroundSquare`, `clearLogo`, `coverPoster`, `UltraBlurColors`
+    (four corners), `includeExtras` → `Extras`, `includeMarkers` → `Marker` are answered.
+    **Unanswered (the sample had none):** episodes 0, markers on episodes 0, chapters 0 and their
+    thumbs, BIF part indexes 0, sidecar subtitles 0, show `firstCharacter` 0. The stream `PUT` 200.
+  - **Check 6:** not run: Continue Watching was empty for the admin. Needs one item in progress.
 
 ## Pending approvals
 
