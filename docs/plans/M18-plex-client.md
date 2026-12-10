@@ -2,15 +2,15 @@
 
 ## Status
 
-**Overall: 🔵 In progress** · 2 / 42 steps done · Updated 2026-12-09
+**Overall: 🔵 In progress** · 3 / 42 steps done · Updated 2026-12-09
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
 | A1 | Plex Check: a Dev/Debug tool that answers Q44 and the API unknowns | implementer, security | 🟡 Done, pending approval | ✅ PASS (round 2) | `cecc052` on `m18-plex`; pending approval 1 |
 | A2 | Run Plex Check on the dev Mac; record the answers | human | 👤 Waiting on a person | – | |
 | A3 | Pen: tokens, themes, the two styles' home and movie page | designer | ✅ Done | ✅ PASS (round 2) | `aad6109` |
-| A4 | The user approves the two styles, the default and the theme options | human | 👤 Waiting on a person | – | |
-| A5 | Pen: every other frame, both styles | designer | ⬜ Not started | – | |
+| A4 | The user approves the two styles, the default and the theme options | human | ✅ Done | – | 2026-12-09; `d306280` |
+| A5 | Pen: every other frame, both styles | designer | 🔵 In progress | – | |
 | A6 | The user approves the full design | human | ⬜ Not started | – | |
 | A7 | Re-plan checkpoint: frame ids and token names into phases C–E | doc | ⬜ Not started | – | |
 | B1 | `mmtvl-mpv`: a path-clean, repeatable libmpv build with its sources | implementer, security | ⬜ Not started | – | |
@@ -530,14 +530,14 @@ public enum PlexPlaybackPlanner                    // pure: item + streams + dec
 - **L16. Themes** are per style. Presets: **Dark** (default), **Light**, **High Contrast**,
   **Moonlight**, and **MMTVL Glass** (the default of *Native*). Custom options on top of a preset,
   each a small fixed set: **Accent** (12 swatches, none of them Plex's orange), **Background**
-  (Solid, Tinted by Art from `UltraBlurColors`, Art Behind), **Panels** (D46's five glass steps;
+  (Solid, Tinted by Art from `UltraBlurColors`, Art Behind), **Navigation** (*Native* only: Side, the default, or Top; A4), **Panels** (D46's five glass steps;
   *Native* follows MMTVL's `glassStyle` unless overridden), **Poster Size** (Small 8 / Medium 7 /
   Large 6 columns), **Titles** (Under Focused Item, Under Every Item). Reduce Transparency forces
-  solid panels in every theme. Step A4 may add or remove options.
+  solid panels in every theme. A4 (2026-12-09): the options stand; A5 adds bolder, more saturated presets beside these (names set in A5, listed in A7).
 - **L17. Saved per Home user** in `plex-users.json` (`~/Library/Application Support/MMTVL/`):
   `{ "<user uuid>": { "style": "plex"|"native", "theme": "dark"|…, "accent": …, "background": …,
   "panels": …, "posterSize": …, "titles": … } }`; unknown values read as the defaults; no names, no
-  tokens. Default style: **Plex**, unless the user picks otherwise in step A4. Changing the style
+  tokens. Default style: **Classic** (`"plex"` in the file; A4, to be confirmed at A6). `"navigation": "side"|"top"` (*Native* only, default `side`) joins the saved keys. Changing the style
   inside Plex → Appearance rebuilds the client at its home; a theme change applies at once.
 - **L18. Burn-in (D51).** Browse screens, the picker and paused or ended video are still screens
   (dim after 5 min, then the screen saver). Player overlays fade 15 s after the last press while
@@ -738,7 +738,7 @@ sittings.
   - Done when: the frames exist and are saved; `design/plex.pen` holds no real title, name or
     address (checked by eye, D34's rule); a PNG of each frame is exported to the scratchpad and its
     full path given to the user.
-- [ ] **A4. The user approves the styles** `[human]`.
+- [x] **A4. The user approves the styles** `[human]`.
   - Before the frames are final the user looks at Plex HTPC on the mini for findings F's
     **unverified** layout points and says where the *Plex* frames should follow it.
   - Asked with the frames in front of them: each style approved or changed; the styles' on-screen
@@ -1134,7 +1134,7 @@ All answered 2026-12-09 unless marked.
 | 5 | Which mpv ships (Q47) | Our own LGPL build in a dedicated public repo (L2); creating it and publishing are asked at B2 |
 | 6 | When production moves to the new mpv | Only with the Plex client (L1) |
 | 7 | Plex Companion (Q43) | Not in M18 |
-| 8 | The two styles, the default style, theme options | **Open: step A4** |
+| 8 | The two styles, the default style, theme options | **Answered 2026-12-09 (A4).** Both styles approved as revised (`d306280`). On-screen names **Classic** (the Plex-like style) and **Native**. Default style: **Classic** (the user is open to changing it; asked again at A6). Two full sets of screens confirmed (Q48). The presets and custom options are a go, Panels included; **more colour themes wanted**: the nine read as pastel, so A5 adds bolder, more saturated presets to both styles. *Native* follows `glassStyle`. **Native navigation is a per-user option, Side (default) or Top**; **Back never leaves the client, only Home does**: on Home or a library's top level Back shows the navigation in place at any scroll position (sidebar slides in; tab bar drops in as an overlay), focus on the current entry; Back again closes it and returns to the same item; inside a page Back steps out one level first. Classic: Back moves focus to its side rail. Not given: the Plex HTPC comparison (findings F's unverified points); asked again at A6 |
 | 9 | The held-key scroll and its speed | **Open: step C5** |
 | 10 | Run of 2026-12-09 (section A): push `master` (1 ahead, the plan) before cutting `m18-plex` | Yes, after the gitleaks scan; later plan commits of the run stay local until asked |
 | 11 | Run of 2026-12-09: the human steps A2, A4, A6 | The run stops at each gate: A1 and A3 first, then A2 + A4 handed over together, then A5, A6, A7 |
