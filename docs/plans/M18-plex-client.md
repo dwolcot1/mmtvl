@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress** · 7 / 42 steps done · Updated 2026-12-10
+**Overall: 🔵 In progress** · 8 / 42 steps done · Updated 2026-12-10
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -13,12 +13,12 @@
 | A5 | Pen: every other frame, both styles | designer | ✅ Done | ✅ PASS (round 3) | `79cc92f` |
 | A6 | The user approves the full design | human | ✅ Done | ✅ PASS (round 2, the change) | 2026-12-09; `e3f12de`; approval 2 given |
 | A7 | Re-plan checkpoint: frame ids and token names into phases C–E | doc | ✅ Done | – | 2026-12-09; the appendix is [M18-design-reference.md](M18-design-reference.md) |
-| B1 | `mmtvl-mpv`: a path-clean, repeatable libmpv build with its sources | implementer, security | 🔵 In progress | – | `~/Developer/mmtvl-mpv` (outside the repo) |
+| B1 | `mmtvl-mpv`: a path-clean, repeatable libmpv build with its sources | implementer, security | 🔵 In progress | – | built, in `~/Developer/mmtvl-mpv` (uncommitted); QA and security review running; pending approvals 5–8 |
 | B2 | Create the public repo and publish the first release | human, release | ⬜ Not started | – | |
 | B3 | MMTVL links the published libmpv; Live TV keeps the old renderer | implementer, security | ⬜ Not started | – | |
-| B4 | `PlexKit` package: skeleton, network, the moved `PlexAPI` | implementer, security | 🔵 In progress | – | worktree `m18-plex` |
-| B5 | `PlexKit`: models and the browse API | implementer | ⬜ Not started | – | |
-| B6 | `PlexKit`: Plex Home (users, switch, server token) | implementer, security | ⬜ Not started | – | |
+| B4 | `PlexKit` package: skeleton, network, the moved `PlexAPI` | implementer, security | ✅ Done | ✅ PASS (round 2, the security lows) | `d64509f` on `m18-plex`; tests in `MMTVLTests/PlexKit/` (the plan's fallback) |
+| B5 | `PlexKit`: models and the browse API | implementer | 🔵 In progress | – | worktree `m18-plex` |
+| B6 | `PlexKit`: Plex Home (users, switch, server token) | implementer, security | 🔵 In progress | – | its own agent worktree, beside B5 |
 | B7 | `PlexKit`: the SQLite cache and the library repository | implementer, security | ⬜ Not started | – | |
 | B8 | `PlexKit`: the art pipeline (disk store, decoded window, warmer) | implementer, security | ⬜ Not started | – | |
 | B9 | `PlexKit`: the playback API (decision, streams, timeline, transcode, markers) | implementer, security | ⬜ Not started | – | |
@@ -67,7 +67,7 @@ This table is the source of truth for progress; the step checkboxes below mirror
 > build, in `~/Developer/mmtvl-mpv`) runs beside the `PlexKit` chain B4 → B5 → B7 → B8 → B9 in the
 > worktree `m18-plex`, with B6 in its own worktree beside B5; B2 (create and publish
 > `dwolcot1/mmtvl-mpv`) is approved for this run once B1 passes; B3 follows B2, between chain
-> steps. **In flight: B1, B4.** `master` was pushed at the run's start; its later plan commits
+> steps. **B4 is done (`d64509f`). In flight: B1 (built; QA and security review of `~/Developer/mmtvl-mpv`, nothing committed or published), B5 (worktree `m18-plex`), B6 (an agent worktree, not yet merged back).** PlexKit's tests live in `MMTVLTests/PlexKit/`, not in the package. `master` was pushed at the run's start; its later plan commits
 > are local. Known and outside M18: `TileArtTests/plainIconsGetGlyphArtOnTheirBackground()`
 > fails on a 2x main screen (see *Deviations*). Verify with
 > `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test` (2293 tests).
@@ -898,7 +898,7 @@ sittings.
     `open build/Build/Products/Debug/MMTVL.app --args -windowed YES -liveTVMuted YES` then the MPV
     `log show` line shows "Playing after" and no "unable to set the input channel layout"
     (listed for the user if the screen is locked).
-- [ ] **B4. `PlexKit`: skeleton, network, the moved `PlexAPI`** `[implementer]` `[security]`:
+- [x] **B4. `PlexKit`: skeleton, network, the moved `PlexAPI`** `[implementer]` `[security]`:
   files `Packages/PlexKit/Package.swift`, `Sources/PlexKit/{PlexTransport,PlexClientInfo,PlexAPI,PlexFields,PlexLog}.swift`,
   `Tests/PlexKitTests/…`; the app: `MMTVL/Plex/PlexNetwork.swift` and `PlexAPI.swift` deleted,
   their users (`PlexAccount`, `ShelfImageLoader`, tests) import `PlexKit`; project: the local
@@ -1565,6 +1565,40 @@ All answered 2026-12-09 unless marked.
   404). Everything is written into findings E under "A2's answers", with the fallbacks for what
   is still unverified.
 
+- **2026-12-10, B4 (done, `d64509f` on `m18-plex`).** QA round 1 PASS; security review: nothing at
+  medium or above, three lows, all fixed in one round (a cancellation race that could leave
+  `send` hanging; no total-time limit, now `PlexTransport.resourceTimeout` = 120 s; `PlexAPI.PIN`
+  and `Resource` printed their tokens, now redacted in description and Mirror); QA round 2 PASS
+  (2308 tests, Staging and Release build).
+  - **The plan's fallback was used: the app's scheme can't run a local package's test target**
+    (`-only-testing:PlexKitTests` → "isn't a member of the specified test plan or scheme"; a full
+    run skips them silently). PlexKit has no `testTarget`; its tests are
+    `MMTVLTests/PlexKit/*.swift` with `import PlexKit`, public API only (one `@_spi(Testing)`
+    seam on the transport). **B5–B9's `Tests/PlexKitTests/…` paths, fixtures included, read
+    `MMTVLTests/PlexKit/…`.** `CLAUDE.md`'s "tests never import packages" line gets PlexKit as an
+    exception at F4.
+  - Differences from the outline: `PlexTransport.send` is a `let` (the https and cap guards
+    can't be swapped out); `PlexResponse` carries `contentType`; `PlexClientInfo` has `product`;
+    no GRDB dependency yet (B7 adds it); `PlexConfig`'s pure parts stay in the app (not in B4's
+    file list; move when a step needs them). `PlexAccount` and the shelf images now refuse
+    redirects and plain http and are size-capped (L5's intent); the live session has no URL cache.
+  - Left: Plex Check's own transport copy keeps the theoretical cancellation race (Debug / Dev
+    only). Minors: `live(configuration:)` makes a session per call (tests only today); two
+    timing-based tests (generous margins, 5 of 5 runs). **Unverified:** plex.tv's resources answer
+    staying under 1 MiB for a large account; a real sign-in, Continue Watching and shelf images
+    through the new transport (look at the next Dev build, C5).
+- **2026-12-10, B1 (built; QA and security review running).** `~/Developer/mmtvl-mpv`: `build.sh`,
+  `check.sh`, `pins.sh`, `Package.swift` (29 binary targets, tag `v0.43.0-dev.1`), `dist/` (29
+  zips, 27 MB; 10 source tarballs, 40 MB). Two clean runs exit 0 (about 5.5 min each); the render
+  test creates a context with `gpu-next` and `gpu`. Pins: mpv `fada47d1`, FFmpeg n9.1 `74e43935`,
+  libplacebo `172aff82` (**MR 962 still open** on 2026-12-10: M17's pin kept). FFmpeg reports
+  "LGPL version 3 or later". 9 frameworks are built here (Libmpv, the seven Libav* / Libsw*,
+  Libplacebo); the other 20 are MPVKit's prebuilds thinned to arm64 and stripped. Source tarballs
+  beyond the plan's four: GnuTLS, Nettle, GMP, libbluray, uchardet, the build scripts. `sources/`
+  is `source-info/` (it collides with `Sources/` on a case-insensitive disk); the Swift package
+  is named `mmtvl-mpv`, product `MPVKit` and the module names unchanged. Four choices taken as
+  recommended: pending approvals 5–8.
+
 ## Pending approvals
 
 | # | Date | Step | Question | Taken (recommended) | Alternatives | Effect if overridden | Approved? |
@@ -1573,6 +1607,10 @@ All answered 2026-12-09 unless marked.
 | 2 | 2026-12-09 | A6 | Native's progress track once the fill is the accent | Near-opaque dark (`#2C2C2EF2`; light grey in Native Light) with a 2-pt dark outline, in every Native mode including High Contrast, so bright accents stay ≥ 3:1 against the track on light art | The earlier 25 % white track (bright accents fall to 1.1–1.6:1 on light art); or a lighter track or hairline over video only | One token per mode; over very dark video the unplayed part is faint with the dark track (judge on the TV at C5) | Approved 2026-12-09 |
 | 3 | 2026-12-10 | A2 | The Plex Check rework failed QA a fourth time (three routes can still read `proven` without evidence): go on or stop? | Stopped, uncommitted. Recommended: one last small change, making `hubsPromoted`, `hubsSection` and `related` leak-or-`noControl` only (they can show a leak, never prove), then one QA pass and the user's rerun | Run check 4 as it is and ignore those three routes' `proven`; or commit as is with the limit written down | The proof then rests on metadata, the section listings, art, the file and the show routes, which is where a filter either holds or doesn't | Option 1 chosen by the user 2026-12-10; done |
 | 4 | 2026-12-10 | A2 | Q44: check 4 proved the filter on 10–12 routes but the photo transcoder served a hidden show's poster and episode thumb on a second run: do Home users go ahead (D64)? | Go ahead, with a rule that the client builds image requests only from metadata the current user's own token returned (it already can't learn a hidden item's path any other way), and the artwork cache stays per user (L-level rule already planned) | No Home users in M18; or a client-side block list as a second layer | Go ahead: no change to B6 / C3; the limit is written into D64 and the README | Approved 2026-12-10: Home users go ahead |
+| 5 | 2026-12-10 | B1 | Five of MPVKit's prebuilt frameworks (gmp, gnutls, Libcrypto, Libdovi, Libluajit) keep GitHub CI paths (`/Users/runner/…`: assert and panic strings, OpenSSL's built-in directories, LuaJIT's search path) after `strip -S`; the plan's `check.sh` was to fail on any `/Users/` | `check.sh` allows exactly those prefixes in the named frameworks, counts them, and fails on anything else (nothing is from this Mac) | Rebuild those libraries from source here (much larger; libdovi needs a Rust toolchain) | A new B1 round and a new release of `mmtvl-mpv`; MMTVL re-pins | |
+| 6 | 2026-12-10 | B1 | The guard refuses `git checkout` for implementers: how does `build.sh` get its source trees? | `git fetch` by sha into a bare repo, the sha verified, the tree written with `git archive` (export rules overridden); mpv's version string then comes from a small patch (`v0.42.0-dev-gfada47d15-mmtvl`), FFmpeg's reads "9.1" | A checkout in the script (needs the guard relaxed) | A recipe change and a rebuild; the binaries' version strings change | |
+| 7 | 2026-12-10 | B1 | `Libavcodec.xcframework.zip` differs between two clean runs (four FFV1 Vulkan decode shader objects: glslang's SPIR-V output varies); the other 38 assets are identical | Accepted as the listed difference (the step allows it; MMTVL never uses those shaders); the README says so | Build FFmpeg with `--disable-hwaccel=ffv1_vulkan` so every asset is reproducible | A configuration change, a rebuild and a new release | |
+| 8 | 2026-12-10 | B1 | The licence of `mmtvl-mpv`'s own scripts | MIT, "the mmtvl-mpv contributors", no person named (MMTVL is MIT) | Another licence or holder line | One file, before or after publishing | |
 
 ## Closing
 
