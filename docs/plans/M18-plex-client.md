@@ -6,12 +6,12 @@
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
-| A1 | Plex Check: a Dev/Debug tool that answers Q44 and the API unknowns | implementer, security | 🟡 Done, pending approval | ✅ PASS (round 2) | `cecc052` on `m18-plex`; pending approval 1 |
+| A1 | Plex Check: a Dev/Debug tool that answers Q44 and the API unknowns | implementer, security | ✅ Done | ✅ PASS (round 2) | `cecc052` on `m18-plex`; approval 1 given |
 | A2 | Run Plex Check on the dev Mac; record the answers | human | 👤 Waiting on a person | – | |
 | A3 | Pen: tokens, themes, the two styles' home and movie page | designer | ✅ Done | ✅ PASS (round 2) | `aad6109` |
 | A4 | The user approves the two styles, the default and the theme options | human | ✅ Done | – | 2026-12-09; `d306280` |
 | A5 | Pen: every other frame, both styles | designer | ✅ Done | ✅ PASS (round 3) | `79cc92f` |
-| A6 | The user approves the full design | human | 🟡 Done, pending approval | ✅ PASS (round 2, the change) | 2026-12-09; `e3f12de`; pending approval 2 |
+| A6 | The user approves the full design | human | ✅ Done | ✅ PASS (round 2, the change) | 2026-12-09; `e3f12de`; approval 2 given |
 | A7 | Re-plan checkpoint: frame ids and token names into phases C–E | doc | ✅ Done | – | 2026-12-09; the appendix is [M18-design-reference.md](M18-design-reference.md) |
 | B1 | `mmtvl-mpv`: a path-clean, repeatable libmpv build with its sources | implementer, security | ⬜ Not started | – | |
 | B2 | Create the public repo and publish the first release | human, release | ⬜ Not started | – | |
@@ -1342,12 +1342,18 @@ All answered 2026-12-09 unless marked.
   is drawn in 15 of the 17 themes (only the strips and the preset grids), so those themes are
   first seen whole in the app (C5's sitting).
 
+- **2026-12-09, the user's answers after A7.** Pending approvals 1 and 2: approved. **Q43's phone
+  check:** the Plex app on the user's phone does **not** list Plex HTPC as a player (as far as
+  they can see; a setting that would enable it is unverified). **Classic against Plex HTPC:**
+  approved as drawn, for now; findings F's layout points stay unverified and can be raised at C5.
+  A2 (Plex Check) is still the user's to run.
+
 ## Pending approvals
 
 | # | Date | Step | Question | Taken (recommended) | Alternatives | Effect if overridden | Approved? |
 |---|---|---|---|---|---|---|---|
-| 1 | 2026-12-09 | A1 | Check 4 (restrictions): how is a call that gave no answer, a 3xx or a 5xx recorded? | A fourth verdict, `failed`, beside `allowed` / `denied` / `absent`, with the raw status next to it | Fold it into `absent` (the plan's three verdicts) | A small change to the classifier and its test; a server error would then read as "absent" | |
-| 2 | 2026-12-09 | A6 | Native's progress track once the fill is the accent | Near-opaque dark (`#2C2C2EF2`; light grey in Native Light) with a 2-pt dark outline, in every Native mode including High Contrast, so bright accents stay ≥ 3:1 against the track on light art | The earlier 25 % white track (bright accents fall to 1.1–1.6:1 on light art); or a lighter track or hairline over video only | One token per mode; over very dark video the unplayed part is faint with the dark track (judge on the TV at C5) | |
+| 1 | 2026-12-09 | A1 | Check 4 (restrictions): how is a call that gave no answer, a 3xx or a 5xx recorded? | A fourth verdict, `failed`, beside `allowed` / `denied` / `absent`, with the raw status next to it | Fold it into `absent` (the plan's three verdicts) | A small change to the classifier and its test; a server error would then read as "absent" | Approved 2026-12-09 |
+| 2 | 2026-12-09 | A6 | Native's progress track once the fill is the accent | Near-opaque dark (`#2C2C2EF2`; light grey in Native Light) with a 2-pt dark outline, in every Native mode including High Contrast, so bright accents stay ≥ 3:1 against the track on light art | The earlier 25 % white track (bright accents fall to 1.1–1.6:1 on light art); or a lighter track or hairline over video only | One token per mode; over very dark video the unplayed part is faint with the dark track (judge on the TV at C5) | Approved 2026-12-09 |
 
 ## Closing
 
