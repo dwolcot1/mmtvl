@@ -1421,6 +1421,32 @@ All answered 2026-12-09 unless marked.
   the rerun: the server's answers to `id=`, `sort=titleSort` on a show section, the recently
   added and on-deck lists' shapes, content types. **Next: the user reruns checks 1, 2, 4 and 5.**
 
+- **2026-12-10, A2: check 4 rerun twice on `f6de612` (lines 14 and 16), a filtered show against a
+  visible show, `control` passed, `typesMatch` true, `idHonoured` true.** The managed user's two
+  libraries: 609 items for the admin, 304 for the user; **305 shows hidden by the filter**, no
+  movie hidden.
+  - **Run 1: 12 routes proven, 0 leaks.** Withheld from the managed user while the admin's
+    identical request is served: metadata (404), search, both section listings, related (404),
+    the poster through the transcoder (404), the show's part route (403), children, allLeaves and
+    a season's children (404), an episode's metadata (404), **its file (403)** and its thumb (404).
+    No control: the hub routes, On Deck, Recently Added.
+  - **Run 2, 83 s later: `route.photo` and `route.episodePhoto` = `leak` (200); the other 10 still
+    proven.** The stop-and-ask case, raised with the user.
+  - **Orchestrator's reading (inferred, unverified):** the photo transcoder answers from its
+    cache without checking the item. In run 1 the user's request came first (404), then the
+    admin's identical request filled the cache; in run 2 the user's request hit it. That holds
+    only if the same show was picked both times (asked). If so: a managed user's token can fetch
+    a hidden item's **artwork** when it knows the item's internal thumb path and size and someone
+    allowed has already asked for it; titles, listings, search, episodes and files stay withheld.
+    How to check: run 4 twice on a show never tested (clean, then leak), or once with a different
+    size.
+  - **Check 5 (line 15):** episodes come from the hubs (12, 10 shows); markers `intro` and
+    `credits` with `startTimeOffset` / `endTimeOffset` / `final`; chapters on 8 of 12 movies, thumbs
+    at `/library/media/#/chapterImages/#`; a sidecar subtitle at `/library/streams/#`; **no BIF
+    indexes on any part read**; the first show section still lists 0 shows and 0 jump letters for
+    the admin (an empty library first in the order, most likely: the check should pick a show
+    section that has items); the show sorts' extra key is `episode.*`.
+
 ## Pending approvals
 
 | # | Date | Step | Question | Taken (recommended) | Alternatives | Effect if overridden | Approved? |
@@ -1428,6 +1454,7 @@ All answered 2026-12-09 unless marked.
 | 1 | 2026-12-09 | A1 | Check 4 (restrictions): how is a call that gave no answer, a 3xx or a 5xx recorded? | A fourth verdict, `failed`, beside `allowed` / `denied` / `absent`, with the raw status next to it | Fold it into `absent` (the plan's three verdicts) | A small change to the classifier and its test; a server error would then read as "absent" | Approved 2026-12-09 |
 | 2 | 2026-12-09 | A6 | Native's progress track once the fill is the accent | Near-opaque dark (`#2C2C2EF2`; light grey in Native Light) with a 2-pt dark outline, in every Native mode including High Contrast, so bright accents stay ≥ 3:1 against the track on light art | The earlier 25 % white track (bright accents fall to 1.1–1.6:1 on light art); or a lighter track or hairline over video only | One token per mode; over very dark video the unplayed part is faint with the dark track (judge on the TV at C5) | Approved 2026-12-09 |
 | 3 | 2026-12-10 | A2 | The Plex Check rework failed QA a fourth time (three routes can still read `proven` without evidence): go on or stop? | Stopped, uncommitted. Recommended: one last small change, making `hubsPromoted`, `hubsSection` and `related` leak-or-`noControl` only (they can show a leak, never prove), then one QA pass and the user's rerun | Run check 4 as it is and ignore those three routes' `proven`; or commit as is with the limit written down | The proof then rests on metadata, the section listings, art, the file and the show routes, which is where a filter either holds or doesn't | Option 1 chosen by the user 2026-12-10; done |
+| 4 | 2026-12-10 | A2 | Q44: check 4 proved the filter on 10–12 routes but the photo transcoder served a hidden show's poster and episode thumb on a second run: do Home users go ahead (D64)? | **Not decided: the plan's stop-and-ask case.** Recommended: go ahead, with a rule that the client builds image requests only from metadata the current user's own token returned (it already can't learn a hidden item's path any other way), and the artwork cache stays per user (L-level rule already planned) | No Home users in M18; or a client-side block list as a second layer | Go ahead: no change to B6 / C3; the limit is written into D64 and the README | |
 
 ## Closing
 
