@@ -7,7 +7,7 @@
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
 | A1 | Plex Check: a Dev/Debug tool that answers Q44 and the API unknowns | implementer, security | ✅ Done | ✅ PASS (round 2) | `cecc052` on `m18-plex`; approval 1 given |
-| A2 | Run Plex Check on the dev Mac; record the answers | human | 🔵 In progress (run once 2026-12-09; gaps in Deviations) | – | |
+| A2 | Run Plex Check on the dev Mac; record the answers | human | 🔴 Blocked (the Plex Check rework failed QA four times; pending approval 3) | – | |
 | A3 | Pen: tokens, themes, the two styles' home and movie page | designer | ✅ Done | ✅ PASS (round 2) | `aad6109` |
 | A4 | The user approves the two styles, the default and the theme options | human | ✅ Done | – | 2026-12-09; `d306280` |
 | A5 | Pen: every other frame, both styles | designer | ✅ Done | ✅ PASS (round 3) | `79cc92f` |
@@ -1390,12 +1390,32 @@ All answered 2026-12-09 unless marked.
     cleared the server token, and check 3 wasn't run again. Still open with the control problem
     above. **Usability note for the fix:** check 4 should do check 3's exchange itself.
 
+- **2026-12-10, A2: Plex Check reworked for check 4 and 5 (uncommitted in the worktree `m18-plex`,
+  on top of `cecc052`; 2290 tests pass, Staging builds, Release holds no Plex Check code).** Check 4
+  now exchanges the server token itself, picks its blocked item from what a filter hides inside
+  the managed user's own libraries (admin's listing against the user's, by key) and a same-type
+  control the user sees, probes 18 routes with both tokens, and writes `route.<name>` = `proven` |
+  `leak` | `failed` | `noControl` (proven = the admin's identical request serves the blocked item,
+  the user's doesn't, the user's request for the control does), counts, and alerts LEAK / CONTROL
+  FAILED / NOTHING PROVEN. Check 5 samples wider. Security review: one medium (the summary read
+  as all clear), fixed. QA: round 1 PASS, then four FAILs (`qa` twice, `qa-deep` twice), each a
+  route that could read `proven` without evidence; five fix rounds. **Still open after round 5:**
+  `route.hubsPromoted` and `route.hubsSection` accept evidence from hubs that are personal or
+  rotating but not on the deny-list (Rediscover, Start Watching, genre hubs; identifiers
+  unverified), and `route.related` reads a 200 with an empty list as withheld. No missed leak, no
+  private value in the file or log, was found in any round. The run stopped here: pending
+  approval 3.
+  - How to read a result meanwhile: only `proven` is evidence; `noControl` and `failed` are no
+    evidence either way; `blocked.kind = unshared` tests sharing, not filters; any `leak` is real.
+    Not probed: playlists, collections, post-play, `firstCharacter`, starting playback.
+
 ## Pending approvals
 
 | # | Date | Step | Question | Taken (recommended) | Alternatives | Effect if overridden | Approved? |
 |---|---|---|---|---|---|---|---|
 | 1 | 2026-12-09 | A1 | Check 4 (restrictions): how is a call that gave no answer, a 3xx or a 5xx recorded? | A fourth verdict, `failed`, beside `allowed` / `denied` / `absent`, with the raw status next to it | Fold it into `absent` (the plan's three verdicts) | A small change to the classifier and its test; a server error would then read as "absent" | Approved 2026-12-09 |
 | 2 | 2026-12-09 | A6 | Native's progress track once the fill is the accent | Near-opaque dark (`#2C2C2EF2`; light grey in Native Light) with a 2-pt dark outline, in every Native mode including High Contrast, so bright accents stay ≥ 3:1 against the track on light art | The earlier 25 % white track (bright accents fall to 1.1–1.6:1 on light art); or a lighter track or hairline over video only | One token per mode; over very dark video the unplayed part is faint with the dark track (judge on the TV at C5) | Approved 2026-12-09 |
+| 3 | 2026-12-10 | A2 | The Plex Check rework failed QA a fourth time (three routes can still read `proven` without evidence): go on or stop? | Stopped, uncommitted. Recommended: one last small change, making `hubsPromoted`, `hubsSection` and `related` leak-or-`noControl` only (they can show a leak, never prove), then one QA pass and the user's rerun | Run check 4 as it is and ignore those three routes' `proven`; or commit as is with the limit written down | The proof then rests on metadata, the section listings, art, the file and the show routes, which is where a filter either holds or doesn't | |
 
 ## Closing
 
