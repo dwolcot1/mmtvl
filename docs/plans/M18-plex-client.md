@@ -1377,6 +1377,19 @@ All answered 2026-12-09 unless marked.
     thumbs, BIF part indexes 0, sidecar subtitles 0, show `firstCharacter` 0. The stream `PUT` 200.
   - **Check 6:** not run: Continue Watching was empty for the admin. Needs one item in progress.
 
+- **2026-12-09, A2 (second run by the user; lines 6–11).**
+  - **Check 6:** the stopped timeline at the item's own offset: 200; the answer's fields are
+    `playbackState`, `size`, `skipCount`, `viewCount`, `viewOffset`; no `terminationCode`.
+  - **Wrong PIN (v1, the admin):** HTTP **401**, an XML body with `code` and `status` (code 401),
+    no token; the admin's token still valid afterwards. C3's `.wrongPIN` = 401 on the switch.
+    `.rateLimited`'s shape is still unverified (never provoked, on purpose).
+  - **Switch Twice (v1, the admin, PIN):** both 201, **the two tokens are equal**: a switch under
+    one client identifier returns the same token, it doesn't mint a new one each time.
+  - **v2 on a managed user without a PIN:** 201, JSON, `authToken`.
+  - **Check 4 was tried twice and didn't run** (`failure:prerequisite`): the switches before it
+    cleared the server token, and check 3 wasn't run again. Still open with the control problem
+    above. **Usability note for the fix:** check 4 should do check 3's exchange itself.
+
 ## Pending approvals
 
 | # | Date | Step | Question | Taken (recommended) | Alternatives | Effect if overridden | Approved? |
