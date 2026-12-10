@@ -2,14 +2,14 @@
 
 ## Status
 
-**Overall: 🔵 In progress** · 1 / 42 steps done · Updated 2026-12-09
+**Overall: 🔵 In progress** · 2 / 42 steps done · Updated 2026-12-09
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
-| A1 | Plex Check: a Dev/Debug tool that answers Q44 and the API unknowns | implementer, security | 🔵 In progress | – | worktree `m18-plex` |
-| A2 | Run Plex Check on the dev Mac; record the answers | human | ⬜ Not started | – | |
+| A1 | Plex Check: a Dev/Debug tool that answers Q44 and the API unknowns | implementer, security | 🟡 Done, pending approval | ✅ PASS (round 2) | `cecc052` on `m18-plex`; pending approval 1 |
+| A2 | Run Plex Check on the dev Mac; record the answers | human | 👤 Waiting on a person | – | |
 | A3 | Pen: tokens, themes, the two styles' home and movie page | designer | ✅ Done | ✅ PASS (round 2) | `aad6109` |
-| A4 | The user approves the two styles, the default and the theme options | human | ⬜ Not started | – | |
+| A4 | The user approves the two styles, the default and the theme options | human | 👤 Waiting on a person | – | |
 | A5 | Pen: every other frame, both styles | designer | ⬜ Not started | – | |
 | A6 | The user approves the full design | human | ⬜ Not started | – | |
 | A7 | Re-plan checkpoint: frame ids and token names into phases C–E | doc | ⬜ Not started | – | |
@@ -57,12 +57,14 @@ QA column: ✅ PASS · ❌ FAIL (round n) · – not run.
 
 This table is the source of truth for progress; the step checkboxes below mirror it.
 
-> **Next session starts here:** steps A1 (code, on a new branch `m18-plex`, worktree
-> `.claude/worktrees/m18-plex`, cut from `master`), A3 (pen) and B1 (the libmpv build, outside the
-> repo) are independent and can start together. Read: `CLAUDE.md`, this file's *Design* and the
-> step. Verify with `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test`.
-> Every question under *Decisions needed from the user* is answered (2026-12-09). Phases C–E's UI
-> steps can't start before A6 (the approved design) and A7.
+> **Next session starts here:** A1 (`cecc052` on `m18-plex`, worktree `.claude/worktrees/m18-plex`) and
+> A3 (`design/plex.pen` on `master`) are done. **Waiting on the user:** A2 (run Plex Check on the dev
+> Mac's Debug build built from the worktree: Settings → Plex → Sign In, then Settings → System →
+> Testing → Plex Check, or `-plexCheck YES`; then the orchestrator reads `plex-check.json`, one JSON
+> object per line, and writes findings E) and A4 (the seven frames; answers into *Decisions needed*
+> and L14–L17). Then A5 (designer, also clears A3's QA minors), A6 (user), A7 (doc). B1 (the libmpv
+> build) is independent and not in this run's scope. Verify with
+> `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test` (2270 tests at A1).
 
 | | |
 |---|---|
@@ -665,7 +667,7 @@ sittings.
 
 ### Phase A: checks and design
 
-- [ ] **A1. Plex Check** `[implementer]` `[security]`: branch `m18-plex`; files:
+- [x] **A1. Plex Check** `[implementer]` `[security]`: branch `m18-plex`; files:
   `MMTVL/Plex/Check/PlexCheck.swift`, `PlexCheckView.swift` (both `#if DEBUG || MMTVL_DEV`), a
   Settings → System → Testing row, `-plexCheck YES`; tests `MMTVLTests/PlexCheckTests.swift`.
   - A screen with a list of checks, run one at a time with Select, each writing a line to
@@ -1160,10 +1162,33 @@ All answered 2026-12-09 unless marked.
   - The designer's suggestions for A4: call the *Plex* style "Classic" on screen; *Native* follows
     `glassStyle` by default; drop Panels from the *Plex* style.
 
+- **2026-12-09, A1 (done, `cecc052` on `m18-plex`).** QA round 1 PASS with minors, security review: no
+  confirmed medium or above, one plausible medium; all fixed in one round; QA round 2 PASS (2270
+  tests, Staging builds, the Release binary holds no Plex Check code).
+  - Beyond the step, from the security review: every switch action re-checks the admin's token and
+    writes `admin.tokenStillValid` (whether a switch under MMTVL's device identity disturbs the
+    admin's token is **unverified** until A2); `-plexCheck YES` goes through the launcher PIN when
+    one is set (`PINPurpose.openPlexCheck`); the stream `PUT` is skipped unless an audio stream is
+    already selected and never sends `allParts`.
+  - `plex-check.json` is JSON Lines. Known small sets (restriction profiles, marker types, image
+    types, part indexes, content types) are allow-listed, anything else is `other` plus a count;
+    hub identifiers and sort key names stay open (masked parts) because A2 has to learn them.
+  - **Run A2 on the dev Mac's Debug build, not the mini's Dev build** (Dev shares production's
+    `clientIdentifier` through DevSync).
+  - Check 6's timeline post may move the item in Continue Watching (last-viewed time); the PIN
+    goes to plex.tv as a `pin` query field (python-plexapi's form; whether a form body works is
+    unverified: try it first for the production picker, C3).
+  - QA minors left: a one-word hub identifier part (≤ 24 lowercase letters) is written as is (a
+    custom hub's one-word name could reach the file: read the file before sharing it);
+    `openPlexCheckAskingPIN` called while Settings is open skips `settings.screenDidClose()` (same
+    shape as `.openSettings`; the argument fires 2 s after launch). Not verified: the screen's
+    look, the PIN path in the running app (no launcher PIN on the dev Mac).
+
 ## Pending approvals
 
 | # | Date | Step | Question | Taken (recommended) | Alternatives | Effect if overridden | Approved? |
 |---|---|---|---|---|---|---|---|
+| 1 | 2026-12-09 | A1 | Check 4 (restrictions): how is a call that gave no answer, a 3xx or a 5xx recorded? | A fourth verdict, `failed`, beside `allowed` / `denied` / `absent`, with the raw status next to it | Fold it into `absent` (the plan's three verdicts) | A small change to the classifier and its test; a server error would then read as "absent" | |
 
 ## Closing
 
