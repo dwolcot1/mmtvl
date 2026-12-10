@@ -2,12 +2,12 @@
 
 ## Status
 
-**Overall: 🔵 In progress** · 6 / 42 steps done · Updated 2026-12-09
+**Overall: 🔵 In progress** · 7 / 42 steps done · Updated 2026-12-09
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
 | A1 | Plex Check: a Dev/Debug tool that answers Q44 and the API unknowns | implementer, security | ✅ Done | ✅ PASS (round 2) | `cecc052` on `m18-plex`; approval 1 given |
-| A2 | Run Plex Check on the dev Mac; record the answers | human | 👤 Waiting on a person (rerun checks 4 and 5; the rework is `f6de612`, QA PASS round 6) | – | |
+| A2 | Run Plex Check on the dev Mac; record the answers | human | ✅ Done | – | 2026-12-10; answers in findings E; Plex Check `490d566`; pending approvals 3 and 4 answered |
 | A3 | Pen: tokens, themes, the two styles' home and movie page | designer | ✅ Done | ✅ PASS (round 2) | `aad6109` |
 | A4 | The user approves the two styles, the default and the theme options | human | ✅ Done | – | 2026-12-09; `d306280` |
 | A5 | Pen: every other frame, both styles | designer | ✅ Done | ✅ PASS (round 3) | `79cc92f` |
@@ -57,18 +57,18 @@ QA column: ✅ PASS · ❌ FAIL (round n) · – not run.
 
 This table is the source of truth for progress; the step checkboxes below mirror it.
 
-> **Next session starts here:** phase A is done except **A2** (the user runs Plex Check on the dev
-> Mac's Debug build built from the worktree `.claude/worktrees/m18-plex`: Settings → Plex → Sign
-> In, then Settings → System → Testing → Plex Check, checks 1–6; then the orchestrator reads
-> `plex-check.json`, one JSON object per line, and writes findings E). A2 gates B5–B9 where they
-> cite an "unverified", and C3. The design is approved (`design/plex.pen` at `e3f12de` on
-> `master`, 122 frames, 133 variables, 17 themes); every UI step of C–E names its frames, and
-> the token list is [M18-design-reference.md](M18-design-reference.md). Code so far: A1, `cecc052`
-> on `m18-plex` (merge `master` into it before the next code step, for the design file). Next that
-> can start without the user: B1 (the libmpv build, outside the repo) and B4 (`PlexKit` skeleton).
-> Pending approvals 1 and 2 are open. `master` is ahead of `origin/master` (plan and design
-> commits, not pushed: ask). Verify with
-> `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test` (2270 tests at A1).
+> **Next session starts here:** **phase A is done** (2026-12-10). A2's answers are in findings E
+> ("A2's answers"): Q44 is answered, the server enforces a managed user's filters, and Home users
+> go ahead with one rule (image requests only from the current user's own metadata). The design
+> is approved (`design/plex.pen` at `e3f12de` on `master`, 122 frames, 133 variables, 17 themes);
+> every UI step of C–E names its frames, and the token list is
+> [M18-design-reference.md](M18-design-reference.md). Code so far: Plex Check, `490d566` on
+> `m18-plex` (local only; merge `master` into it before the next code step). **Next: phase B**,
+> starting with B1 (the libmpv build, outside the repo) and B4 (`PlexKit` skeleton), which don't
+> depend on each other. `master` is ahead of `origin/master` (plan and design commits, not
+> pushed: ask). Known and outside M18: `TileArtTests/plainIconsGetGlyphArtOnTheirBackground()`
+> fails on a 2x main screen (see *Deviations*). Verify with
+> `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test` (2293 tests).
 
 | | |
 |---|---|
@@ -261,6 +261,82 @@ Read with `git show m17-probe:<path>`. Everything is under `MMTVL/Plex/Probe/`, 
 ### E. The Plex API, read from the official spec (v1.2.5, [developer.plex.tv/pms](https://developer.plex.tv/pms/)), python-plexapi 4.18.3 and plex-api.rs
 
 Nothing here was run against a server on 2026-12-09. **Step A1/A2 checks every "unverified".**
+
+**A2's answers (the user's runs of 2026-12-09 and -10, Plex Check `490d566`; `plex-check.json`,
+statuses and counts only). They overrule the bullets below where the two differ.**
+
+- **Home users [A2].** v1 (XML, root `MediaContainer`) and v2 (JSON object: `users`, `guestEnabled`,
+  `guestUserID`, `guestUserUUID`, `id`, `name`, `subscription`) both answer 200. Per user, both
+  forms: `id`, `uuid`, `title`, `username`, `email`, `thumb`, `admin`, `guest`, `restricted`,
+  `protected`, `hasPassword`, `restrictionProfile`; v2 adds `friendlyName`, `pin`, `updatedAt`.
+  **`restrictionProfile` is empty for every managed user of this Home** (they are restricted by
+  library sharing and label / rating filters): never key anything on it.
+- **Switch [A2].** v1 `POST …/users/{id}/switch` → **201**, XML, the token in `authToken` and
+  `authenticationToken`; v2 `POST /api/v2/home/users/{uuid}/switch` → **201**, JSON, `authToken`.
+  A user without a PIN switches with no `pin`. **A wrong PIN: HTTP 401**, a body with `code` and
+  `status` only, no token. Two switches with one client identifier return **the same token**. The
+  admin can be switched to with their PIN (that is the PIN check for leaving a kids account).
+  The admin's own token works after every switch. Still unverified: the lockout / 429 shape
+  (never provoked), a form-body `pin` (the query form is what was run).
+- **Exchange [A2].** `GET /api/v2/resources` with the switched token lists the server with its own
+  `accessToken` (different from the user token and from the admin's server token). On this
+  server the switched plex.tv token **also** answered `/library/sections` with 200 directly,
+  unlike the forum report; the client still uses the exchanged server token (L10).
+- **Restrictions, Q44 [A2]: enforced.** A show hidden from a managed user by a filter inside a
+  library they are given (305 of 609 shows in theirs) is withheld on every route with a control:
+  `/library/metadata/{id}` 404, search, the section's `all` (plain and `id=`-filtered, which the
+  server honours), `/children`, `/allLeaves`, a season's children and an episode's metadata 404,
+  **the show's and the episode's part files 403**. Libraries not shared: 404 / 403 the same way.
+  No evidence either way (never a proof by construction): hubs, On Deck, Recently Added, related.
+  **Limit:** `/photo/:/transcode` served the hidden show's poster and episode thumb (200) on a
+  second run after the admin had requested the same images: the transcoder's cache isn't checked
+  per user (inferred). Rule: an image request is built only from metadata the current user's
+  token returned; the art cache is per user. The user's decision 2026-12-10: **Home users go
+  ahead** (pending approval 4).
+- **Browsing [A2].** 9 sections here: 5 movie, 2 show (**the first show section lists nothing**:
+  empty sections are skipped in the navigation, D1), 1 artist, 1 photo. Paging works and the
+  container has `totalSize`, `offset`, `size`. Movie sorts (9): `titleSort`, `addedAt`,
+  `originallyAvailableAt`, `rating`, `audienceRating`, `duration`, `lastViewedAt`, `mediaHeight`,
+  `random`; show sorts (8): `titleSort`, `originallyAvailableAt`, `rating`, `audienceRating`,
+  `lastViewedAt`, `unviewedLeafCount`, `random` and one `episode.*` key: **a show section has no
+  plain `addedAt` sort**. A sort has `key`, `descKey`, `default`, `defaultDirection`, `title`,
+  `firstCharacterKey` (`/library/sections/#/firstCharacter`, no `type`: 27 entries for movies, 25
+  for shows). Filters: movies 28, shows 15 (show keys carry `?type`); among them `genre`, `year`,
+  `decade`, `contentRating`, `resolution` (movies), `unwatched` / `unwatchedLeaves`, `inProgress`
+  (movies), `label`, `collection`, `studio`, `network` (shows). `/library/sections/{id}/all?type=4`
+  lists episodes, sorted or not. Hubs: `/hubs/promoted` carries `home.continue`, `home.ondeck`,
+  `home.playlists`, `home.popular`, `movie.recentlyadded.#`, `movie.recentlyreleased.#`,
+  `movie.curated.#.#`, `tv.recentlyadded.#` (and music / photo / video ones to hide);
+  `/hubs/sections/{id}` for movies: `movie.inprogress.#`, `movie.recentlyadded.#`,
+  `movie.recentlyreleased.#`, `movie.recentlyviewed.#`, `movie.topunwatched.#`, `movie.genre.#.#`,
+  `movie.by.actor.or.director.#.#`, `movie.curated.#.#`. Include flags: `includeExtras=1` adds
+  `Extras`, `includeMarkers=1` adds `Marker`, `includeChapters=1` adds `Chapter` (on an episode;
+  a movie's chapters came without it), **`includeOnDeck=1` added nothing** on a movie or an episode.
+- **Playback [A2].** `PUT /library/parts/{id}?audioStreamID=&subtitleStreamID=` → 200. A stopped
+  `POST /:/timeline` → 200; its answer holds `playbackState`, `viewOffset`, `viewCount`,
+  `skipCount`, `size`; no `terminationCode` seen. Not run: a decision, a transcode, a ping.
+- **Markers, chapters [A2].** Markers: `type` (`intro`, `credits`), `startTimeOffset`,
+  `endTimeOffset`, `final`, `id`, `Attributes`. Chapters: `index`, `tag`, `startTimeOffset`,
+  `endTimeOffset`, `thumb` (`/library/media/#/chapterImages/#`), `filter`, `id`; 8 of 12 movies had
+  them.
+- **Preview thumbnails [A2]: none found.** No part of 14 has `indexes` (JSON or XML), and
+  `/library/parts/{id}/indexes/sd` and `…/sd/{ms}` answer 404 for the part tried, though the user
+  says video preview thumbnails are on. **Unverified** whether BIFs exist for other items (the
+  user to look in Plex Web on one film: a picture while scrubbing?). Fallback, already L-level
+  design: E3's seek shows the target time without a picture when a part has no `indexes`; with
+  it, the two endpoints above as documented.
+- **Subtitles [A2].** A sidecar stream's `key` is `/library/streams/#` (the extension appended
+  by the client as documented: not run).
+- **Images [A2].** `thumb` `/library/metadata/#/thumb/#`, `art` `/library/metadata/#/art/#`;
+  `Image` types here: `coverPoster`, `background`, `backgroundSquare`, `clearLogo` (URLs
+  `…/thumb/#`, `…/art/#`, `…/squareArt/#`, `…/clearLogo/#`); **no `snapshot`**. An episode has
+  `grandparentThumb`, `grandparentArt`, `parentThumb`. `UltraBlurColors`: `topLeft`, `topRight`,
+  `bottomLeft`, `bottomRight`, on movies and episodes.
+- **Still unverified for B5–B9, each with its fallback:** the 429 lockout's shape (treat any 429
+  as `.rateLimited`; any other non-201 but 401 as a generic failure); a form-body PIN (use the
+  query form that ran); preview thumbnails (above); the transcode decision, stop and ping (E2
+  builds from the spec and is checked at TV sitting 2); `/hubs/metadata/{id}/postplay` and
+  `/extras` (not run: Up Next falls back to the next episode from `allLeaves`).
 
 - **Home users.** `GET https://plex.tv/api/home/users` (XML): per user `id`, `uuid`, `title`,
   `thumb`, `admin`, `guest`, `restricted` (managed), `protected` (has a PIN), `restrictionProfile`
@@ -715,7 +791,7 @@ sittings.
   - Done when: the suite passes; `-plexCheck YES` opens the screen in a windowed Debug build;
     `grep -ci "plex.direct\|X-Plex-Token" plex-check.json` prints 0 after a run against
     `-plexDemo`'s server (step C1 adds that; until then against `FakePlexServer` in tests).
-- [ ] **A2. Run Plex Check** `[human]` (needs the Debug build signed in: Settings → Plex → Sign In).
+- [x] **A2. Run Plex Check** `[human]` (needs the Debug build signed in: Settings → Plex → Sign In).
   - The user runs checks 1–6 on the dev Mac (about 15 minutes, the kids account's PIN state
     needed), then the orchestrator reads `plex-check.json` and writes the answers into findings E,
     marking each "unverified" as answered, and fixes L6's image path list.
@@ -1477,6 +1553,11 @@ All answered 2026-12-09 unless marked.
   Mac until the 1x display is back or the code pins the scale (`hints: [.ctm: identity]`). On
   the mini's HiDPI TV each glyph icon is therefore 1024², about 4 MB instead of 1 MB. Not fixed
   here (another milestone's code): for the user to place.
+
+- **2026-12-10, A2 done.** Check 5's last run (line 17) answered the show section, the episode
+  listings and the jump list; preview thumbnails stay unverified (no `indexes`, the BIF endpoints
+  404). Everything is written into findings E under "A2's answers", with the fallbacks for what
+  is still unverified.
 
 ## Pending approvals
 
