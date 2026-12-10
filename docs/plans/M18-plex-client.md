@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress** · 8 / 42 steps done · Updated 2026-12-10
+**Overall: 🔵 In progress** · 9 / 42 steps done · Updated 2026-12-10
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -13,13 +13,13 @@
 | A5 | Pen: every other frame, both styles | designer | ✅ Done | ✅ PASS (round 3) | `79cc92f` |
 | A6 | The user approves the full design | human | ✅ Done | ✅ PASS (round 2, the change) | 2026-12-09; `e3f12de`; approval 2 given |
 | A7 | Re-plan checkpoint: frame ids and token names into phases C–E | doc | ✅ Done | – | 2026-12-09; the appendix is [M18-design-reference.md](M18-design-reference.md) |
-| B1 | `mmtvl-mpv`: a path-clean, repeatable libmpv build with its sources | implementer, security | 🔵 In progress | – | built, in `~/Developer/mmtvl-mpv` (uncommitted); QA and security review running; pending approvals 5–8 |
+| B1 | `mmtvl-mpv`: a path-clean, repeatable libmpv build with its sources | implementer, security | 🔵 In progress | ✅ PASS (round 1) | built, in `~/Developer/mmtvl-mpv` (uncommitted); security review: 2 mediums + lows, fix round and two rebuilds running; pending approvals 5–9 |
 | B2 | Create the public repo and publish the first release | human, release | ⬜ Not started | – | |
 | B3 | MMTVL links the published libmpv; Live TV keeps the old renderer | implementer, security | ⬜ Not started | – | |
 | B4 | `PlexKit` package: skeleton, network, the moved `PlexAPI` | implementer, security | ✅ Done | ✅ PASS (round 2, the security lows) | `d64509f` on `m18-plex`; tests in `MMTVLTests/PlexKit/` (the plan's fallback) |
-| B5 | `PlexKit`: models and the browse API | implementer | 🔵 In progress | – | worktree `m18-plex` |
-| B6 | `PlexKit`: Plex Home (users, switch, server token) | implementer, security | 🔵 In progress | – | its own agent worktree, beside B5 |
-| B7 | `PlexKit`: the SQLite cache and the library repository | implementer, security | ⬜ Not started | – | |
+| B5 | `PlexKit`: models and the browse API | implementer | ✅ Done | ✅ PASS | `3033e67` on `m18-plex` |
+| B6 | `PlexKit`: Plex Home (users, switch, server token) | implementer, security | 🔵 In progress | ✅ PASS (round 1) | worktree `.claude/worktrees/m18-b6` (branch `m18-b6`, from `d64509f`), not merged back; security fix round running; pending approvals 10, 11 |
+| B7 | `PlexKit`: the SQLite cache and the library repository | implementer, security | 🔵 In progress | – | worktree `m18-plex` |
 | B8 | `PlexKit`: the art pipeline (disk store, decoded window, warmer) | implementer, security | ⬜ Not started | – | |
 | B9 | `PlexKit`: the playback API (decision, streams, timeline, transcode, markers) | implementer, security | ⬜ Not started | – | |
 | C1 | The Plex screen in the app: router seams, `plexClient`, demo data | implementer | ⬜ Not started | – | |
@@ -67,7 +67,7 @@ This table is the source of truth for progress; the step checkboxes below mirror
 > build, in `~/Developer/mmtvl-mpv`) runs beside the `PlexKit` chain B4 → B5 → B7 → B8 → B9 in the
 > worktree `m18-plex`, with B6 in its own worktree beside B5; B2 (create and publish
 > `dwolcot1/mmtvl-mpv`) is approved for this run once B1 passes; B3 follows B2, between chain
-> steps. **B4 is done (`d64509f`). In flight: B1 (built; QA and security review of `~/Developer/mmtvl-mpv`, nothing committed or published), B5 (worktree `m18-plex`), B6 (an agent worktree, not yet merged back).** PlexKit's tests live in `MMTVLTests/PlexKit/`, not in the package. `master` was pushed at the run's start; its later plan commits
+> steps. **B4 (`d64509f`) and B5 (`3033e67`) are done. In flight: B1 (fix round after QA and the security review of `~/Developer/mmtvl-mpv`; nothing committed or published), B6 (worktree `.claude/worktrees/m18-b6`, branch `m18-b6`: built, QA passed, security fixes running; to be merged into `m18-plex` between chain steps with `git apply --3way` + its untracked files, then the suite), B7 (worktree `m18-plex`).** PlexKit's tests live in `MMTVLTests/PlexKit/`, not in the package. `master` was pushed at the run's start; its later plan commits
 > are local. Known and outside M18: `TileArtTests/plainIconsGetGlyphArtOnTheirBackground()`
 > fails on a 2x main screen (see *Deviations*). Verify with
 > `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test` (2293 tests).
@@ -914,7 +914,7 @@ sittings.
   - Done when: the suite passes and its output shows `PlexKitTests` ran (if the scheme can't run a
     package's tests in this project, **unverified**, move the package's tests into
     `MMTVLTests/PlexKit/` with `import PlexKit` and record it).
-- [ ] **B5. `PlexKit`: models and the browse API** `[implementer]`: files
+- [x] **B5. `PlexKit`: models and the browse API** `[implementer]`: files
   `Sources/PlexKit/Models/*.swift`, `PlexBrowseAPI.swift`, `PlexQuery.swift` (sort and filter →
   query items), `PlexKeys.swift` (`isPlainKey`, the origin rule, the image path allow-list from A2);
   tests `PlexModelsTests`, `PlexBrowseAPITests`, `PlexQueryTests`, fixtures
@@ -1023,6 +1023,15 @@ sittings.
     user title reaches a log line (a capturing logger).
   - Done when: the suite passes; Demo opens the picker, user 2's PIN "0000" enters, a wrong PIN
     shakes (frames `<Style> / Who's Watching / *`).
+  - **From B6's security review (2026-12-10), required here:** (1) the PIN lockout escalates
+    (each further run of 5 wrong PINs doubles the lock), its per-user counter survives a relaunch,
+    and any `.rateLimited` locks that user for at least 10 minutes: 5 tries per 60 s, reset by a
+    relaunch, covers the 10,000 PINs in about a day; (2) a pick has a generation (or cancels the
+    older task): a switch that finishes after a newer pick is dropped, never applied to the
+    session; (3) a user's `thumb` is fetched only over https from plex.tv's own hosts and never
+    with `X-Plex-Token` to another host; (4) an error from `PlexHome.users()` never skips the
+    picker: only an explicit one-user list or `.notInHome` does; (5) pass the owner's server token
+    to `PlexHome` (`accountServerToken`) so a managed user can't be handed it. Tests for each.
   - **A7. Frames** (Classic / Native): Who's Watching 3 users `sLSkT` / `P7EcJx`, 6 users with a
     kids account focused `Qq8Ui` / `Y8GhFF`, a user locked `CienA` / `aNMlq`; PIN entry `CcM1w` /
     `G3kuno`, checking `t2o17h` / `sxOUd`, wrong `pMuF7` / `B0lnMK`, locked `KGazz` / `PHkIR`, rate
@@ -1599,6 +1608,47 @@ All answered 2026-12-09 unless marked.
   is named `mmtvl-mpv`, product `MPVKit` and the module names unchanged. Four choices taken as
   recommended: pending approvals 5–8.
 
+- **2026-12-10, B5 (done, `3033e67` on `m18-plex`).** QA PASS (2355 tests, Staging builds), one minor.
+  `PlexServer` (a failable init: https, origin only), `PlexKeys` (`isPlainKey`, the origin rule,
+  the image allow-list: exactly `/library/metadata/#/{thumb|art|clearLogo|squareArt}/#` and
+  `/library/media/#/chapterImages/#`), `PlexQuery`, `PlexBrowseAPI`, the models, 15 fixtures
+  (`MMTVLTests/PlexKit/Fixtures/plex-*.json`). Beyond the list: `allLeaves`, `PlexItemPage`,
+  `PlexHub.Family`, Encodable models (for B7), `PlexDecision`'s model and decoder (the request is
+  B9's). No `includeOnDeck` (A2). `/extras`, `/related` and post-play are built from the spec,
+  not run. **QA minor, a rule for B8:** the models keep the server's raw image strings
+  (`PlexItem.thumb`, `PlexImageRef.url`, `PlexRole.thumb`) beside the allow-listed accessors: the
+  art request builder takes only `*Path` accessors / `PlexKeys.imagePath`, with a test.
+- **2026-12-10, B1: QA PASS, security review.** QA's own sweep of all 931 unpacked files and the
+  tarballs found no path or identity of this Mac; `check.sh` held against seven planted faults but
+  missed a string appended after the arm64 slice of a fat wrapper (minor), and the README /
+  BUILD-INFO don't say "modified" per patched component (minor). Security: **medium**, `check.sh`'s
+  tarball section could never report a match (`grep -q` + `pipefail`; the current tarballs are
+  clean by the reviewer's own grep); **medium**, the repo would commit with the global, personal
+  email (the orchestrator sets the noreply address before the first commit and reads it back);
+  **medium (trust, pending approval 9)**, 20 of 29 frameworks are MPVKit CI's binaries, pinned by
+  checksum, not rebuilt. Lows sent for fixing: mpv's config dir and FFmpeg's data dir pointed
+  into the build folder (unreachable with `config=no`: **the Plex player, E1, must keep
+  `config=no`**), an unpinned Homebrew Python for glslang, `uv` without `--no-build`, `--resume`
+  not tied to its inputs, no email / LAN pattern in `check.sh`, dangling symlinks in the gnutls
+  tarball. Noted: GMP 6.2.1 has CVE-2021-43618 (reachability unverified); **B2's gitleaks pass
+  will flag about 30 upstream strings in the zips** (GnuTLS's self-test keys, nettle headers):
+  allow those exact files only; tag protection / immutable releases on the new repo is a repo
+  setting for the user. Fix round running (it rebuilds twice).
+- **2026-12-10, B6 (built in the worktree `m18-b6`; QA PASS; security fix round running).** v2 JSON
+  throughout (pending approval 10); `PlexCredentials` = `userID`, `userToken`, `serverToken`
+  (pending approval 11); `PlexHomeError` adds `.failed(status:)`, `.badAnswer`, `.network`;
+  `retryAfter` is always nil (`PlexResponse` has no headers). Security review: two mediums in the
+  step (a switch's answer wasn't tied to the requested user; an unexpected 200 read as an empty
+  Home, which with L10's one-user rule would open Plex as the admin), both being fixed, and two
+  for C3 (written into C3). Not taken: refusing a server marked `owned` for a non-admin
+  (**unverified** whether plex.tv marks it so for a managed Home user; it is logged instead:
+  read the first real run's log at C5). **Unverified:** 403 / 404 on the user list as "no Home";
+  a 401 without a PIN for a protected user as `.wrongPIN`; whether the v2 switch answer carries
+  `uuid` / `id`.
+- **2026-12-10, the run:** the Agent tool's `isolation: "worktree"` cuts its worktree from `master`,
+  not from the session's branch: B6's first agent found no `PlexKit` and stopped, unchanged. B6
+  runs in a worktree made by hand from `d64509f` instead.
+
 ## Pending approvals
 
 | # | Date | Step | Question | Taken (recommended) | Alternatives | Effect if overridden | Approved? |
@@ -1611,6 +1661,9 @@ All answered 2026-12-09 unless marked.
 | 6 | 2026-12-10 | B1 | The guard refuses `git checkout` for implementers: how does `build.sh` get its source trees? | `git fetch` by sha into a bare repo, the sha verified, the tree written with `git archive` (export rules overridden); mpv's version string then comes from a small patch (`v0.42.0-dev-gfada47d15-mmtvl`), FFmpeg's reads "9.1" | A checkout in the script (needs the guard relaxed) | A recipe change and a rebuild; the binaries' version strings change | |
 | 7 | 2026-12-10 | B1 | `Libavcodec.xcframework.zip` differs between two clean runs (four FFV1 Vulkan decode shader objects: glslang's SPIR-V output varies); the other 38 assets are identical | Accepted as the listed difference (the step allows it; MMTVL never uses those shaders); the README says so | Build FFmpeg with `--disable-hwaccel=ffv1_vulkan` so every asset is reproducible | A configuration change, a rebuild and a new release | |
 | 8 | 2026-12-10 | B1 | The licence of `mmtvl-mpv`'s own scripts | MIT, "the mmtvl-mpv contributors", no person named (MMTVL is MIT) | Another licence or holder line | One file, before or after publishing | |
+| 9 | 2026-12-10 | B1 | 20 of the 29 frameworks (the TLS stack included) are MPVKit CI's prebuilt binaries, pinned by SHA-256, not rebuilt or verifiable here: publish and link them? | Yes: the same trust MMTVL already places in MPVKit 1.0.0 today; the README says so plainly | Build all 29 from source (a much larger B1; Rust for libdovi) | A new build recipe and release; MMTVL re-pins | |
+| 10 | 2026-12-10 | B6 | Plex Home over v1 XML or v2 JSON (A2 verified both)? | v2 JSON for the list, the switch (by `uuid`) and the exchange: one reader, no XML parser | v1 XML with `XMLParser`, as the step first described | `PlexHomeAPI`'s builders and decoders change; `PlexHome`'s API doesn't | |
+| 11 | 2026-12-10 | B6 | `PlexCredentials` in the outline holds `userID` and `serverToken`, but L12 keeps the user's plex.tv token too | `PlexCredentials` also carries `userToken` (redacted like the server token) | A separate result type; or drop `plex-current-user-token` from L12 | A small type change in B6 and its users (C3) | |
 
 ## Closing
 
