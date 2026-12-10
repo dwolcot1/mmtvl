@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress** · 9 / 42 steps done · Updated 2026-12-10
+**Overall: 🔵 In progress** · 12 / 42 steps done (B1, B6 awaiting approval) · Updated 2026-12-10
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -13,13 +13,13 @@
 | A5 | Pen: every other frame, both styles | designer | ✅ Done | ✅ PASS (round 3) | `79cc92f` |
 | A6 | The user approves the full design | human | ✅ Done | ✅ PASS (round 2, the change) | 2026-12-09; `e3f12de`; approval 2 given |
 | A7 | Re-plan checkpoint: frame ids and token names into phases C–E | doc | ✅ Done | – | 2026-12-09; the appendix is [M18-design-reference.md](M18-design-reference.md) |
-| B1 | `mmtvl-mpv`: a path-clean, repeatable libmpv build with its sources | implementer, security | 🔵 In progress | ✅ PASS (round 1) | built, in `~/Developer/mmtvl-mpv` (uncommitted); security review: 2 mediums + lows, fix round and two rebuilds running; pending approvals 5–9 |
-| B2 | Create the public repo and publish the first release | human, release | ⬜ Not started | – | |
-| B3 | MMTVL links the published libmpv; Live TV keeps the old renderer | implementer, security | ⬜ Not started | – | |
+| B1 | `mmtvl-mpv`: a path-clean, repeatable libmpv build with its sources | implementer, security | 🟡 Done, awaiting approval | ✅ PASS (round 2, after the security fix round) | `b075442` in `mmtvl-mpv` (its own repo); two clean runs differ only in Libavcodec; pending approvals 5–9 |
+| B2 | Create the public repo and publish the first release | human, release | ✅ Done | ✅ read back | `github.com/dwolcot1/mmtvl-mpv` (public), release `v0.43.0-dev.1` (prerelease, 40 assets); all 29 zips downloaded and matched to `Package.swift`'s checksums |
+| B3 | MMTVL links the published libmpv; Live TV keeps the old renderer | implementer, security | 🔵 In progress | – | worktree `.claude/worktrees/m18-b3` (branch `m18-b3`, from `073ffb3`) |
 | B4 | `PlexKit` package: skeleton, network, the moved `PlexAPI` | implementer, security | ✅ Done | ✅ PASS (round 2, the security lows) | `d64509f` on `m18-plex`; tests in `MMTVLTests/PlexKit/` (the plan's fallback) |
 | B5 | `PlexKit`: models and the browse API | implementer | ✅ Done | ✅ PASS | `3033e67` on `m18-plex` |
-| B6 | `PlexKit`: Plex Home (users, switch, server token) | implementer, security | 🔵 In progress | ✅ PASS (round 1) | worktree `.claude/worktrees/m18-b6` (branch `m18-b6`, from `d64509f`), not merged back; security fix round running; pending approvals 10, 11 |
-| B7 | `PlexKit`: the SQLite cache and the library repository | implementer, security | 🔵 In progress | – | worktree `m18-plex` |
+| B6 | `PlexKit`: Plex Home (users, switch, server token) | implementer, security | 🟡 Done, awaiting approval | ✅ PASS (round 2) | `073ffb3` on `m18-plex`; pending approvals 10, 11 |
+| B7 | `PlexKit`: the SQLite cache and the library repository | implementer, security | 🔵 In progress | ✅ PASS (round 1) | worktree `m18-plex`, uncommitted; security review: 2 mediums + lows, fix round running |
 | B8 | `PlexKit`: the art pipeline (disk store, decoded window, warmer) | implementer, security | ⬜ Not started | – | |
 | B9 | `PlexKit`: the playback API (decision, streams, timeline, transcode, markers) | implementer, security | ⬜ Not started | – | |
 | C1 | The Plex screen in the app: router seams, `plexClient`, demo data | implementer | ⬜ Not started | – | |
@@ -67,10 +67,10 @@ This table is the source of truth for progress; the step checkboxes below mirror
 > build, in `~/Developer/mmtvl-mpv`) runs beside the `PlexKit` chain B4 → B5 → B7 → B8 → B9 in the
 > worktree `m18-plex`, with B6 in its own worktree beside B5; B2 (create and publish
 > `dwolcot1/mmtvl-mpv`) is approved for this run once B1 passes; B3 follows B2, between chain
-> steps. **B4 (`d64509f`) and B5 (`3033e67`) are done. In flight: B1 (fix round after QA and the security review of `~/Developer/mmtvl-mpv`; nothing committed or published), B6 (worktree `.claude/worktrees/m18-b6`, branch `m18-b6`: built, QA passed, security fixes running; to be merged into `m18-plex` between chain steps with `git apply --3way` + its untracked files, then the suite), B7 (worktree `m18-plex`).** PlexKit's tests live in `MMTVLTests/PlexKit/`, not in the package. `master` was pushed at the run's start; its later plan commits
+> steps. **Done: B1 (`b075442` in `~/Developer/mmtvl-mpv`), B2 (`github.com/dwolcot1/mmtvl-mpv`, release `v0.43.0-dev.1`, read back), B4 (`d64509f`), B5 (`3033e67`), B6 (`073ffb3`). In flight: B3 (worktree `.claude/worktrees/m18-b3`, branch `m18-b3` from `073ffb3`; merge back between chain steps: `git apply --3way` + untracked files, then rebuild and the suite), B7 (worktree `m18-plex`, uncommitted: QA passed, security fix round running). Then B8, B9, the final QA and security review of `master...m18-plex`.** PlexKit's tests live in `MMTVLTests/PlexKit/`, not in the package. `master` was pushed at the run's start; its later plan commits
 > are local. Known and outside M18: `TileArtTests/plainIconsGetGlyphArtOnTheirBackground()`
 > fails on a 2x main screen (see *Deviations*). Verify with
-> `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test` (2293 tests).
+> `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test` (2422 tests at B6 + B7).
 
 | | |
 |---|---|
@@ -848,7 +848,7 @@ sittings.
 
 ### Phase B: foundations
 
-- [ ] **B1. `mmtvl-mpv`: the build** `[implementer]` `[security]`: a new local git repo at
+- [x] **B1. `mmtvl-mpv`: the build** `[implementer]` `[security]`: a new local git repo at
   `~/Developer/mmtvl-mpv` (not inside MMTVL's tree; nothing is pushed in this step).
   - Start from `git show m17-probe:Vendor/MPVKit-local/BUILD.md` and its `patches/`,
     `verify-checksums.sh`, `checksums.txt`. Make it a script (`build.sh`) that: works under the
@@ -873,7 +873,7 @@ sittings.
   - Done when: `build.sh && check.sh` exits 0 twice in a row from a clean work folder and the two
     runs' `SHA256SUMS` are equal or the differing files are listed with the reason; a test program
     links the frameworks and creates a render context with `gpu-next` and with `gpu`.
-- [ ] **B2. Create the repo and publish** `[human]` `[release]`.
+- [x] **B2. Create the repo and publish** `[human]` `[release]`.
   - **Ask the user** (outward-facing, twice: creating the public repo `dwolcot1/mmtvl-mpv`;
     publishing release `v0.43.0-dev.1`). Before the push: `gitleaks dir` over the tree with zips'
     text copied to neutral names (the `.gz`/`.zip` skip rule in `CLAUDE.md`), commits with the
@@ -925,7 +925,7 @@ sittings.
     keys and off-origin paths give no request; lenient decoding (missing, null, string-typed
     numbers); a hub answer in each form A2 recorded.
   - Done when: the suite passes.
-- [ ] **B6. `PlexKit`: Plex Home** `[implementer]` `[security]`: files `PlexHomeAPI.swift`,
+- [x] **B6. `PlexKit`: Plex Home** `[implementer]` `[security]`: files `PlexHomeAPI.swift`,
   `Models/PlexHomeUser.swift`, `PlexHome.swift` (an actor: `users()`, `switchTo(user:pin:) ->
   PlexCredentials`, with the resources exchange and the server match by `machineID`); tests
   `PlexHomeTests`.
@@ -1648,6 +1648,29 @@ All answered 2026-12-09 unless marked.
 - **2026-12-10, the run:** the Agent tool's `isolation: "worktree"` cuts its worktree from `master`,
   not from the session's branch: B6's first agent found no `PlexKit` and stopped, unchanged. B6
   runs in a worktree made by hand from `d64509f` instead.
+- **2026-12-10, B1 (fix round) and B2:** every QA and security finding of B1 was fixed (`check.sh`
+  could not report a hit in a tarball or past a fat wrapper's slice; "modified" wording and
+  libudfread; the prebuilt-trust statement; config and data folders under `/nonexistent`; pinned
+  Python and git; wheels only; `--resume` tied to an inputs stamp; email and LAN checks; a
+  self-test that plants each and expects FAIL), then two clean runs (only Libavcodec differs) and
+  a second QA pass. Committed with the noreply address (`b075442`), gitleaks clean on the commit.
+  gitleaks over the zips' files and the tarballs' files under neutral names: hits only in upstream
+  test material (GnuTLS and Nettle self-test keys, mpv's AES test vectors, MPVKit's demo stream
+  URL, identifier names). **The tarball scan finished after the release agent had started**; it
+  found nothing of ours. B2: repo and release created by the release agent and read back (40
+  assets, 39 sums OK, 29 zips equal to `Package.swift`'s checksums at the tag). No repo setting
+  was changed: **tag protection for `v*` is the user's to add.** `build.sh` has no lock against a
+  second copy running (they share one work folder): noted, not fixed.
+- **2026-12-10, B7:** QA passed. The 50 ms bound for 5,000 items is met on a quiet machine in a
+  Debug build (~37 ms), so the test measures again for up to 30 s (accepted); `PlexFields`'s
+  readers check the key is present first (B5's file, behaviour unchanged). Security review: two
+  mediums, in the fix round: no total-bytes or page cap while paging, and a 403 / 404 on hubs or
+  sections kept the cached copy (and a revoked show's cached seasons and episodes stayed).
+  **Open question for C3 / E6 (not decided here):** which user's Continue Watching the home
+  screen's Plex shelf shows before anyone has picked a user; L13 says the last user picked, which
+  shows an adult's items to a child at the TV. **Unverified:** whether the server honours
+  `sort=addedAt:desc` on a `type=4` listing (the probe; a wrong answer only delays a refresh to
+  6 h): run Plex Check with that query and a container size of 1.
 
 ## Pending approvals
 
