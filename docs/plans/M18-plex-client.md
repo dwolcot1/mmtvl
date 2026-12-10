@@ -1459,6 +1459,25 @@ All answered 2026-12-09 unless marked.
   `indexes` on any part: the check's reading of BIF indexes is suspect (being fixed with the
   empty-first-show-section problem).
 
+- **2026-12-10, A2: check 5 fixed (`490d566` on `m18-plex`; `qa-deep` PASS, four minors).** It used the
+  first show section, which lists nothing for the admin, and skipped its episode forms once the
+  hubs had filled the sample. It now uses the first show section that lists shows, counts
+  sections by type, reads one item as XML for a part's `indexes`, and probes the BIF endpoints
+  (`/library/parts/#/indexes/sd` with a 16-byte Range, and one frame). Sources (python-plexapi,
+  the community OpenAPI spec) name no flag that adds `indexes`; whether the server's JSON omits
+  it is unverified until the rerun. Minors left: a BIF over 16 MiB from a server that ignores
+  Range reads as `tooLarge`; three untested paths; a case-sensitive section type compare.
+  **Next: the user reruns check 5.**
+- **2026-12-10, found outside M18: `TileArtTests/plainIconsGetGlyphArtOnTheirBackground()` fails on
+  a 2x main screen** (`TileArtTests.swift:160`: 1024 against 512). `TileArt.glyph(of:key:)`
+  (`MMTVL/Launcher/TileArt.swift:116-122`) rasterizes with no context or hints, so the size is
+  512 points × the main screen's scale; `Theme.glyphArtIconPixels` and its comment say pixels.
+  It began at 01:16 on 2026-12-10 when a Screen Sharing session replaced this Mac's 1x display
+  with a 2x virtual one (`qa-deep`, WindowServer log); the full suite is 2292 of 2293 on this
+  Mac until the 1x display is back or the code pins the scale (`hints: [.ctm: identity]`). On
+  the mini's HiDPI TV each glyph icon is therefore 1024², about 4 MB instead of 1 MB. Not fixed
+  here (another milestone's code): for the user to place.
+
 ## Pending approvals
 
 | # | Date | Step | Question | Taken (recommended) | Alternatives | Effect if overridden | Approved? |
