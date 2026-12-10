@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress** · 3 / 42 steps done · Updated 2026-12-09
+**Overall: 🔵 In progress** · 4 / 42 steps done · Updated 2026-12-09
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -10,8 +10,8 @@
 | A2 | Run Plex Check on the dev Mac; record the answers | human | 👤 Waiting on a person | – | |
 | A3 | Pen: tokens, themes, the two styles' home and movie page | designer | ✅ Done | ✅ PASS (round 2) | `aad6109` |
 | A4 | The user approves the two styles, the default and the theme options | human | ✅ Done | – | 2026-12-09; `d306280` |
-| A5 | Pen: every other frame, both styles | designer | 🔵 In progress | – | |
-| A6 | The user approves the full design | human | ⬜ Not started | – | |
+| A5 | Pen: every other frame, both styles | designer | ✅ Done | ✅ PASS (round 3) | `79cc92f` |
+| A6 | The user approves the full design | human | 👤 Waiting on a person | – | |
 | A7 | Re-plan checkpoint: frame ids and token names into phases C–E | doc | ⬜ Not started | – | |
 | B1 | `mmtvl-mpv`: a path-clean, repeatable libmpv build with its sources | implementer, security | ⬜ Not started | – | |
 | B2 | Create the public repo and publish the first release | human, release | ⬜ Not started | – | |
@@ -57,13 +57,14 @@ QA column: ✅ PASS · ❌ FAIL (round n) · – not run.
 
 This table is the source of truth for progress; the step checkboxes below mirror it.
 
-> **Next session starts here:** A1 (`cecc052` on `m18-plex`, worktree `.claude/worktrees/m18-plex`) and
-> A3 (`design/plex.pen` on `master`) are done. **Waiting on the user:** A2 (run Plex Check on the dev
-> Mac's Debug build built from the worktree: Settings → Plex → Sign In, then Settings → System →
-> Testing → Plex Check, or `-plexCheck YES`; then the orchestrator reads `plex-check.json`, one JSON
-> object per line, and writes findings E) and A4 (the seven frames; answers into *Decisions needed*
-> and L14–L17). Then A5 (designer, also clears A3's QA minors), A6 (user), A7 (doc). B1 (the libmpv
-> build) is independent and not in this run's scope. Verify with
+> **Next session starts here:** A1 (`cecc052` on `m18-plex`, worktree `.claude/worktrees/m18-plex`),
+> A3, A4 and A5 (`design/plex.pen` on `master`, 122 frames, `79cc92f`) are done. **Waiting on the user:**
+> A6 (approve the full design; also the default style, the Plex HTPC comparison, and the open points
+> in A5's entry under *Deviations*) and A2 (run Plex Check on the dev Mac's Debug build built from
+> the worktree: Settings → Plex → Sign In, then Settings → System → Testing → Plex Check; then the
+> orchestrator reads `plex-check.json`, one JSON object per line, and writes findings E). Then A7
+> (doc: frame names and ids, token list from the pen variables, shared focus graphs; A5's entry
+> has the inputs). B1 (the libmpv build) is independent and not in this run's scope. Verify with
 > `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test` (2270 tests at A1).
 
 | | |
@@ -746,7 +747,7 @@ sittings.
     the theme presets and custom options (L16); confirm "two full sets" (Q48) now that the
     difference is visible; whether *Native* follows MMTVL's `glassStyle`.
   - Done when: the answers are in *Decisions needed from the user* and L14–L17 are corrected.
-- [ ] **A5. Pen: the remaining frames, both styles** `[designer]`: `design/plex.pen`.
+- [x] **A5. Pen: the remaining frames, both styles** `[designer]`: `design/plex.pen`.
   - For each style: the shell (navigation collapsed and expanded, or the tab bar), Who's watching
     (3 and 6 users; a kids account; the focus state), the PIN keypad for a Plex user (D20's privacy
     keypad restyled with tokens; the wrong-PIN and locked states), the library grid (Small, Medium,
@@ -1198,6 +1199,35 @@ All answered 2026-12-09 unless marked.
   A3's QA minors are cleared. Not re-run through QA: checked by the orchestrator by eye; A5's QA
   covers the whole file. **Still open at A4:** Native's navigation, the default style, the
   presets and custom options (Panels), Q48's confirmation, the findings-F points against Plex HTPC.
+
+- **2026-12-09, A5 (done, `79cc92f`).** 122 frames, every A5 state and every C–E state in both styles;
+  124 variables; `plexTheme` has 17 modes: Classic Dark, Light, High Contrast, Moonlight, Crimson,
+  Cobalt, Emerald, Violet; Native MMTVL Glass, Dark, Light, High Contrast, Moonlight, Crimson,
+  Cobalt, Emerald, Violet (the modes were renamed from "Plex …"; 723 nodes resolved the same
+  before and after). QA: round 1 PASS with 3 majors (Classic buttons without padding, from
+  bindings to variables that don't exist, which Pencil drops silently; repeated facts; stale
+  exports), round 2 PASS with 2 majors (content reading through Classic menus and sheets), round
+  3 PASS, no majors.
+  - New tokens of note: `plexMenuFill` (opaque in Classic, dark-frosted glass in Native),
+    `plexRailFill`, `plexAvatarFocusRing` / `…Width`, the tab bar and sidebar sizes, per-style
+    poster sizes (Classic 8/7/6 columns beside its rail; Classic Home's poster row is now 200×300).
+  - Design choices made in A5, for the user at A6: Classic's stream and player menus are a
+    right-hand side sheet, Native's are glass popovers (the movie pickers open beside the picker
+    row); Classic chapters are a list, Native's a strip of thumbnails; the season page has a
+    Resume row and no stream pickers (the show page carries them for its on-deck episode);
+    on Native Top, Switch User and Appearance are in a profile menu, on Native Side they are
+    sidebar entries (the approved `qlgHJ` has no Appearance entry: align in A7 or at A6); the item
+    menus leave out "Remove from Continue Watching" and "Resume from…".
+  - **Focus graphs (for A7).** Shared: library grid, Who's Watching, PIN, search, item menu,
+    Appearance list (Native has one more row), Still watching, error panels, Up Next. Different:
+    the shell, show / episode / movie pages, season page, player controls, player and stream
+    menus, chapters, the Appearance preset grid (9 against 8).
+  - QA minors left: the Classic jump hint (`B67l5U`) is still ~95 % alpha; Native theme presets
+    (`LJPjf`) third row a few px off; sample captions disagree ("48 min left" against 31 / 43).
+    Not drawn (outside A5's list): D10's Settings → Plex pages, E6's shelf hint. About 20 of the
+    122 PNGs were checked by node data only, never opened as images.
+  - Exports: `/private/tmp/claude-501/s/423375494300/scratchpad/m18-a5/` (the scratchpad doesn't
+    survive a restart; re-export from the pen).
 
 ## Pending approvals
 
