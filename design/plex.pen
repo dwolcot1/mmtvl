@@ -860,7 +860,7 @@
                               "id": "KAVNi",
                               "name": "Card Subtitle",
                               "fill": "$plexTextTertiary",
-                              "content": "S1 · E7  ·  31 min left",
+                              "content": "S1 · E7  ·  34 min left",
                               "fontFamily": "$plexFontFamily",
                               "fontSize": "$plexCaption1Size",
                               "fontWeight": "normal"
@@ -3568,6 +3568,9 @@
                               "height": 6,
                               "fill": "$plexProgressTrack",
                               "cornerRadius": "$plexProgressCornerRadius",
+                              "stroke": "$plexFocusSeparator",
+                              "strokeWidth": "$plexProgressSeparatorWidth",
+                              "strokeAlignment": "outer",
                               "children": [
                                 {
                                   "type": "rectangle",
@@ -3579,6 +3582,20 @@
                                   "height": 6
                                 }
                               ]
+                            },
+                            {
+                              "type": "rectangle",
+                              "cornerRadius": "$plexCardCornerRadius",
+                              "id": "tkCuw",
+                              "layoutPosition": "absolute",
+                              "x": 0,
+                              "y": 0,
+                              "name": "Focus Separator",
+                              "width": 440,
+                              "height": 248,
+                              "stroke": "$plexFocusSeparator",
+                              "strokeWidth": "$plexFocusSeparatorWidth",
+                              "strokeAlignment": "inner"
                             }
                           ]
                         },
@@ -3728,6 +3745,9 @@
                               "height": 6,
                               "fill": "$plexProgressTrack",
                               "cornerRadius": "$plexProgressCornerRadius",
+                              "stroke": "$plexFocusSeparator",
+                              "strokeWidth": "$plexProgressSeparatorWidth",
+                              "strokeAlignment": "outer",
                               "children": [
                                 {
                                   "type": "rectangle",
@@ -3868,6 +3888,9 @@
                               "height": 6,
                               "fill": "$plexProgressTrack",
                               "cornerRadius": "$plexProgressCornerRadius",
+                              "stroke": "$plexFocusSeparator",
+                              "strokeWidth": "$plexProgressSeparatorWidth",
+                              "strokeAlignment": "outer",
                               "children": [
                                 {
                                   "type": "rectangle",
@@ -4008,6 +4031,9 @@
                               "height": 6,
                               "fill": "$plexProgressTrack",
                               "cornerRadius": "$plexProgressCornerRadius",
+                              "stroke": "$plexFocusSeparator",
+                              "strokeWidth": "$plexProgressSeparatorWidth",
+                              "strokeAlignment": "outer",
                               "children": [
                                 {
                                   "type": "rectangle",
@@ -4148,6 +4174,9 @@
                               "height": 6,
                               "fill": "$plexProgressTrack",
                               "cornerRadius": "$plexProgressCornerRadius",
+                              "stroke": "$plexFocusSeparator",
+                              "strokeWidth": "$plexProgressSeparatorWidth",
+                              "strokeAlignment": "outer",
                               "children": [
                                 {
                                   "type": "rectangle",
@@ -4911,6 +4940,9 @@
                       "height": 6,
                       "fill": "$plexProgressTrack",
                       "cornerRadius": "$plexProgressCornerRadius",
+                      "stroke": "$plexFocusSeparator",
+                      "strokeWidth": "$plexProgressSeparatorWidth",
+                      "strokeAlignment": "outer",
                       "children": [
                         {
                           "type": "rectangle",
@@ -6289,7 +6321,7 @@
                                       "id": "x1CDNB",
                                       "name": "Card Subtitle",
                                       "fill": "$plexTextTertiary",
-                                      "content": "S1 · E7  ·  31 min left",
+                                      "content": "S1 · E7  ·  34 min left",
                                       "fontFamily": "$plexFontFamily",
                                       "fontSize": "$plexCaption1Size",
                                       "fontWeight": "normal"
@@ -8054,7 +8086,7 @@
                                       "id": "lwH7T",
                                       "name": "Card Subtitle",
                                       "fill": "$plexTextTertiary",
-                                      "content": "S1 · E7  ·  31 min left",
+                                      "content": "S1 · E7  ·  34 min left",
                                       "fontFamily": "$plexFontFamily",
                                       "fontSize": "$plexCaption1Size",
                                       "fontWeight": "normal"
@@ -9819,7 +9851,7 @@
                                       "id": "aYA52",
                                       "name": "Card Subtitle",
                                       "fill": "$plexTextTertiary",
-                                      "content": "S1 · E7  ·  31 min left",
+                                      "content": "S1 · E7  ·  34 min left",
                                       "fontFamily": "$plexFontFamily",
                                       "fontSize": "$plexCaption1Size",
                                       "fontWeight": "normal"
@@ -11584,7 +11616,7 @@
                                       "id": "q9BNu",
                                       "name": "Card Subtitle",
                                       "fill": "$plexTextTertiary",
-                                      "content": "S1 · E7  ·  31 min left",
+                                      "content": "S1 · E7  ·  34 min left",
                                       "fontFamily": "$plexFontFamily",
                                       "fontSize": "$plexCaption1Size",
                                       "fontWeight": "normal"
@@ -13349,7 +13381,7 @@
                                       "id": "h5mmLX",
                                       "name": "Card Subtitle",
                                       "fill": "$plexTextTertiary",
-                                      "content": "S1 · E7  ·  31 min left",
+                                      "content": "S1 · E7  ·  34 min left",
                                       "fontFamily": "$plexFontFamily",
                                       "fontSize": "$plexCaption1Size",
                                       "fontWeight": "normal"
@@ -15114,7 +15146,7 @@
                                       "id": "B0eko1",
                                       "name": "Card Subtitle",
                                       "fill": "$plexTextTertiary",
-                                      "content": "S1 · E7  ·  31 min left",
+                                      "content": "S1 · E7  ·  34 min left",
                                       "fontFamily": "$plexFontFamily",
                                       "fontSize": "$plexCaption1Size",
                                       "fontWeight": "normal"
@@ -16879,7 +16911,7 @@
                                       "id": "Dbvzx",
                                       "name": "Card Subtitle",
                                       "fill": "$plexTextTertiary",
-                                      "content": "S1 · E7  ·  31 min left",
+                                      "content": "S1 · E7  ·  34 min left",
                                       "fontFamily": "$plexFontFamily",
                                       "fontSize": "$plexCaption1Size",
                                       "fontWeight": "normal"
@@ -18644,7 +18676,7 @@
                                       "id": "bNk5Q",
                                       "name": "Card Subtitle",
                                       "fill": "$plexTextTertiary",
-                                      "content": "S1 · E7  ·  31 min left",
+                                      "content": "S1 · E7  ·  34 min left",
                                       "fontFamily": "$plexFontFamily",
                                       "fontSize": "$plexCaption1Size",
                                       "fontWeight": "normal"
@@ -20120,6 +20152,9 @@
                                       "height": 6,
                                       "fill": "$plexProgressTrack",
                                       "cornerRadius": "$plexProgressCornerRadius",
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexProgressSeparatorWidth",
+                                      "strokeAlignment": "outer",
                                       "children": [
                                         {
                                           "type": "rectangle",
@@ -20131,6 +20166,20 @@
                                           "height": 6
                                         }
                                       ]
+                                    },
+                                    {
+                                      "type": "rectangle",
+                                      "cornerRadius": "$plexCardCornerRadius",
+                                      "id": "lYexY",
+                                      "layoutPosition": "absolute",
+                                      "x": 0,
+                                      "y": 0,
+                                      "name": "Focus Separator",
+                                      "width": 440,
+                                      "height": 248,
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexFocusSeparatorWidth",
+                                      "strokeAlignment": "inner"
                                     }
                                   ]
                                 },
@@ -20280,6 +20329,9 @@
                                       "height": 6,
                                       "fill": "$plexProgressTrack",
                                       "cornerRadius": "$plexProgressCornerRadius",
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexProgressSeparatorWidth",
+                                      "strokeAlignment": "outer",
                                       "children": [
                                         {
                                           "type": "rectangle",
@@ -20420,6 +20472,9 @@
                                       "height": 6,
                                       "fill": "$plexProgressTrack",
                                       "cornerRadius": "$plexProgressCornerRadius",
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexProgressSeparatorWidth",
+                                      "strokeAlignment": "outer",
                                       "children": [
                                         {
                                           "type": "rectangle",
@@ -20560,6 +20615,9 @@
                                       "height": 6,
                                       "fill": "$plexProgressTrack",
                                       "cornerRadius": "$plexProgressCornerRadius",
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexProgressSeparatorWidth",
+                                      "strokeAlignment": "outer",
                                       "children": [
                                         {
                                           "type": "rectangle",
@@ -20700,6 +20758,9 @@
                                       "height": 6,
                                       "fill": "$plexProgressTrack",
                                       "cornerRadius": "$plexProgressCornerRadius",
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexProgressSeparatorWidth",
+                                      "strokeAlignment": "outer",
                                       "children": [
                                         {
                                           "type": "rectangle",
@@ -21484,6 +21545,9 @@
                                       "height": 6,
                                       "fill": "$plexProgressTrack",
                                       "cornerRadius": "$plexProgressCornerRadius",
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexProgressSeparatorWidth",
+                                      "strokeAlignment": "outer",
                                       "children": [
                                         {
                                           "type": "rectangle",
@@ -21495,6 +21559,20 @@
                                           "height": 6
                                         }
                                       ]
+                                    },
+                                    {
+                                      "type": "rectangle",
+                                      "cornerRadius": "$plexCardCornerRadius",
+                                      "id": "f9jDbS",
+                                      "layoutPosition": "absolute",
+                                      "x": 0,
+                                      "y": 0,
+                                      "name": "Focus Separator",
+                                      "width": 440,
+                                      "height": 248,
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexFocusSeparatorWidth",
+                                      "strokeAlignment": "inner"
                                     }
                                   ]
                                 },
@@ -21644,6 +21722,9 @@
                                       "height": 6,
                                       "fill": "$plexProgressTrack",
                                       "cornerRadius": "$plexProgressCornerRadius",
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexProgressSeparatorWidth",
+                                      "strokeAlignment": "outer",
                                       "children": [
                                         {
                                           "type": "rectangle",
@@ -21784,6 +21865,9 @@
                                       "height": 6,
                                       "fill": "$plexProgressTrack",
                                       "cornerRadius": "$plexProgressCornerRadius",
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexProgressSeparatorWidth",
+                                      "strokeAlignment": "outer",
                                       "children": [
                                         {
                                           "type": "rectangle",
@@ -21924,6 +22008,9 @@
                                       "height": 6,
                                       "fill": "$plexProgressTrack",
                                       "cornerRadius": "$plexProgressCornerRadius",
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexProgressSeparatorWidth",
+                                      "strokeAlignment": "outer",
                                       "children": [
                                         {
                                           "type": "rectangle",
@@ -22064,6 +22151,9 @@
                                       "height": 6,
                                       "fill": "$plexProgressTrack",
                                       "cornerRadius": "$plexProgressCornerRadius",
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexProgressSeparatorWidth",
+                                      "strokeAlignment": "outer",
                                       "children": [
                                         {
                                           "type": "rectangle",
@@ -22848,6 +22938,9 @@
                                       "height": 6,
                                       "fill": "$plexProgressTrack",
                                       "cornerRadius": "$plexProgressCornerRadius",
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexProgressSeparatorWidth",
+                                      "strokeAlignment": "outer",
                                       "children": [
                                         {
                                           "type": "rectangle",
@@ -22859,6 +22952,20 @@
                                           "height": 6
                                         }
                                       ]
+                                    },
+                                    {
+                                      "type": "rectangle",
+                                      "cornerRadius": "$plexCardCornerRadius",
+                                      "id": "wJnG6",
+                                      "layoutPosition": "absolute",
+                                      "x": 0,
+                                      "y": 0,
+                                      "name": "Focus Separator",
+                                      "width": 440,
+                                      "height": 248,
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexFocusSeparatorWidth",
+                                      "strokeAlignment": "inner"
                                     }
                                   ]
                                 },
@@ -23008,6 +23115,9 @@
                                       "height": 6,
                                       "fill": "$plexProgressTrack",
                                       "cornerRadius": "$plexProgressCornerRadius",
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexProgressSeparatorWidth",
+                                      "strokeAlignment": "outer",
                                       "children": [
                                         {
                                           "type": "rectangle",
@@ -23148,6 +23258,9 @@
                                       "height": 6,
                                       "fill": "$plexProgressTrack",
                                       "cornerRadius": "$plexProgressCornerRadius",
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexProgressSeparatorWidth",
+                                      "strokeAlignment": "outer",
                                       "children": [
                                         {
                                           "type": "rectangle",
@@ -23288,6 +23401,9 @@
                                       "height": 6,
                                       "fill": "$plexProgressTrack",
                                       "cornerRadius": "$plexProgressCornerRadius",
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexProgressSeparatorWidth",
+                                      "strokeAlignment": "outer",
                                       "children": [
                                         {
                                           "type": "rectangle",
@@ -23428,6 +23544,9 @@
                                       "height": 6,
                                       "fill": "$plexProgressTrack",
                                       "cornerRadius": "$plexProgressCornerRadius",
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexProgressSeparatorWidth",
+                                      "strokeAlignment": "outer",
                                       "children": [
                                         {
                                           "type": "rectangle",
@@ -24212,6 +24331,9 @@
                                       "height": 6,
                                       "fill": "$plexProgressTrack",
                                       "cornerRadius": "$plexProgressCornerRadius",
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexProgressSeparatorWidth",
+                                      "strokeAlignment": "outer",
                                       "children": [
                                         {
                                           "type": "rectangle",
@@ -24223,6 +24345,20 @@
                                           "height": 6
                                         }
                                       ]
+                                    },
+                                    {
+                                      "type": "rectangle",
+                                      "cornerRadius": "$plexCardCornerRadius",
+                                      "id": "yo4P1",
+                                      "layoutPosition": "absolute",
+                                      "x": 0,
+                                      "y": 0,
+                                      "name": "Focus Separator",
+                                      "width": 440,
+                                      "height": 248,
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexFocusSeparatorWidth",
+                                      "strokeAlignment": "inner"
                                     }
                                   ]
                                 },
@@ -24372,6 +24508,9 @@
                                       "height": 6,
                                       "fill": "$plexProgressTrack",
                                       "cornerRadius": "$plexProgressCornerRadius",
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexProgressSeparatorWidth",
+                                      "strokeAlignment": "outer",
                                       "children": [
                                         {
                                           "type": "rectangle",
@@ -24512,6 +24651,9 @@
                                       "height": 6,
                                       "fill": "$plexProgressTrack",
                                       "cornerRadius": "$plexProgressCornerRadius",
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexProgressSeparatorWidth",
+                                      "strokeAlignment": "outer",
                                       "children": [
                                         {
                                           "type": "rectangle",
@@ -24652,6 +24794,9 @@
                                       "height": 6,
                                       "fill": "$plexProgressTrack",
                                       "cornerRadius": "$plexProgressCornerRadius",
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexProgressSeparatorWidth",
+                                      "strokeAlignment": "outer",
                                       "children": [
                                         {
                                           "type": "rectangle",
@@ -24792,6 +24937,9 @@
                                       "height": 6,
                                       "fill": "$plexProgressTrack",
                                       "cornerRadius": "$plexProgressCornerRadius",
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexProgressSeparatorWidth",
+                                      "strokeAlignment": "outer",
                                       "children": [
                                         {
                                           "type": "rectangle",
@@ -25576,6 +25724,9 @@
                                       "height": 6,
                                       "fill": "$plexProgressTrack",
                                       "cornerRadius": "$plexProgressCornerRadius",
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexProgressSeparatorWidth",
+                                      "strokeAlignment": "outer",
                                       "children": [
                                         {
                                           "type": "rectangle",
@@ -25587,6 +25738,20 @@
                                           "height": 6
                                         }
                                       ]
+                                    },
+                                    {
+                                      "type": "rectangle",
+                                      "cornerRadius": "$plexCardCornerRadius",
+                                      "id": "k8jRrl",
+                                      "layoutPosition": "absolute",
+                                      "x": 0,
+                                      "y": 0,
+                                      "name": "Focus Separator",
+                                      "width": 440,
+                                      "height": 248,
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexFocusSeparatorWidth",
+                                      "strokeAlignment": "inner"
                                     }
                                   ]
                                 },
@@ -25736,6 +25901,9 @@
                                       "height": 6,
                                       "fill": "$plexProgressTrack",
                                       "cornerRadius": "$plexProgressCornerRadius",
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexProgressSeparatorWidth",
+                                      "strokeAlignment": "outer",
                                       "children": [
                                         {
                                           "type": "rectangle",
@@ -25876,6 +26044,9 @@
                                       "height": 6,
                                       "fill": "$plexProgressTrack",
                                       "cornerRadius": "$plexProgressCornerRadius",
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexProgressSeparatorWidth",
+                                      "strokeAlignment": "outer",
                                       "children": [
                                         {
                                           "type": "rectangle",
@@ -26016,6 +26187,9 @@
                                       "height": 6,
                                       "fill": "$plexProgressTrack",
                                       "cornerRadius": "$plexProgressCornerRadius",
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexProgressSeparatorWidth",
+                                      "strokeAlignment": "outer",
                                       "children": [
                                         {
                                           "type": "rectangle",
@@ -26156,6 +26330,9 @@
                                       "height": 6,
                                       "fill": "$plexProgressTrack",
                                       "cornerRadius": "$plexProgressCornerRadius",
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexProgressSeparatorWidth",
+                                      "strokeAlignment": "outer",
                                       "children": [
                                         {
                                           "type": "rectangle",
@@ -26940,6 +27117,9 @@
                                       "height": 6,
                                       "fill": "$plexProgressTrack",
                                       "cornerRadius": "$plexProgressCornerRadius",
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexProgressSeparatorWidth",
+                                      "strokeAlignment": "outer",
                                       "children": [
                                         {
                                           "type": "rectangle",
@@ -26951,6 +27131,20 @@
                                           "height": 6
                                         }
                                       ]
+                                    },
+                                    {
+                                      "type": "rectangle",
+                                      "cornerRadius": "$plexCardCornerRadius",
+                                      "id": "oewRn",
+                                      "layoutPosition": "absolute",
+                                      "x": 0,
+                                      "y": 0,
+                                      "name": "Focus Separator",
+                                      "width": 440,
+                                      "height": 248,
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexFocusSeparatorWidth",
+                                      "strokeAlignment": "inner"
                                     }
                                   ]
                                 },
@@ -27100,6 +27294,9 @@
                                       "height": 6,
                                       "fill": "$plexProgressTrack",
                                       "cornerRadius": "$plexProgressCornerRadius",
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexProgressSeparatorWidth",
+                                      "strokeAlignment": "outer",
                                       "children": [
                                         {
                                           "type": "rectangle",
@@ -27240,6 +27437,9 @@
                                       "height": 6,
                                       "fill": "$plexProgressTrack",
                                       "cornerRadius": "$plexProgressCornerRadius",
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexProgressSeparatorWidth",
+                                      "strokeAlignment": "outer",
                                       "children": [
                                         {
                                           "type": "rectangle",
@@ -27380,6 +27580,9 @@
                                       "height": 6,
                                       "fill": "$plexProgressTrack",
                                       "cornerRadius": "$plexProgressCornerRadius",
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexProgressSeparatorWidth",
+                                      "strokeAlignment": "outer",
                                       "children": [
                                         {
                                           "type": "rectangle",
@@ -27520,6 +27723,9 @@
                                       "height": 6,
                                       "fill": "$plexProgressTrack",
                                       "cornerRadius": "$plexProgressCornerRadius",
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexProgressSeparatorWidth",
+                                      "strokeAlignment": "outer",
                                       "children": [
                                         {
                                           "type": "rectangle",
@@ -28304,6 +28510,9 @@
                                       "height": 6,
                                       "fill": "$plexProgressTrack",
                                       "cornerRadius": "$plexProgressCornerRadius",
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexProgressSeparatorWidth",
+                                      "strokeAlignment": "outer",
                                       "children": [
                                         {
                                           "type": "rectangle",
@@ -28315,6 +28524,20 @@
                                           "height": 6
                                         }
                                       ]
+                                    },
+                                    {
+                                      "type": "rectangle",
+                                      "cornerRadius": "$plexCardCornerRadius",
+                                      "id": "x2h0lG",
+                                      "layoutPosition": "absolute",
+                                      "x": 0,
+                                      "y": 0,
+                                      "name": "Focus Separator",
+                                      "width": 440,
+                                      "height": 248,
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexFocusSeparatorWidth",
+                                      "strokeAlignment": "inner"
                                     }
                                   ]
                                 },
@@ -28464,6 +28687,9 @@
                                       "height": 6,
                                       "fill": "$plexProgressTrack",
                                       "cornerRadius": "$plexProgressCornerRadius",
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexProgressSeparatorWidth",
+                                      "strokeAlignment": "outer",
                                       "children": [
                                         {
                                           "type": "rectangle",
@@ -28604,6 +28830,9 @@
                                       "height": 6,
                                       "fill": "$plexProgressTrack",
                                       "cornerRadius": "$plexProgressCornerRadius",
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexProgressSeparatorWidth",
+                                      "strokeAlignment": "outer",
                                       "children": [
                                         {
                                           "type": "rectangle",
@@ -28744,6 +28973,9 @@
                                       "height": 6,
                                       "fill": "$plexProgressTrack",
                                       "cornerRadius": "$plexProgressCornerRadius",
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexProgressSeparatorWidth",
+                                      "strokeAlignment": "outer",
                                       "children": [
                                         {
                                           "type": "rectangle",
@@ -28884,6 +29116,9 @@
                                       "height": 6,
                                       "fill": "$plexProgressTrack",
                                       "cornerRadius": "$plexProgressCornerRadius",
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexProgressSeparatorWidth",
+                                      "strokeAlignment": "outer",
                                       "children": [
                                         {
                                           "type": "rectangle",
@@ -29668,6 +29903,9 @@
                                       "height": 6,
                                       "fill": "$plexProgressTrack",
                                       "cornerRadius": "$plexProgressCornerRadius",
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexProgressSeparatorWidth",
+                                      "strokeAlignment": "outer",
                                       "children": [
                                         {
                                           "type": "rectangle",
@@ -29679,6 +29917,20 @@
                                           "height": 6
                                         }
                                       ]
+                                    },
+                                    {
+                                      "type": "rectangle",
+                                      "cornerRadius": "$plexCardCornerRadius",
+                                      "id": "rWEei",
+                                      "layoutPosition": "absolute",
+                                      "x": 0,
+                                      "y": 0,
+                                      "name": "Focus Separator",
+                                      "width": 440,
+                                      "height": 248,
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexFocusSeparatorWidth",
+                                      "strokeAlignment": "inner"
                                     }
                                   ]
                                 },
@@ -29828,6 +30080,9 @@
                                       "height": 6,
                                       "fill": "$plexProgressTrack",
                                       "cornerRadius": "$plexProgressCornerRadius",
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexProgressSeparatorWidth",
+                                      "strokeAlignment": "outer",
                                       "children": [
                                         {
                                           "type": "rectangle",
@@ -29968,6 +30223,9 @@
                                       "height": 6,
                                       "fill": "$plexProgressTrack",
                                       "cornerRadius": "$plexProgressCornerRadius",
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexProgressSeparatorWidth",
+                                      "strokeAlignment": "outer",
                                       "children": [
                                         {
                                           "type": "rectangle",
@@ -30108,6 +30366,9 @@
                                       "height": 6,
                                       "fill": "$plexProgressTrack",
                                       "cornerRadius": "$plexProgressCornerRadius",
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexProgressSeparatorWidth",
+                                      "strokeAlignment": "outer",
                                       "children": [
                                         {
                                           "type": "rectangle",
@@ -30248,6 +30509,9 @@
                                       "height": 6,
                                       "fill": "$plexProgressTrack",
                                       "cornerRadius": "$plexProgressCornerRadius",
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexProgressSeparatorWidth",
+                                      "strokeAlignment": "outer",
                                       "children": [
                                         {
                                           "type": "rectangle",
@@ -31032,6 +31296,9 @@
                                       "height": 6,
                                       "fill": "$plexProgressTrack",
                                       "cornerRadius": "$plexProgressCornerRadius",
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexProgressSeparatorWidth",
+                                      "strokeAlignment": "outer",
                                       "children": [
                                         {
                                           "type": "rectangle",
@@ -31043,6 +31310,20 @@
                                           "height": 6
                                         }
                                       ]
+                                    },
+                                    {
+                                      "type": "rectangle",
+                                      "cornerRadius": "$plexCardCornerRadius",
+                                      "id": "YMhgZ",
+                                      "layoutPosition": "absolute",
+                                      "x": 0,
+                                      "y": 0,
+                                      "name": "Focus Separator",
+                                      "width": 440,
+                                      "height": 248,
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexFocusSeparatorWidth",
+                                      "strokeAlignment": "inner"
                                     }
                                   ]
                                 },
@@ -31192,6 +31473,9 @@
                                       "height": 6,
                                       "fill": "$plexProgressTrack",
                                       "cornerRadius": "$plexProgressCornerRadius",
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexProgressSeparatorWidth",
+                                      "strokeAlignment": "outer",
                                       "children": [
                                         {
                                           "type": "rectangle",
@@ -31332,6 +31616,9 @@
                                       "height": 6,
                                       "fill": "$plexProgressTrack",
                                       "cornerRadius": "$plexProgressCornerRadius",
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexProgressSeparatorWidth",
+                                      "strokeAlignment": "outer",
                                       "children": [
                                         {
                                           "type": "rectangle",
@@ -31472,6 +31759,9 @@
                                       "height": 6,
                                       "fill": "$plexProgressTrack",
                                       "cornerRadius": "$plexProgressCornerRadius",
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexProgressSeparatorWidth",
+                                      "strokeAlignment": "outer",
                                       "children": [
                                         {
                                           "type": "rectangle",
@@ -31612,6 +31902,9 @@
                                       "height": 6,
                                       "fill": "$plexProgressTrack",
                                       "cornerRadius": "$plexProgressCornerRadius",
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexProgressSeparatorWidth",
+                                      "strokeAlignment": "outer",
                                       "children": [
                                         {
                                           "type": "rectangle",
@@ -34878,6 +35171,9 @@
                               "height": 6,
                               "fill": "$plexProgressTrack",
                               "cornerRadius": "$plexProgressCornerRadius",
+                              "stroke": "$plexFocusSeparator",
+                              "strokeWidth": "$plexProgressSeparatorWidth",
+                              "strokeAlignment": "outer",
                               "children": [
                                 {
                                   "type": "rectangle",
@@ -35044,6 +35340,9 @@
                               "height": 6,
                               "fill": "$plexProgressTrack",
                               "cornerRadius": "$plexProgressCornerRadius",
+                              "stroke": "$plexFocusSeparator",
+                              "strokeWidth": "$plexProgressSeparatorWidth",
+                              "strokeAlignment": "outer",
                               "children": [
                                 {
                                   "type": "rectangle",
@@ -35184,6 +35483,9 @@
                               "height": 6,
                               "fill": "$plexProgressTrack",
                               "cornerRadius": "$plexProgressCornerRadius",
+                              "stroke": "$plexFocusSeparator",
+                              "strokeWidth": "$plexProgressSeparatorWidth",
+                              "strokeAlignment": "outer",
                               "children": [
                                 {
                                   "type": "rectangle",
@@ -35324,6 +35626,9 @@
                               "height": 6,
                               "fill": "$plexProgressTrack",
                               "cornerRadius": "$plexProgressCornerRadius",
+                              "stroke": "$plexFocusSeparator",
+                              "strokeWidth": "$plexProgressSeparatorWidth",
+                              "strokeAlignment": "outer",
                               "children": [
                                 {
                                   "type": "rectangle",
@@ -35464,6 +35769,9 @@
                               "height": 6,
                               "fill": "$plexProgressTrack",
                               "cornerRadius": "$plexProgressCornerRadius",
+                              "stroke": "$plexFocusSeparator",
+                              "strokeWidth": "$plexProgressSeparatorWidth",
+                              "strokeAlignment": "outer",
                               "children": [
                                 {
                                   "type": "rectangle",
@@ -35806,6 +36114,9 @@
                   "height": 52,
                   "fill": "$plexTabSelectedFill",
                   "cornerRadius": "$plexCircleCornerRadius",
+                  "stroke": "$plexSelectedStroke",
+                  "strokeWidth": "$plexSelectedStrokeWidth",
+                  "strokeAlignment": "inner",
                   "gap": "$plexSpace8",
                   "padding": [
                     "$plexSpace0",
@@ -36480,6 +36791,9 @@
                               "height": 6,
                               "fill": "$plexProgressTrack",
                               "cornerRadius": "$plexProgressCornerRadius",
+                              "stroke": "$plexFocusSeparator",
+                              "strokeWidth": "$plexProgressSeparatorWidth",
+                              "strokeAlignment": "outer",
                               "children": [
                                 {
                                   "type": "rectangle",
@@ -36646,6 +36960,9 @@
                               "height": 6,
                               "fill": "$plexProgressTrack",
                               "cornerRadius": "$plexProgressCornerRadius",
+                              "stroke": "$plexFocusSeparator",
+                              "strokeWidth": "$plexProgressSeparatorWidth",
+                              "strokeAlignment": "outer",
                               "children": [
                                 {
                                   "type": "rectangle",
@@ -36786,6 +37103,9 @@
                               "height": 6,
                               "fill": "$plexProgressTrack",
                               "cornerRadius": "$plexProgressCornerRadius",
+                              "stroke": "$plexFocusSeparator",
+                              "strokeWidth": "$plexProgressSeparatorWidth",
+                              "strokeAlignment": "outer",
                               "children": [
                                 {
                                   "type": "rectangle",
@@ -36926,6 +37246,9 @@
                               "height": 6,
                               "fill": "$plexProgressTrack",
                               "cornerRadius": "$plexProgressCornerRadius",
+                              "stroke": "$plexFocusSeparator",
+                              "strokeWidth": "$plexProgressSeparatorWidth",
+                              "strokeAlignment": "outer",
                               "children": [
                                 {
                                   "type": "rectangle",
@@ -37066,6 +37389,9 @@
                               "height": 6,
                               "fill": "$plexProgressTrack",
                               "cornerRadius": "$plexProgressCornerRadius",
+                              "stroke": "$plexFocusSeparator",
+                              "strokeWidth": "$plexProgressSeparatorWidth",
+                              "strokeAlignment": "outer",
                               "children": [
                                 {
                                   "type": "rectangle",
@@ -37412,7 +37738,7 @@
                           "id": "q1QI9",
                           "name": "Profile Title",
                           "fill": "$plexTextPrimary",
-                          "content": "Profile",
+                          "content": "Kestrel",
                           "fontFamily": "$plexFontFamily",
                           "fontSize": "$plexBodySize",
                           "fontWeight": "600"
@@ -37490,6 +37816,9 @@
                   "height": 72,
                   "fill": "$plexTabSelectedFill",
                   "cornerRadius": "$plexCircleCornerRadius",
+                  "stroke": "$plexSelectedStroke",
+                  "strokeWidth": "$plexSelectedStrokeWidth",
+                  "strokeAlignment": "inner",
                   "gap": "$plexSpace20",
                   "padding": [
                     "$plexSpace0",
@@ -37632,6 +37961,49 @@
                       "name": "Sidebar Label",
                       "fill": "$plexTextSecondary",
                       "content": "Kids Movies",
+                      "fontFamily": "$plexFontFamily",
+                      "fontSize": "$plexBodySize",
+                      "fontWeight": "500"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "ociTV",
+                  "name": "Spacer",
+                  "width": 1,
+                  "height": "fill_container"
+                },
+                {
+                  "type": "frame",
+                  "id": "SfXnv",
+                  "name": "Sidebar Item: Appearance",
+                  "width": "fill_container",
+                  "height": 72,
+                  "cornerRadius": "$plexCircleCornerRadius",
+                  "gap": "$plexSpace20",
+                  "padding": [
+                    0,
+                    "$plexSpace24"
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "YxCuq",
+                      "name": "Icon: settings",
+                      "width": 32,
+                      "height": 32,
+                      "icon": "settings",
+                      "library": "lucide",
+                      "fill": "$plexTextSecondary"
+                    },
+                    {
+                      "type": "text",
+                      "id": "bbXDb",
+                      "name": "Text: Appearance",
+                      "fill": "$plexTextSecondary",
+                      "content": "Appearance",
                       "fontFamily": "$plexFontFamily",
                       "fontSize": "$plexBodySize",
                       "fontWeight": "500"
@@ -40917,31 +41289,9 @@
                         }
                       ],
                       "cornerRadius": "$plexPosterCornerRadius",
-                      "stroke": {
-                        "type": "gradient",
-                        "gradientType": "linear",
-                        "enabled": true,
-                        "rotation": 180,
-                        "size": {
-                          "height": 1
-                        },
-                        "colors": [
-                          {
-                            "color": "$plexGlassRimTop",
-                            "position": 0
-                          },
-                          {
-                            "color": "$plexGlassRimMiddle",
-                            "position": 0.5
-                          },
-                          {
-                            "color": "$plexGlassRimBottom",
-                            "position": 1
-                          }
-                        ]
-                      },
-                      "strokeWidth": 3,
-                      "strokeAlignment": "inner",
+                      "stroke": "$plexFocusRing",
+                      "strokeWidth": "$plexFocusRingWidth",
+                      "strokeAlignment": "outer",
                       "effect": {
                         "type": "shadow",
                         "shadowType": "outer",
@@ -40974,6 +41324,20 @@
                           "fontSize": 26,
                           "fontWeight": "normal",
                           "letterSpacing": 1
+                        },
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": "$plexPosterCornerRadius",
+                          "id": "H1CXAM",
+                          "layoutPosition": "absolute",
+                          "x": 0,
+                          "y": 0,
+                          "name": "Focus Separator",
+                          "width": 239,
+                          "height": 359,
+                          "stroke": "$plexFocusSeparator",
+                          "strokeWidth": "$plexFocusSeparatorWidth",
+                          "strokeAlignment": "inner"
                         }
                       ]
                     },
@@ -41115,6 +41479,9 @@
                           "height": 6,
                           "fill": "$plexProgressTrack",
                           "cornerRadius": "$plexProgressCornerRadius",
+                          "stroke": "$plexFocusSeparator",
+                          "strokeWidth": "$plexProgressSeparatorWidth",
+                          "strokeAlignment": "outer",
                           "children": [
                             {
                               "type": "rectangle",
@@ -41992,6 +42359,9 @@
                           "height": 6,
                           "fill": "$plexProgressTrack",
                           "cornerRadius": "$plexProgressCornerRadius",
+                          "stroke": "$plexFocusSeparator",
+                          "strokeWidth": "$plexProgressSeparatorWidth",
+                          "strokeAlignment": "outer",
                           "children": [
                             {
                               "type": "rectangle",
@@ -42890,6 +43260,9 @@
                           "height": 6,
                           "fill": "$plexProgressTrack",
                           "cornerRadius": "$plexProgressCornerRadius",
+                          "stroke": "$plexFocusSeparator",
+                          "strokeWidth": "$plexProgressSeparatorWidth",
+                          "strokeAlignment": "outer",
                           "children": [
                             {
                               "type": "rectangle",
@@ -47024,6 +47397,9 @@
                           "height": 6,
                           "fill": "$plexProgressTrack",
                           "cornerRadius": "$plexProgressCornerRadius",
+                          "stroke": "$plexFocusSeparator",
+                          "strokeWidth": "$plexProgressSeparatorWidth",
+                          "strokeAlignment": "outer",
                           "children": [
                             {
                               "type": "rectangle",
@@ -47901,6 +48277,9 @@
                           "height": 6,
                           "fill": "$plexProgressTrack",
                           "cornerRadius": "$plexProgressCornerRadius",
+                          "stroke": "$plexFocusSeparator",
+                          "strokeWidth": "$plexProgressSeparatorWidth",
+                          "strokeAlignment": "outer",
                           "children": [
                             {
                               "type": "rectangle",
@@ -47983,31 +48362,9 @@
                         }
                       ],
                       "cornerRadius": "$plexPosterCornerRadius",
-                      "stroke": {
-                        "type": "gradient",
-                        "gradientType": "linear",
-                        "enabled": true,
-                        "rotation": 180,
-                        "size": {
-                          "height": 1
-                        },
-                        "colors": [
-                          {
-                            "color": "$plexGlassRimTop",
-                            "position": 0
-                          },
-                          {
-                            "color": "$plexGlassRimMiddle",
-                            "position": 0.5
-                          },
-                          {
-                            "color": "$plexGlassRimBottom",
-                            "position": 1
-                          }
-                        ]
-                      },
-                      "strokeWidth": 3,
-                      "strokeAlignment": "inner",
+                      "stroke": "$plexFocusRing",
+                      "strokeWidth": "$plexFocusRingWidth",
+                      "strokeAlignment": "outer",
                       "effect": {
                         "type": "shadow",
                         "shadowType": "outer",
@@ -48061,6 +48418,20 @@
                             },
                             "blur": 6
                           }
+                        },
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": "$plexPosterCornerRadius",
+                          "id": "H42swY",
+                          "layoutPosition": "absolute",
+                          "x": 0,
+                          "y": 0,
+                          "name": "Focus Separator",
+                          "width": 202,
+                          "height": 304,
+                          "stroke": "$plexFocusSeparator",
+                          "strokeWidth": "$plexFocusSeparatorWidth",
+                          "strokeAlignment": "inner"
                         }
                       ]
                     },
@@ -48818,6 +49189,9 @@
                           "height": 6,
                           "fill": "$plexProgressTrack",
                           "cornerRadius": "$plexProgressCornerRadius",
+                          "stroke": "$plexFocusSeparator",
+                          "strokeWidth": "$plexProgressSeparatorWidth",
+                          "strokeAlignment": "outer",
                           "children": [
                             {
                               "type": "rectangle",
@@ -52426,31 +52800,9 @@
                         }
                       ],
                       "cornerRadius": "$plexPosterCornerRadius",
-                      "stroke": {
-                        "type": "gradient",
-                        "gradientType": "linear",
-                        "enabled": true,
-                        "rotation": 180,
-                        "size": {
-                          "height": 1
-                        },
-                        "colors": [
-                          {
-                            "color": "$plexGlassRimTop",
-                            "position": 0
-                          },
-                          {
-                            "color": "$plexGlassRimMiddle",
-                            "position": 0.5
-                          },
-                          {
-                            "color": "$plexGlassRimBottom",
-                            "position": 1
-                          }
-                        ]
-                      },
-                      "strokeWidth": 3,
-                      "strokeAlignment": "inner",
+                      "stroke": "$plexFocusRing",
+                      "strokeWidth": "$plexFocusRingWidth",
+                      "strokeAlignment": "outer",
                       "effect": {
                         "type": "shadow",
                         "shadowType": "outer",
@@ -52504,6 +52856,20 @@
                             },
                             "blur": 6
                           }
+                        },
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": "$plexPosterCornerRadius",
+                          "id": "SbGzP",
+                          "layoutPosition": "absolute",
+                          "x": 0,
+                          "y": 0,
+                          "name": "Focus Separator",
+                          "width": 286,
+                          "height": 429,
+                          "stroke": "$plexFocusSeparator",
+                          "strokeWidth": "$plexFocusSeparatorWidth",
+                          "strokeAlignment": "inner"
                         }
                       ]
                     },
@@ -52764,6 +53130,9 @@
                           "height": 6,
                           "fill": "$plexProgressTrack",
                           "cornerRadius": "$plexProgressCornerRadius",
+                          "stroke": "$plexFocusSeparator",
+                          "strokeWidth": "$plexProgressSeparatorWidth",
+                          "strokeAlignment": "outer",
                           "children": [
                             {
                               "type": "rectangle",
@@ -53641,6 +54010,9 @@
                           "height": 6,
                           "fill": "$plexProgressTrack",
                           "cornerRadius": "$plexProgressCornerRadius",
+                          "stroke": "$plexFocusSeparator",
+                          "strokeWidth": "$plexProgressSeparatorWidth",
+                          "strokeAlignment": "outer",
                           "children": [
                             {
                               "type": "rectangle",
@@ -54539,6 +54911,9 @@
                           "height": 6,
                           "fill": "$plexProgressTrack",
                           "cornerRadius": "$plexProgressCornerRadius",
+                          "stroke": "$plexFocusSeparator",
+                          "strokeWidth": "$plexProgressSeparatorWidth",
+                          "strokeAlignment": "outer",
                           "children": [
                             {
                               "type": "rectangle",
@@ -63889,7 +64264,7 @@
               "x": 1180,
               "y": 700,
               "name": "Jump Hint",
-              "fill": "$plexSurfaceRaised",
+              "fill": "$plexMenuFill",
               "cornerRadius": "$plexCardCornerRadius",
               "stroke": "$plexStroke",
               "strokeWidth": 1,
@@ -65686,6 +66061,9 @@
                   "height": 60,
                   "fill": "$plexTabSelectedFill",
                   "cornerRadius": "$plexButtonCornerRadius",
+                  "stroke": "$plexSelectedStroke",
+                  "strokeWidth": "$plexSelectedStrokeWidth",
+                  "strokeAlignment": "inner",
                   "gap": "$plexSpace12",
                   "padding": [
                     0,
@@ -66364,6 +66742,9 @@
                           "height": 6,
                           "fill": "$plexProgressTrack",
                           "cornerRadius": "$plexProgressCornerRadius",
+                          "stroke": "$plexFocusSeparator",
+                          "strokeWidth": "$plexProgressSeparatorWidth",
+                          "strokeAlignment": "outer",
                           "children": [
                             {
                               "type": "rectangle",
@@ -67241,6 +67622,9 @@
                           "height": 6,
                           "fill": "$plexProgressTrack",
                           "cornerRadius": "$plexProgressCornerRadius",
+                          "stroke": "$plexFocusSeparator",
+                          "strokeWidth": "$plexProgressSeparatorWidth",
+                          "strokeAlignment": "outer",
                           "children": [
                             {
                               "type": "rectangle",
@@ -68139,6 +68523,9 @@
                           "height": 6,
                           "fill": "$plexProgressTrack",
                           "cornerRadius": "$plexProgressCornerRadius",
+                          "stroke": "$plexFocusSeparator",
+                          "strokeWidth": "$plexProgressSeparatorWidth",
+                          "strokeAlignment": "outer",
                           "children": [
                             {
                               "type": "rectangle",
@@ -68628,7 +69015,7 @@
                       "height": 28,
                       "icon": "check",
                       "library": "lucide",
-                      "fill": "$plexTextPrimary"
+                      "fill": "$plexSelectedMark"
                     },
                     {
                       "type": "text",
@@ -69204,6 +69591,9 @@
                   "height": 60,
                   "fill": "$plexTabSelectedFill",
                   "cornerRadius": "$plexButtonCornerRadius",
+                  "stroke": "$plexSelectedStroke",
+                  "strokeWidth": "$plexSelectedStrokeWidth",
+                  "strokeAlignment": "inner",
                   "gap": "$plexSpace12",
                   "padding": [
                     0,
@@ -69816,6 +70206,9 @@
                           "height": 6,
                           "fill": "$plexProgressTrack",
                           "cornerRadius": "$plexProgressCornerRadius",
+                          "stroke": "$plexFocusSeparator",
+                          "strokeWidth": "$plexProgressSeparatorWidth",
+                          "strokeAlignment": "outer",
                           "children": [
                             {
                               "type": "rectangle",
@@ -70693,6 +71086,9 @@
                           "height": 6,
                           "fill": "$plexProgressTrack",
                           "cornerRadius": "$plexProgressCornerRadius",
+                          "stroke": "$plexFocusSeparator",
+                          "strokeWidth": "$plexProgressSeparatorWidth",
+                          "strokeAlignment": "outer",
                           "children": [
                             {
                               "type": "rectangle",
@@ -71591,6 +71987,9 @@
                           "height": 6,
                           "fill": "$plexProgressTrack",
                           "cornerRadius": "$plexProgressCornerRadius",
+                          "stroke": "$plexFocusSeparator",
+                          "strokeWidth": "$plexProgressSeparatorWidth",
+                          "strokeAlignment": "outer",
                           "children": [
                             {
                               "type": "rectangle",
@@ -72246,7 +72645,7 @@
                       "height": 28,
                       "icon": "check",
                       "library": "lucide",
-                      "fill": "$plexTextPrimary"
+                      "fill": "$plexSelectedMark"
                     },
                     {
                       "type": "text",
@@ -72489,7 +72888,7 @@
                       "height": 28,
                       "icon": "check",
                       "library": "lucide",
-                      "fill": "$plexTextPrimary"
+                      "fill": "$plexSelectedMark"
                     },
                     {
                       "type": "text",
@@ -73049,6 +73448,9 @@
                   "height": 60,
                   "fill": "$plexTabSelectedFill",
                   "cornerRadius": "$plexButtonCornerRadius",
+                  "stroke": "$plexSelectedStroke",
+                  "strokeWidth": "$plexSelectedStrokeWidth",
+                  "strokeAlignment": "inner",
                   "gap": "$plexSpace12",
                   "padding": [
                     0,
@@ -73595,6 +73997,9 @@
                           "height": 6,
                           "fill": "$plexProgressTrack",
                           "cornerRadius": "$plexProgressCornerRadius",
+                          "stroke": "$plexFocusSeparator",
+                          "strokeWidth": "$plexProgressSeparatorWidth",
+                          "strokeAlignment": "outer",
                           "children": [
                             {
                               "type": "rectangle",
@@ -74472,6 +74877,9 @@
                           "height": 6,
                           "fill": "$plexProgressTrack",
                           "cornerRadius": "$plexProgressCornerRadius",
+                          "stroke": "$plexFocusSeparator",
+                          "strokeWidth": "$plexProgressSeparatorWidth",
+                          "strokeAlignment": "outer",
                           "children": [
                             {
                               "type": "rectangle",
@@ -75370,6 +75778,9 @@
                           "height": 6,
                           "fill": "$plexProgressTrack",
                           "cornerRadius": "$plexProgressCornerRadius",
+                          "stroke": "$plexFocusSeparator",
+                          "strokeWidth": "$plexProgressSeparatorWidth",
+                          "strokeAlignment": "outer",
                           "children": [
                             {
                               "type": "rectangle",
@@ -76727,7 +77138,7 @@
                   "id": "b3jb0",
                   "name": "Button: Filter · 3",
                   "height": 60,
-                  "fill": "$plexButtonFill",
+                  "fill": "$plexTabSelectedFill",
                   "cornerRadius": "$plexButtonCornerRadius",
                   "stroke": {
                     "type": "gradient",
@@ -83797,7 +84208,7 @@
                               "id": "v3204L",
                               "name": "Card Subtitle",
                               "fill": "$plexTextTertiary",
-                              "content": "S1 · E7  ·  31 min left",
+                              "content": "S1 · E7  ·  34 min left",
                               "fontFamily": "$plexFontFamily",
                               "fontSize": "$plexCaption1Size",
                               "fontWeight": "normal"
@@ -88230,6 +88641,9 @@
                           "height": 6,
                           "fill": "$plexProgressTrack",
                           "cornerRadius": "$plexProgressCornerRadius",
+                          "stroke": "$plexFocusSeparator",
+                          "strokeWidth": "$plexProgressSeparatorWidth",
+                          "strokeAlignment": "outer",
                           "children": [
                             {
                               "type": "rectangle",
@@ -89047,31 +89461,9 @@
                         }
                       ],
                       "cornerRadius": "$plexPosterCornerRadius",
-                      "stroke": {
-                        "type": "gradient",
-                        "gradientType": "linear",
-                        "enabled": true,
-                        "rotation": 180,
-                        "size": {
-                          "height": 1
-                        },
-                        "colors": [
-                          {
-                            "color": "$plexGlassRimTop",
-                            "position": 0
-                          },
-                          {
-                            "color": "$plexGlassRimMiddle",
-                            "position": 0.5
-                          },
-                          {
-                            "color": "$plexGlassRimBottom",
-                            "position": 1
-                          }
-                        ]
-                      },
-                      "strokeWidth": 3,
-                      "strokeAlignment": "inner",
+                      "stroke": "$plexFocusRing",
+                      "strokeWidth": "$plexFocusRingWidth",
+                      "strokeAlignment": "outer",
                       "effect": {
                         "type": "shadow",
                         "shadowType": "outer",
@@ -89116,6 +89508,9 @@
                           "height": 6,
                           "fill": "$plexProgressTrack",
                           "cornerRadius": "$plexProgressCornerRadius",
+                          "stroke": "$plexFocusSeparator",
+                          "strokeWidth": "$plexProgressSeparatorWidth",
+                          "strokeAlignment": "outer",
                           "children": [
                             {
                               "type": "rectangle",
@@ -89127,6 +89522,20 @@
                               "height": 6
                             }
                           ]
+                        },
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": "$plexPosterCornerRadius",
+                          "id": "CZ7Ww",
+                          "layoutPosition": "absolute",
+                          "x": 0,
+                          "y": 0,
+                          "name": "Focus Separator",
+                          "width": 239,
+                          "height": 359,
+                          "stroke": "$plexFocusSeparator",
+                          "strokeWidth": "$plexFocusSeparatorWidth",
+                          "strokeAlignment": "inner"
                         }
                       ]
                     },
@@ -89765,6 +90174,9 @@
                           "height": 6,
                           "fill": "$plexProgressTrack",
                           "cornerRadius": "$plexProgressCornerRadius",
+                          "stroke": "$plexFocusSeparator",
+                          "strokeWidth": "$plexProgressSeparatorWidth",
+                          "strokeAlignment": "outer",
                           "children": [
                             {
                               "type": "rectangle",
@@ -91069,6 +91481,9 @@
                           "height": 6,
                           "fill": "$plexProgressTrack",
                           "cornerRadius": "$plexProgressCornerRadius",
+                          "stroke": "$plexFocusSeparator",
+                          "strokeWidth": "$plexProgressSeparatorWidth",
+                          "strokeAlignment": "outer",
                           "children": [
                             {
                               "type": "rectangle",
@@ -91946,6 +92361,9 @@
                           "height": 6,
                           "fill": "$plexProgressTrack",
                           "cornerRadius": "$plexProgressCornerRadius",
+                          "stroke": "$plexFocusSeparator",
+                          "strokeWidth": "$plexProgressSeparatorWidth",
+                          "strokeAlignment": "outer",
                           "children": [
                             {
                               "type": "rectangle",
@@ -92585,6 +93003,9 @@
                           "height": 6,
                           "fill": "$plexProgressTrack",
                           "cornerRadius": "$plexProgressCornerRadius",
+                          "stroke": "$plexFocusSeparator",
+                          "strokeWidth": "$plexProgressSeparatorWidth",
+                          "strokeAlignment": "outer",
                           "children": [
                             {
                               "type": "rectangle",
@@ -94293,6 +94714,9 @@
                           "height": 6,
                           "fill": "$plexProgressTrack",
                           "cornerRadius": "$plexProgressCornerRadius",
+                          "stroke": "$plexFocusSeparator",
+                          "strokeWidth": "$plexProgressSeparatorWidth",
+                          "strokeAlignment": "outer",
                           "children": [
                             {
                               "type": "rectangle",
@@ -95170,6 +95594,9 @@
                           "height": 6,
                           "fill": "$plexProgressTrack",
                           "cornerRadius": "$plexProgressCornerRadius",
+                          "stroke": "$plexFocusSeparator",
+                          "strokeWidth": "$plexProgressSeparatorWidth",
+                          "strokeAlignment": "outer",
                           "children": [
                             {
                               "type": "rectangle",
@@ -95809,6 +96236,9 @@
                           "height": 6,
                           "fill": "$plexProgressTrack",
                           "cornerRadius": "$plexProgressCornerRadius",
+                          "stroke": "$plexFocusSeparator",
+                          "strokeWidth": "$plexProgressSeparatorWidth",
+                          "strokeAlignment": "outer",
                           "children": [
                             {
                               "type": "rectangle",
@@ -97377,6 +97807,9 @@
                           "height": 6,
                           "fill": "$plexProgressTrack",
                           "cornerRadius": "$plexProgressCornerRadius",
+                          "stroke": "$plexFocusSeparator",
+                          "strokeWidth": "$plexProgressSeparatorWidth",
+                          "strokeAlignment": "outer",
                           "children": [
                             {
                               "type": "rectangle",
@@ -98254,6 +98687,9 @@
                           "height": 6,
                           "fill": "$plexProgressTrack",
                           "cornerRadius": "$plexProgressCornerRadius",
+                          "stroke": "$plexFocusSeparator",
+                          "strokeWidth": "$plexProgressSeparatorWidth",
+                          "strokeAlignment": "outer",
                           "children": [
                             {
                               "type": "rectangle",
@@ -98893,6 +99329,9 @@
                           "height": 6,
                           "fill": "$plexProgressTrack",
                           "cornerRadius": "$plexProgressCornerRadius",
+                          "stroke": "$plexFocusSeparator",
+                          "strokeWidth": "$plexProgressSeparatorWidth",
+                          "strokeAlignment": "outer",
                           "children": [
                             {
                               "type": "rectangle",
@@ -99615,7 +100054,7 @@
                 {
                   "type": "frame",
                   "id": "UrFKf",
-                  "name": "Tab: Profile",
+                  "name": "Tab: Profile (open)",
                   "width": 52,
                   "height": 52,
                   "fill": {
@@ -99638,8 +100077,8 @@
                     ]
                   },
                   "cornerRadius": "$plexCircleCornerRadius",
-                  "stroke": "$plexFocusRing",
-                  "strokeWidth": 3,
+                  "stroke": "$plexTabSelectedFill",
+                  "strokeWidth": "$plexAvatarFocusRingWidth",
                   "strokeAlignment": "outer",
                   "justifyContent": "center",
                   "alignItems": "center",
@@ -99713,6 +100152,9 @@
                   "height": 52,
                   "fill": "$plexTabSelectedFill",
                   "cornerRadius": "$plexCircleCornerRadius",
+                  "stroke": "$plexSelectedStroke",
+                  "strokeWidth": "$plexSelectedStrokeWidth",
+                  "strokeAlignment": "inner",
                   "gap": "$plexSpace8",
                   "padding": [
                     "$plexSpace0",
@@ -104953,7 +105395,7 @@
                           "height": 32,
                           "icon": "circle-alert",
                           "library": "lucide",
-                          "fill": "$plexAccent"
+                          "fill": "$plexError"
                         },
                         {
                           "type": "text",
@@ -108630,7 +109072,7 @@
                           "height": 32,
                           "icon": "circle-alert",
                           "library": "lucide",
-                          "fill": "$plexAccent"
+                          "fill": "$plexError"
                         },
                         {
                           "type": "text",
@@ -111736,7 +112178,7 @@
                       "id": "p3K0rd",
                       "name": "Text: S1 E7 · 31 min left",
                       "fill": "$plexTextTertiary",
-                      "content": "31 min left",
+                      "content": "34 min left",
                       "fontFamily": "$plexFontFamily",
                       "fontSize": "$plexCaption1Size",
                       "fontWeight": "normal"
@@ -112839,7 +113281,7 @@
                       "id": "RFQZC",
                       "name": "Text: 31 min left",
                       "fill": "$plexTextTertiary",
-                      "content": "31 min left",
+                      "content": "34 min left",
                       "fontFamily": "$plexFontFamily",
                       "fontSize": "$plexCaption1Size",
                       "fontWeight": "normal"
@@ -113884,6 +114326,9 @@
                       "height": 6,
                       "fill": "$plexProgressTrack",
                       "cornerRadius": "$plexProgressCornerRadius",
+                      "stroke": "$plexFocusSeparator",
+                      "strokeWidth": "$plexProgressSeparatorWidth",
+                      "strokeAlignment": "outer",
                       "children": [
                         {
                           "type": "rectangle",
@@ -113901,7 +114346,7 @@
                       "id": "W5yOS1",
                       "name": "Text: S1 E7 · 31 min left",
                       "fill": "$plexTextSecondary",
-                      "content": "31 min left",
+                      "content": "34 min left",
                       "fontFamily": "$plexFontFamily",
                       "fontSize": "$plexCaption1Size",
                       "fontWeight": "normal"
@@ -115124,6 +115569,9 @@
                       "height": 6,
                       "fill": "$plexProgressTrack",
                       "cornerRadius": "$plexProgressCornerRadius",
+                      "stroke": "$plexFocusSeparator",
+                      "strokeWidth": "$plexProgressSeparatorWidth",
+                      "strokeAlignment": "outer",
                       "children": [
                         {
                           "type": "rectangle",
@@ -115141,7 +115589,7 @@
                       "id": "GYraD",
                       "name": "Text: 31 min left",
                       "fill": "$plexTextSecondary",
-                      "content": "31 min left",
+                      "content": "34 min left",
                       "fontFamily": "$plexFontFamily",
                       "fontSize": "$plexCaption1Size",
                       "fontWeight": "normal"
@@ -115686,6 +116134,9 @@
                               "height": 6,
                               "fill": "$plexProgressTrack",
                               "cornerRadius": "$plexProgressCornerRadius",
+                              "stroke": "$plexFocusSeparator",
+                              "strokeWidth": "$plexProgressSeparatorWidth",
+                              "strokeAlignment": "outer",
                               "children": [
                                 {
                                   "type": "rectangle",
@@ -116830,7 +117281,7 @@
                           "id": "avi7M",
                           "name": "Text: 31 min left",
                           "fill": "$plexTextTertiary",
-                          "content": "31 min left",
+                          "content": "34 min left",
                           "fontFamily": "$plexFontFamily",
                           "fontSize": "$plexCaption1Size",
                           "fontWeight": "normal"
@@ -117314,6 +117765,9 @@
                       "height": 52,
                       "fill": "$plexTabSelectedFill",
                       "cornerRadius": "$plexCircleCornerRadius",
+                      "stroke": "$plexSelectedStroke",
+                      "strokeWidth": "$plexSelectedStrokeWidth",
+                      "strokeAlignment": "inner",
                       "padding": [
                         0,
                         "$plexSpace24"
@@ -117488,6 +117942,9 @@
                           "height": 6,
                           "fill": "$plexProgressTrack",
                           "cornerRadius": "$plexProgressCornerRadius",
+                          "stroke": "$plexFocusSeparator",
+                          "strokeWidth": "$plexProgressSeparatorWidth",
+                          "strokeAlignment": "outer",
                           "children": [
                             {
                               "type": "rectangle",
@@ -117505,7 +117962,7 @@
                           "id": "XdrqW",
                           "name": "Text: E7 · 31 min left",
                           "fill": "$plexTextSecondary",
-                          "content": "31 min left",
+                          "content": "34 min left",
                           "fontFamily": "$plexFontFamily",
                           "fontSize": "$plexCaption1Size",
                           "fontWeight": "normal"
@@ -117933,31 +118390,9 @@
                             }
                           ],
                           "cornerRadius": "$plexCardCornerRadius",
-                          "stroke": {
-                            "type": "gradient",
-                            "gradientType": "linear",
-                            "enabled": true,
-                            "rotation": 180,
-                            "size": {
-                              "height": 1
-                            },
-                            "colors": [
-                              {
-                                "color": "$plexGlassRimTop",
-                                "position": 0
-                              },
-                              {
-                                "color": "$plexGlassRimMiddle",
-                                "position": 0.5
-                              },
-                              {
-                                "color": "$plexGlassRimBottom",
-                                "position": 1
-                              }
-                            ]
-                          },
-                          "strokeWidth": 3,
-                          "strokeAlignment": "inner",
+                          "stroke": "$plexFocusRing",
+                          "strokeWidth": "$plexFocusRingWidth",
+                          "strokeAlignment": "outer",
                           "effect": {
                             "type": "shadow",
                             "shadowType": "outer",
@@ -118002,6 +118437,9 @@
                               "height": 6,
                               "fill": "$plexProgressTrack",
                               "cornerRadius": "$plexProgressCornerRadius",
+                              "stroke": "$plexFocusSeparator",
+                              "strokeWidth": "$plexProgressSeparatorWidth",
+                              "strokeAlignment": "outer",
                               "children": [
                                 {
                                   "type": "rectangle",
@@ -118013,6 +118451,20 @@
                                   "height": 6
                                 }
                               ]
+                            },
+                            {
+                              "type": "rectangle",
+                              "cornerRadius": "$plexCardCornerRadius",
+                              "id": "cd4QT",
+                              "layoutPosition": "absolute",
+                              "x": 0,
+                              "y": 0,
+                              "name": "Focus Separator",
+                              "width": 440,
+                              "height": 248,
+                              "stroke": "$plexFocusSeparator",
+                              "strokeWidth": "$plexFocusSeparatorWidth",
+                              "strokeAlignment": "inner"
                             }
                           ]
                         },
@@ -120084,31 +120536,9 @@
                             }
                           ],
                           "cornerRadius": "$plexCardCornerRadius",
-                          "stroke": {
-                            "type": "gradient",
-                            "gradientType": "linear",
-                            "enabled": true,
-                            "rotation": 180,
-                            "size": {
-                              "height": 1
-                            },
-                            "colors": [
-                              {
-                                "color": "$plexGlassRimTop",
-                                "position": 0
-                              },
-                              {
-                                "color": "$plexGlassRimMiddle",
-                                "position": 0.5
-                              },
-                              {
-                                "color": "$plexGlassRimBottom",
-                                "position": 1
-                              }
-                            ]
-                          },
-                          "strokeWidth": 3,
-                          "strokeAlignment": "inner",
+                          "stroke": "$plexFocusRing",
+                          "strokeWidth": "$plexFocusRingWidth",
+                          "strokeAlignment": "outer",
                           "effect": {
                             "type": "shadow",
                             "shadowType": "outer",
@@ -120141,6 +120571,20 @@
                               "fontSize": 48,
                               "fontWeight": "normal",
                               "letterSpacing": 1
+                            },
+                            {
+                              "type": "rectangle",
+                              "cornerRadius": "$plexCardCornerRadius",
+                              "id": "XxFSo",
+                              "layoutPosition": "absolute",
+                              "x": 0,
+                              "y": 0,
+                              "name": "Focus Separator",
+                              "width": 440,
+                              "height": 248,
+                              "stroke": "$plexFocusSeparator",
+                              "strokeWidth": "$plexFocusSeparatorWidth",
+                              "strokeAlignment": "inner"
                             }
                           ]
                         },
@@ -123746,6 +124190,9 @@
                       "height": 6,
                       "fill": "$plexProgressTrack",
                       "cornerRadius": "$plexProgressCornerRadius",
+                      "stroke": "$plexFocusSeparator",
+                      "strokeWidth": "$plexProgressSeparatorWidth",
+                      "strokeAlignment": "outer",
                       "children": [
                         {
                           "type": "rectangle",
@@ -124347,7 +124794,7 @@
                       "height": 28,
                       "icon": "check",
                       "library": "lucide",
-                      "fill": "$plexTextPrimary"
+                      "fill": "$plexSelectedMark"
                     },
                     {
                       "type": "frame",
@@ -125503,7 +125950,7 @@
                               "id": "fUqht",
                               "name": "Card Subtitle",
                               "fill": "$plexTextTertiary",
-                              "content": "S1 · E7  ·  31 min left",
+                              "content": "S1 · E7  ·  34 min left",
                               "fontFamily": "$plexFontFamily",
                               "fontSize": "$plexCaption1Size",
                               "fontWeight": "normal"
@@ -127378,7 +127825,7 @@
                           "id": "t4NF9",
                           "name": "Text: 31 min left",
                           "fill": "$plexTextTertiary",
-                          "content": "31 min left",
+                          "content": "34 min left",
                           "fontFamily": "$plexFontFamily",
                           "fontSize": "$plexCaption1Size",
                           "fontWeight": "normal"
@@ -127723,7 +128170,7 @@
                       "fill": "$plexTextTertiary",
                       "textGrowth": "fixed-width",
                       "width": 560,
-                      "content": "Ninefold Bay · Season 1 · 31 min left",
+                      "content": "Ninefold Bay · Season 1 · 34 min left",
                       "lineHeight": 1.3,
                       "fontFamily": "$plexFontFamily",
                       "fontSize": "$plexCaption2Size",
@@ -128413,6 +128860,9 @@
                               "height": 6,
                               "fill": "$plexProgressTrack",
                               "cornerRadius": "$plexProgressCornerRadius",
+                              "stroke": "$plexFocusSeparator",
+                              "strokeWidth": "$plexProgressSeparatorWidth",
+                              "strokeAlignment": "outer",
                               "children": [
                                 {
                                   "type": "rectangle",
@@ -128424,6 +128874,20 @@
                                   "height": 6
                                 }
                               ]
+                            },
+                            {
+                              "type": "rectangle",
+                              "cornerRadius": "$plexCardCornerRadius",
+                              "id": "I7qQNs",
+                              "layoutPosition": "absolute",
+                              "x": 0,
+                              "y": 0,
+                              "name": "Focus Separator",
+                              "width": 440,
+                              "height": 248,
+                              "stroke": "$plexFocusSeparator",
+                              "strokeWidth": "$plexFocusSeparatorWidth",
+                              "strokeAlignment": "inner"
                             }
                           ]
                         },
@@ -128573,6 +129037,9 @@
                               "height": 6,
                               "fill": "$plexProgressTrack",
                               "cornerRadius": "$plexProgressCornerRadius",
+                              "stroke": "$plexFocusSeparator",
+                              "strokeWidth": "$plexProgressSeparatorWidth",
+                              "strokeAlignment": "outer",
                               "children": [
                                 {
                                   "type": "rectangle",
@@ -128713,6 +129180,9 @@
                               "height": 6,
                               "fill": "$plexProgressTrack",
                               "cornerRadius": "$plexProgressCornerRadius",
+                              "stroke": "$plexFocusSeparator",
+                              "strokeWidth": "$plexProgressSeparatorWidth",
+                              "strokeAlignment": "outer",
                               "children": [
                                 {
                                   "type": "rectangle",
@@ -128853,6 +129323,9 @@
                               "height": 6,
                               "fill": "$plexProgressTrack",
                               "cornerRadius": "$plexProgressCornerRadius",
+                              "stroke": "$plexFocusSeparator",
+                              "strokeWidth": "$plexProgressSeparatorWidth",
+                              "strokeAlignment": "outer",
                               "children": [
                                 {
                                   "type": "rectangle",
@@ -128993,6 +129466,9 @@
                               "height": 6,
                               "fill": "$plexProgressTrack",
                               "cornerRadius": "$plexProgressCornerRadius",
+                              "stroke": "$plexFocusSeparator",
+                              "strokeWidth": "$plexProgressSeparatorWidth",
+                              "strokeAlignment": "outer",
                               "children": [
                                 {
                                   "type": "rectangle",
@@ -129606,6 +130082,9 @@
                       "height": 52,
                       "fill": "$plexTabSelectedFill",
                       "cornerRadius": "$plexCircleCornerRadius",
+                      "stroke": "$plexSelectedStroke",
+                      "strokeWidth": "$plexSelectedStrokeWidth",
+                      "strokeAlignment": "inner",
                       "padding": [
                         0,
                         "$plexSpace24"
@@ -129780,6 +130259,9 @@
                           "height": 6,
                           "fill": "$plexProgressTrack",
                           "cornerRadius": "$plexProgressCornerRadius",
+                          "stroke": "$plexFocusSeparator",
+                          "strokeWidth": "$plexProgressSeparatorWidth",
+                          "strokeAlignment": "outer",
                           "children": [
                             {
                               "type": "rectangle",
@@ -129797,7 +130279,7 @@
                           "id": "QJOuu",
                           "name": "Text: E7 · 31 min left",
                           "fill": "$plexTextSecondary",
-                          "content": "31 min left",
+                          "content": "34 min left",
                           "fontFamily": "$plexFontFamily",
                           "fontSize": "$plexCaption1Size",
                           "fontWeight": "normal"
@@ -130225,31 +130707,9 @@
                             }
                           ],
                           "cornerRadius": "$plexCardCornerRadius",
-                          "stroke": {
-                            "type": "gradient",
-                            "gradientType": "linear",
-                            "enabled": true,
-                            "rotation": 180,
-                            "size": {
-                              "height": 1
-                            },
-                            "colors": [
-                              {
-                                "color": "$plexGlassRimTop",
-                                "position": 0
-                              },
-                              {
-                                "color": "$plexGlassRimMiddle",
-                                "position": 0.5
-                              },
-                              {
-                                "color": "$plexGlassRimBottom",
-                                "position": 1
-                              }
-                            ]
-                          },
-                          "strokeWidth": 3,
-                          "strokeAlignment": "inner",
+                          "stroke": "$plexFocusRing",
+                          "strokeWidth": "$plexFocusRingWidth",
+                          "strokeAlignment": "outer",
                           "effect": {
                             "type": "shadow",
                             "shadowType": "outer",
@@ -130294,6 +130754,9 @@
                               "height": 6,
                               "fill": "$plexProgressTrack",
                               "cornerRadius": "$plexProgressCornerRadius",
+                              "stroke": "$plexFocusSeparator",
+                              "strokeWidth": "$plexProgressSeparatorWidth",
+                              "strokeAlignment": "outer",
                               "children": [
                                 {
                                   "type": "rectangle",
@@ -130305,6 +130768,20 @@
                                   "height": 6
                                 }
                               ]
+                            },
+                            {
+                              "type": "rectangle",
+                              "cornerRadius": "$plexCardCornerRadius",
+                              "id": "lofSm",
+                              "layoutPosition": "absolute",
+                              "x": 0,
+                              "y": 0,
+                              "name": "Focus Separator",
+                              "width": 440,
+                              "height": 248,
+                              "stroke": "$plexFocusSeparator",
+                              "strokeWidth": "$plexFocusSeparatorWidth",
+                              "strokeAlignment": "inner"
                             }
                           ]
                         },
@@ -130772,7 +131249,7 @@
                       "fill": "$plexTextTertiary",
                       "textGrowth": "fixed-width",
                       "width": 560,
-                      "content": "Ninefold Bay · Season 1 · 31 min left",
+                      "content": "Ninefold Bay · Season 1 · 34 min left",
                       "lineHeight": 1.3,
                       "fontFamily": "$plexFontFamily",
                       "fontSize": "$plexCaption2Size",
@@ -140081,31 +140558,9 @@
                                     }
                                   ],
                                   "cornerRadius": "$plexPosterCornerRadius",
-                                  "stroke": {
-                                    "type": "gradient",
-                                    "gradientType": "linear",
-                                    "enabled": true,
-                                    "rotation": 180,
-                                    "size": {
-                                      "height": 1
-                                    },
-                                    "colors": [
-                                      {
-                                        "color": "$plexGlassRimTop",
-                                        "position": 0
-                                      },
-                                      {
-                                        "color": "$plexGlassRimMiddle",
-                                        "position": 0.5
-                                      },
-                                      {
-                                        "color": "$plexGlassRimBottom",
-                                        "position": 1
-                                      }
-                                    ]
-                                  },
-                                  "strokeWidth": 3,
-                                  "strokeAlignment": "inner",
+                                  "stroke": "$plexFocusRing",
+                                  "strokeWidth": "$plexFocusRingWidth",
+                                  "strokeAlignment": "outer",
                                   "effect": {
                                     "type": "shadow",
                                     "shadowType": "outer",
@@ -140138,6 +140593,20 @@
                                       "fontSize": 20,
                                       "fontWeight": "normal",
                                       "letterSpacing": 1
+                                    },
+                                    {
+                                      "type": "rectangle",
+                                      "cornerRadius": "$plexPosterCornerRadius",
+                                      "id": "eYyau",
+                                      "layoutPosition": "absolute",
+                                      "x": 0,
+                                      "y": 0,
+                                      "name": "Focus Separator",
+                                      "width": 176,
+                                      "height": 264,
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexFocusSeparatorWidth",
+                                      "strokeAlignment": "inner"
                                     }
                                   ]
                                 },
@@ -140793,6 +141262,9 @@
                                       "height": 6,
                                       "fill": "$plexProgressTrack",
                                       "cornerRadius": "$plexProgressCornerRadius",
+                                      "stroke": "$plexFocusSeparator",
+                                      "strokeWidth": "$plexProgressSeparatorWidth",
+                                      "strokeAlignment": "outer",
                                       "children": [
                                         {
                                           "type": "rectangle",
@@ -142622,7 +143094,10 @@
                   "name": "Track",
                   "fill": "$plexProgressTrack",
                   "width": 1760,
-                  "height": 10
+                  "height": 10,
+                  "stroke": "$plexFocusSeparator",
+                  "strokeWidth": "$plexProgressSeparatorWidth",
+                  "strokeAlignment": "outer"
                 },
                 {
                   "type": "rectangle",
@@ -142631,7 +143106,7 @@
                   "x": 0,
                   "y": 20,
                   "name": "Buffered",
-                  "fill": "$plexProgressTrack",
+                  "fill": "$plexProgressBuffered",
                   "width": 634,
                   "height": 10
                 },
@@ -142652,7 +143127,7 @@
                   "x": 506,
                   "y": 11,
                   "name": "Playhead",
-                  "fill": "$plexTextPrimary",
+                  "fill": "$plexProgressFill",
                   "width": 8,
                   "height": 28
                 },
@@ -143098,7 +143573,10 @@
                   "name": "Track",
                   "fill": "$plexProgressTrack",
                   "width": 1760,
-                  "height": 10
+                  "height": 10,
+                  "stroke": "$plexFocusSeparator",
+                  "strokeWidth": "$plexProgressSeparatorWidth",
+                  "strokeAlignment": "outer"
                 },
                 {
                   "type": "rectangle",
@@ -143107,7 +143585,7 @@
                   "x": 0,
                   "y": 20,
                   "name": "Buffered",
-                  "fill": "$plexProgressTrack",
+                  "fill": "$plexProgressBuffered",
                   "width": 634,
                   "height": 10
                 },
@@ -143128,7 +143606,7 @@
                   "x": 506,
                   "y": 11,
                   "name": "Playhead",
-                  "fill": "$plexTextPrimary",
+                  "fill": "$plexProgressFill",
                   "width": 8,
                   "height": 28
                 },
@@ -143623,7 +144101,10 @@
                   "name": "Track",
                   "fill": "$plexProgressTrack",
                   "width": 1760,
-                  "height": 10
+                  "height": 10,
+                  "stroke": "$plexFocusSeparator",
+                  "strokeWidth": "$plexProgressSeparatorWidth",
+                  "strokeAlignment": "outer"
                 },
                 {
                   "type": "rectangle",
@@ -143632,7 +144113,7 @@
                   "x": 0,
                   "y": 20,
                   "name": "Buffered",
-                  "fill": "$plexProgressTrack",
+                  "fill": "$plexProgressBuffered",
                   "width": 634,
                   "height": 10
                 },
@@ -143653,7 +144134,7 @@
                   "x": 506,
                   "y": 11,
                   "name": "Playhead",
-                  "fill": "$plexTextPrimary",
+                  "fill": "$plexProgressFill",
                   "width": 8,
                   "height": 28
                 },
@@ -148247,7 +148728,10 @@
                   "name": "Track",
                   "fill": "$plexProgressTrack",
                   "width": 1760,
-                  "height": 10
+                  "height": 10,
+                  "stroke": "$plexFocusSeparator",
+                  "strokeWidth": "$plexProgressSeparatorWidth",
+                  "strokeAlignment": "outer"
                 },
                 {
                   "type": "rectangle",
@@ -148256,7 +148740,7 @@
                   "x": 0,
                   "y": 20,
                   "name": "Buffered",
-                  "fill": "$plexProgressTrack",
+                  "fill": "$plexProgressBuffered",
                   "width": 634,
                   "height": 10
                 },
@@ -148277,7 +148761,7 @@
                   "x": 506,
                   "y": 11,
                   "name": "Playhead",
-                  "fill": "$plexTextPrimary",
+                  "fill": "$plexProgressFill",
                   "width": 8,
                   "height": 28
                 },
@@ -148494,20 +148978,17 @@
                 {
                   "type": "frame",
                   "id": "ejWlg",
-                  "name": "Focused Control: ellipsis",
+                  "name": "Open Control: ellipsis",
                   "width": 72,
                   "height": 72,
-                  "fill": "$plexFocusFill",
+                  "fill": "$plexTabSelectedFill",
                   "cornerRadius": "$plexCircleCornerRadius",
+                  "stroke": "$plexSelectedStroke",
+                  "strokeWidth": "$plexSelectedStrokeWidth",
+                  "strokeAlignment": "inner",
                   "effect": {
-                    "type": "shadow",
-                    "shadowType": "outer",
-                    "color": "$plexShadow",
-                    "offset": {
-                      "x": 0,
-                      "y": 10
-                    },
-                    "blur": 24
+                    "type": "background_blur",
+                    "radius": 30
                   },
                   "justifyContent": "center",
                   "alignItems": "center",
@@ -148520,7 +149001,7 @@
                       "height": 34,
                       "icon": "ellipsis",
                       "library": "lucide",
-                      "fill": "$plexFocusText"
+                      "fill": "$plexTextPrimary"
                     }
                   ]
                 }
@@ -149084,7 +149565,10 @@
                   "name": "Track",
                   "fill": "$plexProgressTrack",
                   "width": 1760,
-                  "height": 10
+                  "height": 10,
+                  "stroke": "$plexFocusSeparator",
+                  "strokeWidth": "$plexProgressSeparatorWidth",
+                  "strokeAlignment": "outer"
                 },
                 {
                   "type": "rectangle",
@@ -149093,7 +149577,7 @@
                   "x": 0,
                   "y": 20,
                   "name": "Buffered",
-                  "fill": "$plexProgressTrack",
+                  "fill": "$plexProgressBuffered",
                   "width": 634,
                   "height": 10
                 },
@@ -149114,7 +149598,7 @@
                   "x": 506,
                   "y": 11,
                   "name": "Playhead",
-                  "fill": "$plexTextPrimary",
+                  "fill": "$plexProgressFill",
                   "width": 8,
                   "height": 28
                 },
@@ -149279,20 +149763,17 @@
                 {
                   "type": "frame",
                   "id": "ohSHg",
-                  "name": "Focused Control: audio-lines",
+                  "name": "Open Control: audio-lines",
                   "width": 72,
                   "height": 72,
-                  "fill": "$plexFocusFill",
+                  "fill": "$plexTabSelectedFill",
                   "cornerRadius": "$plexCircleCornerRadius",
+                  "stroke": "$plexSelectedStroke",
+                  "strokeWidth": "$plexSelectedStrokeWidth",
+                  "strokeAlignment": "inner",
                   "effect": {
-                    "type": "shadow",
-                    "shadowType": "outer",
-                    "color": "$plexShadow",
-                    "offset": {
-                      "x": 0,
-                      "y": 10
-                    },
-                    "blur": 24
+                    "type": "background_blur",
+                    "radius": 30
                   },
                   "justifyContent": "center",
                   "alignItems": "center",
@@ -149305,7 +149786,7 @@
                       "height": 34,
                       "icon": "audio-lines",
                       "library": "lucide",
-                      "fill": "$plexFocusText"
+                      "fill": "$plexTextPrimary"
                     }
                   ]
                 },
@@ -149467,7 +149948,7 @@
                       "height": 28,
                       "icon": "check",
                       "library": "lucide",
-                      "fill": "$plexTextPrimary"
+                      "fill": "$plexSelectedMark"
                     },
                     {
                       "type": "frame",
@@ -149884,7 +150365,10 @@
                   "name": "Track",
                   "fill": "$plexProgressTrack",
                   "width": 1760,
-                  "height": 10
+                  "height": 10,
+                  "stroke": "$plexFocusSeparator",
+                  "strokeWidth": "$plexProgressSeparatorWidth",
+                  "strokeAlignment": "outer"
                 },
                 {
                   "type": "rectangle",
@@ -149893,7 +150377,7 @@
                   "x": 0,
                   "y": 20,
                   "name": "Buffered",
-                  "fill": "$plexProgressTrack",
+                  "fill": "$plexProgressBuffered",
                   "width": 634,
                   "height": 10
                 },
@@ -149914,7 +150398,7 @@
                   "x": 506,
                   "y": 11,
                   "name": "Playhead",
-                  "fill": "$plexTextPrimary",
+                  "fill": "$plexProgressFill",
                   "width": 8,
                   "height": 28
                 },
@@ -150027,20 +150511,17 @@
                 {
                   "type": "frame",
                   "id": "biyEF",
-                  "name": "Focused Control: captions",
+                  "name": "Open Control: captions",
                   "width": 72,
                   "height": 72,
-                  "fill": "$plexFocusFill",
+                  "fill": "$plexTabSelectedFill",
                   "cornerRadius": "$plexCircleCornerRadius",
+                  "stroke": "$plexSelectedStroke",
+                  "strokeWidth": "$plexSelectedStrokeWidth",
+                  "strokeAlignment": "inner",
                   "effect": {
-                    "type": "shadow",
-                    "shadowType": "outer",
-                    "color": "$plexShadow",
-                    "offset": {
-                      "x": 0,
-                      "y": 10
-                    },
-                    "blur": 24
+                    "type": "background_blur",
+                    "radius": 30
                   },
                   "justifyContent": "center",
                   "alignItems": "center",
@@ -150053,7 +150534,7 @@
                       "height": 34,
                       "icon": "captions",
                       "library": "lucide",
-                      "fill": "$plexFocusText"
+                      "fill": "$plexTextPrimary"
                     }
                   ]
                 },
@@ -150302,7 +150783,7 @@
                       "height": 28,
                       "icon": "check",
                       "library": "lucide",
-                      "fill": "$plexTextPrimary"
+                      "fill": "$plexSelectedMark"
                     },
                     {
                       "type": "frame",
@@ -150719,7 +151200,10 @@
                   "name": "Track",
                   "fill": "$plexProgressTrack",
                   "width": 1760,
-                  "height": 10
+                  "height": 10,
+                  "stroke": "$plexFocusSeparator",
+                  "strokeWidth": "$plexProgressSeparatorWidth",
+                  "strokeAlignment": "outer"
                 },
                 {
                   "type": "rectangle",
@@ -150728,7 +151212,7 @@
                   "x": 0,
                   "y": 20,
                   "name": "Buffered",
-                  "fill": "$plexProgressTrack",
+                  "fill": "$plexProgressBuffered",
                   "width": 634,
                   "height": 10
                 },
@@ -150749,7 +151233,7 @@
                   "x": 506,
                   "y": 11,
                   "name": "Playhead",
-                  "fill": "$plexTextPrimary",
+                  "fill": "$plexProgressFill",
                   "width": 8,
                   "height": 28
                 },
@@ -150966,20 +151450,17 @@
                 {
                   "type": "frame",
                   "id": "h40HwP",
-                  "name": "Focused Control: ellipsis",
+                  "name": "Open Control: ellipsis",
                   "width": 72,
                   "height": 72,
-                  "fill": "$plexFocusFill",
+                  "fill": "$plexTabSelectedFill",
                   "cornerRadius": "$plexCircleCornerRadius",
+                  "stroke": "$plexSelectedStroke",
+                  "strokeWidth": "$plexSelectedStrokeWidth",
+                  "strokeAlignment": "inner",
                   "effect": {
-                    "type": "shadow",
-                    "shadowType": "outer",
-                    "color": "$plexShadow",
-                    "offset": {
-                      "x": 0,
-                      "y": 10
-                    },
-                    "blur": 24
+                    "type": "background_blur",
+                    "radius": 30
                   },
                   "justifyContent": "center",
                   "alignItems": "center",
@@ -150992,7 +151473,7 @@
                       "height": 34,
                       "icon": "ellipsis",
                       "library": "lucide",
-                      "fill": "$plexFocusText"
+                      "fill": "$plexTextPrimary"
                     }
                   ]
                 }
@@ -151463,7 +151944,10 @@
                   "name": "Track",
                   "fill": "$plexProgressTrack",
                   "width": 1760,
-                  "height": 10
+                  "height": 10,
+                  "stroke": "$plexFocusSeparator",
+                  "strokeWidth": "$plexProgressSeparatorWidth",
+                  "strokeAlignment": "outer"
                 },
                 {
                   "type": "rectangle",
@@ -151472,7 +151956,7 @@
                   "x": 0,
                   "y": 20,
                   "name": "Buffered",
-                  "fill": "$plexProgressTrack",
+                  "fill": "$plexProgressBuffered",
                   "width": 634,
                   "height": 10
                 },
@@ -151493,7 +151977,7 @@
                   "x": 506,
                   "y": 11,
                   "name": "Playhead",
-                  "fill": "$plexTextPrimary",
+                  "fill": "$plexProgressFill",
                   "width": 8,
                   "height": 28
                 },
@@ -151710,20 +152194,17 @@
                 {
                   "type": "frame",
                   "id": "IxLg7",
-                  "name": "Focused Control: ellipsis",
+                  "name": "Open Control: ellipsis",
                   "width": 72,
                   "height": 72,
-                  "fill": "$plexFocusFill",
+                  "fill": "$plexTabSelectedFill",
                   "cornerRadius": "$plexCircleCornerRadius",
+                  "stroke": "$plexSelectedStroke",
+                  "strokeWidth": "$plexSelectedStrokeWidth",
+                  "strokeAlignment": "inner",
                   "effect": {
-                    "type": "shadow",
-                    "shadowType": "outer",
-                    "color": "$plexShadow",
-                    "offset": {
-                      "x": 0,
-                      "y": 10
-                    },
-                    "blur": 24
+                    "type": "background_blur",
+                    "radius": 30
                   },
                   "justifyContent": "center",
                   "alignItems": "center",
@@ -151736,7 +152217,7 @@
                       "height": 34,
                       "icon": "ellipsis",
                       "library": "lucide",
-                      "fill": "$plexFocusText"
+                      "fill": "$plexTextPrimary"
                     }
                   ]
                 }
@@ -155321,7 +155802,10 @@
                   "name": "Track",
                   "fill": "$plexProgressTrack",
                   "width": 1760,
-                  "height": 10
+                  "height": 10,
+                  "stroke": "$plexFocusSeparator",
+                  "strokeWidth": "$plexProgressSeparatorWidth",
+                  "strokeAlignment": "outer"
                 },
                 {
                   "type": "rectangle",
@@ -155330,7 +155814,7 @@
                   "x": 0,
                   "y": 20,
                   "name": "Buffered",
-                  "fill": "$plexProgressTrack",
+                  "fill": "$plexProgressBuffered",
                   "width": 634,
                   "height": 10
                 },
@@ -155351,7 +155835,7 @@
                   "x": 506,
                   "y": 11,
                   "name": "Playhead",
-                  "fill": "$plexTextPrimary",
+                  "fill": "$plexProgressFill",
                   "width": 8,
                   "height": 28
                 },
@@ -155997,6 +156481,9 @@
                               "height": 6,
                               "fill": "$plexProgressTrack",
                               "cornerRadius": "$plexProgressCornerRadius",
+                              "stroke": "$plexFocusSeparator",
+                              "strokeWidth": "$plexProgressSeparatorWidth",
+                              "strokeAlignment": "outer",
                               "children": [
                                 {
                                   "type": "rectangle",
@@ -156025,8 +156512,8 @@
                           "type": "text",
                           "id": "gQDzt",
                           "name": "Text: 14:40",
-                          "fill": "$plexTextTertiary",
-                          "content": "14:40",
+                          "fill": "$plexTextPrimary",
+                          "content": "14:40 · Now",
                           "fontFamily": "$plexFontFamily",
                           "fontSize": "$plexCaption2Size",
                           "fontWeight": "normal"
@@ -156098,31 +156585,9 @@
                             }
                           ],
                           "cornerRadius": "$plexCardCornerRadius",
-                          "stroke": {
-                            "type": "gradient",
-                            "gradientType": "linear",
-                            "enabled": true,
-                            "rotation": 180,
-                            "size": {
-                              "height": 1
-                            },
-                            "colors": [
-                              {
-                                "color": "$plexGlassRimTop",
-                                "position": 0
-                              },
-                              {
-                                "color": "$plexGlassRimMiddle",
-                                "position": 0.5
-                              },
-                              {
-                                "color": "$plexGlassRimBottom",
-                                "position": 1
-                              }
-                            ]
-                          },
-                          "strokeWidth": 3,
-                          "strokeAlignment": "inner",
+                          "stroke": "$plexFocusRing",
+                          "strokeWidth": "$plexFocusRingWidth",
+                          "strokeAlignment": "outer",
                           "effect": {
                             "type": "shadow",
                             "shadowType": "outer",
@@ -156140,7 +156605,23 @@
                             14,
                             25
                           ],
-                          "justifyContent": "end"
+                          "justifyContent": "end",
+                          "children": [
+                            {
+                              "type": "rectangle",
+                              "cornerRadius": "$plexCardCornerRadius",
+                              "id": "YclbH",
+                              "layoutPosition": "absolute",
+                              "x": 0,
+                              "y": 0,
+                              "name": "Focus Separator",
+                              "width": 308,
+                              "height": 174,
+                              "stroke": "$plexFocusSeparator",
+                              "strokeWidth": "$plexFocusSeparatorWidth",
+                              "strokeAlignment": "inner"
+                            }
+                          ]
                         },
                         {
                           "type": "text",
@@ -163097,6 +163578,9 @@
                           "height": 6,
                           "fill": "$plexProgressTrack",
                           "cornerRadius": "$plexProgressCornerRadius",
+                          "stroke": "$plexFocusSeparator",
+                          "strokeWidth": "$plexProgressSeparatorWidth",
+                          "strokeAlignment": "outer",
                           "children": [
                             {
                               "type": "rectangle",
@@ -163170,31 +163654,9 @@
                         }
                       ],
                       "cornerRadius": "$plexCardCornerRadius",
-                      "stroke": {
-                        "type": "gradient",
-                        "gradientType": "linear",
-                        "enabled": true,
-                        "rotation": 180,
-                        "size": {
-                          "height": 1
-                        },
-                        "colors": [
-                          {
-                            "color": "$plexGlassRimTop",
-                            "position": 0
-                          },
-                          {
-                            "color": "$plexGlassRimMiddle",
-                            "position": 0.5
-                          },
-                          {
-                            "color": "$plexGlassRimBottom",
-                            "position": 1
-                          }
-                        ]
-                      },
-                      "strokeWidth": 3,
-                      "strokeAlignment": "inner",
+                      "stroke": "$plexFocusRing",
+                      "strokeWidth": "$plexFocusRingWidth",
+                      "strokeAlignment": "outer",
                       "effect": {
                         "type": "shadow",
                         "shadowType": "outer",
@@ -163225,6 +163687,9 @@
                           "height": 6,
                           "fill": "$plexProgressTrack",
                           "cornerRadius": "$plexProgressCornerRadius",
+                          "stroke": "$plexFocusSeparator",
+                          "strokeWidth": "$plexProgressSeparatorWidth",
+                          "strokeAlignment": "outer",
                           "children": [
                             {
                               "type": "rectangle",
@@ -163236,6 +163701,20 @@
                               "height": 6
                             }
                           ]
+                        },
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": "$plexCardCornerRadius",
+                          "id": "Ehgmt",
+                          "layoutPosition": "absolute",
+                          "x": 0,
+                          "y": 0,
+                          "name": "Focus Separator",
+                          "width": 172,
+                          "height": 96,
+                          "stroke": "$plexFocusSeparator",
+                          "strokeWidth": "$plexFocusSeparatorWidth",
+                          "strokeAlignment": "inner"
                         }
                       ]
                     },
@@ -163343,6 +163822,9 @@
                           "height": 6,
                           "fill": "$plexProgressTrack",
                           "cornerRadius": "$plexProgressCornerRadius",
+                          "stroke": "$plexFocusSeparator",
+                          "strokeWidth": "$plexProgressSeparatorWidth",
+                          "strokeAlignment": "outer",
                           "children": [
                             {
                               "type": "rectangle",
@@ -163703,6 +164185,9 @@
                   "height": 72,
                   "fill": "$plexTabSelectedFill",
                   "cornerRadius": "$plexCircleCornerRadius",
+                  "stroke": "$plexSelectedStroke",
+                  "strokeWidth": "$plexSelectedStrokeWidth",
+                  "strokeAlignment": "inner",
                   "gap": "$plexSpace16",
                   "padding": [
                     0,
@@ -164120,7 +164605,7 @@
                       "type": "frame",
                       "id": "ztHdE",
                       "name": "Preset: MMTVL Glass",
-                      "width": 240,
+                      "width": 264,
                       "layout": "vertical",
                       "children": [
                         {
@@ -164209,7 +164694,7 @@
                       "type": "frame",
                       "id": "K12MN",
                       "name": "Preset: Dark",
-                      "width": 240,
+                      "width": 264,
                       "layout": "vertical",
                       "children": [
                         {
@@ -164298,7 +164783,7 @@
                       "type": "frame",
                       "id": "O2Zif",
                       "name": "Preset: Light",
-                      "width": 240,
+                      "width": 264,
                       "layout": "vertical",
                       "children": [
                         {
@@ -164395,7 +164880,7 @@
                       "type": "frame",
                       "id": "y2xsF",
                       "name": "Preset: High Contrast",
-                      "width": 240,
+                      "width": 264,
                       "layout": "vertical",
                       "children": [
                         {
@@ -164484,7 +164969,7 @@
                       "type": "frame",
                       "id": "J7n4Y",
                       "name": "Preset: Moonlight",
-                      "width": 240,
+                      "width": 264,
                       "layout": "vertical",
                       "children": [
                         {
@@ -164573,7 +165058,7 @@
                       "type": "frame",
                       "id": "L6Ahvl",
                       "name": "Preset: Crimson",
-                      "width": 240,
+                      "width": 264,
                       "layout": "vertical",
                       "children": [
                         {
@@ -164751,6 +165236,20 @@
                               "fill": "$plexSurface",
                               "width": 56,
                               "height": 36
+                            },
+                            {
+                              "type": "rectangle",
+                              "cornerRadius": "$plexCardCornerRadius",
+                              "id": "VSlM3",
+                              "layoutPosition": "absolute",
+                              "x": 0,
+                              "y": 0,
+                              "name": "Focus Separator",
+                              "width": 264,
+                              "height": 150,
+                              "stroke": "$plexFocusSeparator",
+                              "strokeWidth": "$plexFocusSeparatorWidth",
+                              "strokeAlignment": "inner"
                             }
                           ]
                         },
@@ -164770,7 +165269,7 @@
                       "type": "frame",
                       "id": "rrr88",
                       "name": "Preset: Emerald",
-                      "width": 240,
+                      "width": 264,
                       "layout": "vertical",
                       "children": [
                         {
@@ -164859,7 +165358,7 @@
                       "type": "frame",
                       "id": "f8vJ9",
                       "name": "Preset: Violet",
-                      "width": 240,
+                      "width": 264,
                       "layout": "vertical",
                       "children": [
                         {
@@ -165480,11 +165979,14 @@
                 {
                   "type": "frame",
                   "id": "QrcXF",
-                  "name": "Focused Row: Navigation",
+                  "name": "Open Row: Navigation",
                   "width": "fill_container",
                   "height": 72,
-                  "fill": "$plexFocusFill",
+                  "fill": "$plexTabSelectedFill",
                   "cornerRadius": "$plexCircleCornerRadius",
+                  "stroke": "$plexSelectedStroke",
+                  "strokeWidth": "$plexSelectedStrokeWidth",
+                  "strokeAlignment": "inner",
                   "effect": {
                     "type": "shadow",
                     "shadowType": "outer",
@@ -165506,7 +166008,7 @@
                       "type": "text",
                       "id": "jjktP",
                       "name": "Text: Navigation",
-                      "fill": "$plexFocusText",
+                      "fill": "$plexTextPrimary",
                       "textGrowth": "fixed-width",
                       "width": "fill_container",
                       "content": "Navigation",
@@ -165518,7 +166020,7 @@
                       "type": "text",
                       "id": "SM6W9",
                       "name": "Text: Side",
-                      "fill": "$plexFocusSecondaryText",
+                      "fill": "$plexTextSecondary",
                       "content": "Side",
                       "fontFamily": "$plexFontFamily",
                       "fontSize": "$plexCaption1Size",
@@ -165532,7 +166034,7 @@
                       "height": 26,
                       "icon": "chevron-right",
                       "library": "lucide",
-                      "fill": "$plexFocusSecondaryText"
+                      "fill": "$plexTextTertiary"
                     }
                   ]
                 }
@@ -165582,7 +166084,7 @@
                 {
                   "type": "frame",
                   "id": "CnjF3",
-                  "name": "Selected Navigation: Side",
+                  "name": "Focused Navigation: Side",
                   "width": 380,
                   "layout": "vertical",
                   "gap": "$plexSpace16",
@@ -165596,7 +166098,7 @@
                       "height": 214,
                       "cornerRadius": "$plexCardCornerRadius",
                       "stroke": "$plexFocusRing",
-                      "strokeWidth": 3,
+                      "strokeWidth": "$plexFocusRingWidth",
                       "strokeAlignment": "outer",
                       "layout": "none",
                       "children": [
@@ -165766,6 +166268,20 @@
                               "height": 14
                             }
                           ]
+                        },
+                        {
+                          "type": "rectangle",
+                          "cornerRadius": "$plexCardCornerRadius",
+                          "id": "DNgr8",
+                          "layoutPosition": "absolute",
+                          "x": 0,
+                          "y": 0,
+                          "name": "Focus Separator",
+                          "width": 380,
+                          "height": 214,
+                          "stroke": "$plexFocusSeparator",
+                          "strokeWidth": "$plexFocusSeparatorWidth",
+                          "strokeAlignment": "inner"
                         }
                       ]
                     },
@@ -165784,7 +166300,7 @@
                           "height": 28,
                           "icon": "check",
                           "library": "lucide",
-                          "fill": "$plexTextPrimary"
+                          "fill": "$plexSelectedMark"
                         },
                         {
                           "type": "text",
@@ -169047,6 +169563,9 @@
                           "height": 6,
                           "fill": "$plexProgressTrack",
                           "cornerRadius": "$plexProgressCornerRadius",
+                          "stroke": "$plexFocusSeparator",
+                          "strokeWidth": "$plexProgressSeparatorWidth",
+                          "strokeAlignment": "outer",
                           "children": [
                             {
                               "type": "rectangle",
@@ -169686,6 +170205,9 @@
                           "height": 6,
                           "fill": "$plexProgressTrack",
                           "cornerRadius": "$plexProgressCornerRadius",
+                          "stroke": "$plexFocusSeparator",
+                          "strokeWidth": "$plexProgressSeparatorWidth",
+                          "strokeAlignment": "outer",
                           "children": [
                             {
                               "type": "rectangle",
@@ -170563,6 +171085,9 @@
                           "height": 6,
                           "fill": "$plexProgressTrack",
                           "cornerRadius": "$plexProgressCornerRadius",
+                          "stroke": "$plexFocusSeparator",
+                          "strokeWidth": "$plexProgressSeparatorWidth",
+                          "strokeAlignment": "outer",
                           "children": [
                             {
                               "type": "rectangle",
@@ -173687,6 +174212,9 @@
                       "height": 6,
                       "fill": "$plexProgressTrack",
                       "cornerRadius": "$plexProgressCornerRadius",
+                      "stroke": "$plexFocusSeparator",
+                      "strokeWidth": "$plexProgressSeparatorWidth",
+                      "strokeAlignment": "outer",
                       "children": [
                         {
                           "type": "rectangle",
@@ -174288,7 +174816,7 @@
                       "height": 28,
                       "icon": "check",
                       "library": "lucide",
-                      "fill": "$plexTextPrimary"
+                      "fill": "$plexSelectedMark"
                     },
                     {
                       "type": "frame",
@@ -175357,7 +175885,10 @@
                   "name": "Track",
                   "fill": "$plexProgressTrack",
                   "width": 1760,
-                  "height": 10
+                  "height": 10,
+                  "stroke": "$plexFocusSeparator",
+                  "strokeWidth": "$plexProgressSeparatorWidth",
+                  "strokeAlignment": "outer"
                 },
                 {
                   "type": "rectangle",
@@ -175366,7 +175897,7 @@
                   "x": 0,
                   "y": 20,
                   "name": "Buffered",
-                  "fill": "$plexProgressTrack",
+                  "fill": "$plexProgressBuffered",
                   "width": 634,
                   "height": 10
                 },
@@ -175387,7 +175918,7 @@
                   "x": 506,
                   "y": 11,
                   "name": "Playhead",
-                  "fill": "$plexTextPrimary",
+                  "fill": "$plexProgressFill",
                   "width": 8,
                   "height": 28
                 },
@@ -175604,20 +176135,17 @@
                 {
                   "type": "frame",
                   "id": "wXR9N",
-                  "name": "Focused Control: ellipsis",
+                  "name": "Open Control: ellipsis",
                   "width": 72,
                   "height": 72,
-                  "fill": "$plexFocusFill",
+                  "fill": "$plexTabSelectedFill",
                   "cornerRadius": "$plexCircleCornerRadius",
+                  "stroke": "$plexSelectedStroke",
+                  "strokeWidth": "$plexSelectedStrokeWidth",
+                  "strokeAlignment": "inner",
                   "effect": {
-                    "type": "shadow",
-                    "shadowType": "outer",
-                    "color": "$plexShadow",
-                    "offset": {
-                      "x": 0,
-                      "y": 10
-                    },
-                    "blur": 24
+                    "type": "background_blur",
+                    "radius": 30
                   },
                   "justifyContent": "center",
                   "alignItems": "center",
@@ -175630,7 +176158,7 @@
                       "height": 34,
                       "icon": "ellipsis",
                       "library": "lucide",
-                      "fill": "$plexFocusText"
+                      "fill": "$plexTextPrimary"
                     }
                   ]
                 }
@@ -175740,7 +176268,7 @@
                       "height": 28,
                       "icon": "check",
                       "library": "lucide",
-                      "fill": "$plexTextPrimary"
+                      "fill": "$plexSelectedMark"
                     },
                     {
                       "type": "frame",
@@ -178085,6 +178613,9 @@
                       "height": 6,
                       "fill": "$plexProgressTrack",
                       "cornerRadius": "$plexProgressCornerRadius",
+                      "stroke": "$plexFocusSeparator",
+                      "strokeWidth": "$plexProgressSeparatorWidth",
+                      "strokeAlignment": "outer",
                       "children": [
                         {
                           "type": "rectangle",
@@ -178686,7 +179217,7 @@
                       "height": 28,
                       "icon": "check",
                       "library": "lucide",
-                      "fill": "$plexTextPrimary"
+                      "fill": "$plexSelectedMark"
                     },
                     {
                       "type": "text",
@@ -179707,6 +180238,9 @@
                   "height": 72,
                   "fill": "$plexTabSelectedFill",
                   "cornerRadius": "$plexCircleCornerRadius",
+                  "stroke": "$plexSelectedStroke",
+                  "strokeWidth": "$plexSelectedStrokeWidth",
+                  "strokeAlignment": "inner",
                   "gap": "$plexSpace16",
                   "padding": [
                     0,
@@ -180141,7 +180675,7 @@
                           "fill": "$plexAccentBlue",
                           "width": 76,
                           "height": 76,
-                          "stroke": "$plexTextSecondary",
+                          "stroke": "$plexTextPrimary",
                           "strokeWidth": 3,
                           "strokeAlignment": "outer"
                         },
@@ -181219,7 +181753,7 @@
           }
         },
         {
-          "value": "#FFFFFFD9",
+          "value": "#FFFFFFF0",
           "theme": {
             "plexTheme": "Native Emerald"
           }
@@ -181266,19 +181800,19 @@
           }
         },
         {
-          "value": "#FFFFFF8C",
+          "value": "#FFFFFF8E",
           "theme": {
             "plexTheme": "Native MMTVL Glass"
           }
         },
         {
-          "value": "#FFFFFF8C",
+          "value": "#FFFFFF92",
           "theme": {
             "plexTheme": "Native Dark"
           }
         },
         {
-          "value": "#5C5C61",
+          "value": "#555559",
           "theme": {
             "plexTheme": "Native Light"
           }
@@ -181290,7 +181824,7 @@
           }
         },
         {
-          "value": "#8794B8",
+          "value": "#A8B2CC",
           "theme": {
             "plexTheme": "Native Moonlight"
           }
@@ -181326,7 +181860,7 @@
           }
         },
         {
-          "value": "#FFFFFFB8",
+          "value": "#FFFFFFD5",
           "theme": {
             "plexTheme": "Native Emerald"
           }
@@ -181385,7 +181919,7 @@
           }
         },
         {
-          "value": "#0071E3",
+          "value": "#0062CC",
           "theme": {
             "plexTheme": "Native Light"
           }
@@ -181587,19 +182121,19 @@
           }
         },
         {
-          "value": "#FFFFFF",
+          "value": "#0A84FF",
           "theme": {
             "plexTheme": "Native MMTVL Glass"
           }
         },
         {
-          "value": "#FFFFFF",
+          "value": "#0A84FF",
           "theme": {
             "plexTheme": "Native Dark"
           }
         },
         {
-          "value": "#1C1C1E",
+          "value": "#0062CC",
           "theme": {
             "plexTheme": "Native Light"
           }
@@ -181611,7 +182145,7 @@
           }
         },
         {
-          "value": "#EAF0FF",
+          "value": "#8AB4FF",
           "theme": {
             "plexTheme": "Native Moonlight"
           }
@@ -181623,7 +182157,7 @@
           }
         },
         {
-          "value": "#FFFFFF",
+          "value": "#FF3D6E",
           "theme": {
             "plexTheme": "Native Crimson"
           }
@@ -181635,7 +182169,7 @@
           }
         },
         {
-          "value": "#FFFFFF",
+          "value": "#4FD1FF",
           "theme": {
             "plexTheme": "Native Cobalt"
           }
@@ -181647,7 +182181,7 @@
           }
         },
         {
-          "value": "#FFFFFF",
+          "value": "#7CFF6B",
           "theme": {
             "plexTheme": "Native Emerald"
           }
@@ -181659,7 +182193,7 @@
           }
         },
         {
-          "value": "#FFFFFF",
+          "value": "#F25CFF",
           "theme": {
             "plexTheme": "Native Violet"
           }
@@ -181730,7 +182264,7 @@
           }
         },
         {
-          "value": "#000000",
+          "value": "#1F020A",
           "theme": {
             "plexTheme": "Native Crimson"
           }
@@ -181742,7 +182276,7 @@
           }
         },
         {
-          "value": "#000000",
+          "value": "#03103D",
           "theme": {
             "plexTheme": "Native Cobalt"
           }
@@ -181754,7 +182288,7 @@
           }
         },
         {
-          "value": "#000000",
+          "value": "#011F16",
           "theme": {
             "plexTheme": "Native Emerald"
           }
@@ -181766,7 +182300,7 @@
           }
         },
         {
-          "value": "#000000",
+          "value": "#150435",
           "theme": {
             "plexTheme": "Native Violet"
           }
@@ -181801,19 +182335,19 @@
           }
         },
         {
-          "value": "#00000099",
+          "value": "#000000D9",
           "theme": {
             "plexTheme": "Native MMTVL Glass"
           }
         },
         {
-          "value": "#00000099",
+          "value": "#000000D9",
           "theme": {
             "plexTheme": "Native Dark"
           }
         },
         {
-          "value": "#FFFFFFB3",
+          "value": "#FFFFFFE6",
           "theme": {
             "plexTheme": "Native Light"
           }
@@ -181825,7 +182359,7 @@
           }
         },
         {
-          "value": "#0A1430B3",
+          "value": "#0A1430D9",
           "theme": {
             "plexTheme": "Native Moonlight"
           }
@@ -181837,7 +182371,7 @@
           }
         },
         {
-          "value": "#00000099",
+          "value": "#1F020AE6",
           "theme": {
             "plexTheme": "Native Crimson"
           }
@@ -181849,7 +182383,7 @@
           }
         },
         {
-          "value": "#00000099",
+          "value": "#03103DD9",
           "theme": {
             "plexTheme": "Native Cobalt"
           }
@@ -181861,7 +182395,7 @@
           }
         },
         {
-          "value": "#00000099",
+          "value": "#011F16D9",
           "theme": {
             "plexTheme": "Native Emerald"
           }
@@ -181873,7 +182407,7 @@
           }
         },
         {
-          "value": "#00000099",
+          "value": "#150435D9",
           "theme": {
             "plexTheme": "Native Violet"
           }
@@ -181908,19 +182442,19 @@
           }
         },
         {
-          "value": "#FFFFFFE6",
+          "value": "#0A84FF",
           "theme": {
             "plexTheme": "Native MMTVL Glass"
           }
         },
         {
-          "value": "#FFFFFF",
+          "value": "#0A84FF",
           "theme": {
             "plexTheme": "Native Dark"
           }
         },
         {
-          "value": "#1C1C1E",
+          "value": "#0062CC",
           "theme": {
             "plexTheme": "Native Light"
           }
@@ -181932,7 +182466,7 @@
           }
         },
         {
-          "value": "#EAF0FF",
+          "value": "#8AB4FF",
           "theme": {
             "plexTheme": "Native Moonlight"
           }
@@ -181944,7 +182478,7 @@
           }
         },
         {
-          "value": "#FFFFFFE6",
+          "value": "#FF3D6E",
           "theme": {
             "plexTheme": "Native Crimson"
           }
@@ -181956,7 +182490,7 @@
           }
         },
         {
-          "value": "#FFFFFFE6",
+          "value": "#4FD1FF",
           "theme": {
             "plexTheme": "Native Cobalt"
           }
@@ -181968,7 +182502,7 @@
           }
         },
         {
-          "value": "#FFFFFFE6",
+          "value": "#7CFF6B",
           "theme": {
             "plexTheme": "Native Emerald"
           }
@@ -181980,7 +182514,7 @@
           }
         },
         {
-          "value": "#FFFFFFE6",
+          "value": "#F25CFF",
           "theme": {
             "plexTheme": "Native Violet"
           }
@@ -182550,31 +183084,31 @@
           }
         },
         {
-          "value": "#FFFFFF40",
+          "value": "#2C2C2EF2",
           "theme": {
             "plexTheme": "Native MMTVL Glass"
           }
         },
         {
-          "value": "#FFFFFF40",
+          "value": "#2C2C2EF2",
           "theme": {
             "plexTheme": "Native Dark"
           }
         },
         {
-          "value": "#00000026",
+          "value": "#D1D1D6F2",
           "theme": {
             "plexTheme": "Native Light"
           }
         },
         {
-          "value": "#FFFFFF80",
+          "value": "#2C2C2EF2",
           "theme": {
             "plexTheme": "Native High Contrast"
           }
         },
         {
-          "value": "#FFFFFF33",
+          "value": "#2C2C2EF2",
           "theme": {
             "plexTheme": "Native Moonlight"
           }
@@ -182586,7 +183120,7 @@
           }
         },
         {
-          "value": "#FFFFFF40",
+          "value": "#2C2C2EF2",
           "theme": {
             "plexTheme": "Native Crimson"
           }
@@ -182598,7 +183132,7 @@
           }
         },
         {
-          "value": "#FFFFFF40",
+          "value": "#2C2C2EF2",
           "theme": {
             "plexTheme": "Native Cobalt"
           }
@@ -182610,7 +183144,7 @@
           }
         },
         {
-          "value": "#FFFFFF40",
+          "value": "#2C2C2EF2",
           "theme": {
             "plexTheme": "Native Emerald"
           }
@@ -182622,7 +183156,7 @@
           }
         },
         {
-          "value": "#FFFFFF40",
+          "value": "#2C2C2EF2",
           "theme": {
             "plexTheme": "Native Violet"
           }
@@ -182657,19 +183191,19 @@
           }
         },
         {
-          "value": "#FFFFFF",
+          "value": "#0A84FF",
           "theme": {
             "plexTheme": "Native MMTVL Glass"
           }
         },
         {
-          "value": "#FFFFFF",
+          "value": "#0A84FF",
           "theme": {
             "plexTheme": "Native Dark"
           }
         },
         {
-          "value": "#1C1C1E",
+          "value": "#0062CC",
           "theme": {
             "plexTheme": "Native Light"
           }
@@ -182681,7 +183215,7 @@
           }
         },
         {
-          "value": "#EAF0FF",
+          "value": "#8AB4FF",
           "theme": {
             "plexTheme": "Native Moonlight"
           }
@@ -182693,7 +183227,7 @@
           }
         },
         {
-          "value": "#FFFFFF",
+          "value": "#FF3D6E",
           "theme": {
             "plexTheme": "Native Crimson"
           }
@@ -182705,7 +183239,7 @@
           }
         },
         {
-          "value": "#FFFFFF",
+          "value": "#4FD1FF",
           "theme": {
             "plexTheme": "Native Cobalt"
           }
@@ -182717,7 +183251,7 @@
           }
         },
         {
-          "value": "#FFFFFF",
+          "value": "#7CFF6B",
           "theme": {
             "plexTheme": "Native Emerald"
           }
@@ -182729,7 +183263,7 @@
           }
         },
         {
-          "value": "#FFFFFF",
+          "value": "#F25CFF",
           "theme": {
             "plexTheme": "Native Violet"
           }
@@ -183513,19 +184047,19 @@
           }
         },
         {
-          "value": 2,
+          "value": 4,
           "theme": {
             "plexTheme": "Native MMTVL Glass"
           }
         },
         {
-          "value": 2,
+          "value": 4,
           "theme": {
             "plexTheme": "Native Dark"
           }
         },
         {
-          "value": 3,
+          "value": 4,
           "theme": {
             "plexTheme": "Native Light"
           }
@@ -183537,7 +184071,7 @@
           }
         },
         {
-          "value": 2,
+          "value": 4,
           "theme": {
             "plexTheme": "Native Moonlight"
           }
@@ -183549,7 +184083,7 @@
           }
         },
         {
-          "value": 2,
+          "value": 4,
           "theme": {
             "plexTheme": "Native Crimson"
           }
@@ -183561,7 +184095,7 @@
           }
         },
         {
-          "value": 2,
+          "value": 4,
           "theme": {
             "plexTheme": "Native Cobalt"
           }
@@ -183573,7 +184107,7 @@
           }
         },
         {
-          "value": 2,
+          "value": 4,
           "theme": {
             "plexTheme": "Native Emerald"
           }
@@ -183585,7 +184119,7 @@
           }
         },
         {
-          "value": 2,
+          "value": 4,
           "theme": {
             "plexTheme": "Native Violet"
           }
@@ -185624,19 +186158,19 @@
           }
         },
         {
-          "value": "#FFFFFF40",
+          "value": "#0A84FF40",
           "theme": {
             "plexTheme": "Native MMTVL Glass"
           }
         },
         {
-          "value": "#FFFFFF33",
+          "value": "#0A84FF40",
           "theme": {
             "plexTheme": "Native Dark"
           }
         },
         {
-          "value": "#0000001F",
+          "value": "#0062CC40",
           "theme": {
             "plexTheme": "Native Light"
           }
@@ -185648,7 +186182,7 @@
           }
         },
         {
-          "value": "#FFFFFF33",
+          "value": "#8AB4FF40",
           "theme": {
             "plexTheme": "Native Moonlight"
           }
@@ -185660,7 +186194,7 @@
           }
         },
         {
-          "value": "#FFFFFF33",
+          "value": "#FF3D6E40",
           "theme": {
             "plexTheme": "Native Crimson"
           }
@@ -185672,7 +186206,7 @@
           }
         },
         {
-          "value": "#FFFFFF33",
+          "value": "#4FD1FF40",
           "theme": {
             "plexTheme": "Native Cobalt"
           }
@@ -185684,7 +186218,7 @@
           }
         },
         {
-          "value": "#FFFFFF33",
+          "value": "#7CFF6B33",
           "theme": {
             "plexTheme": "Native Emerald"
           }
@@ -185696,7 +186230,7 @@
           }
         },
         {
-          "value": "#FFFFFF33",
+          "value": "#F25CFF40",
           "theme": {
             "plexTheme": "Native Violet"
           }
@@ -186339,6 +186873,862 @@
         },
         {
           "value": "#150435F2",
+          "theme": {
+            "plexTheme": "Native Violet"
+          }
+        }
+      ]
+    },
+    "plexSelectedMark": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#2EC4B6",
+          "theme": {
+            "plexTheme": "Classic Dark"
+          }
+        },
+        {
+          "value": "#00796F",
+          "theme": {
+            "plexTheme": "Classic Light"
+          }
+        },
+        {
+          "value": "#FFFFFF",
+          "theme": {
+            "plexTheme": "Classic High Contrast"
+          }
+        },
+        {
+          "value": "#7AA7FF",
+          "theme": {
+            "plexTheme": "Classic Moonlight"
+          }
+        },
+        {
+          "value": "#4DA3FF",
+          "theme": {
+            "plexTheme": "Native MMTVL Glass"
+          }
+        },
+        {
+          "value": "#4DA3FF",
+          "theme": {
+            "plexTheme": "Native Dark"
+          }
+        },
+        {
+          "value": "#0062CC",
+          "theme": {
+            "plexTheme": "Native Light"
+          }
+        },
+        {
+          "value": "#FFFFFF",
+          "theme": {
+            "plexTheme": "Native High Contrast"
+          }
+        },
+        {
+          "value": "#8AB4FF",
+          "theme": {
+            "plexTheme": "Native Moonlight"
+          }
+        },
+        {
+          "value": "#FF3D6E",
+          "theme": {
+            "plexTheme": "Classic Crimson"
+          }
+        },
+        {
+          "value": "#FF3D6E",
+          "theme": {
+            "plexTheme": "Native Crimson"
+          }
+        },
+        {
+          "value": "#4FD1FF",
+          "theme": {
+            "plexTheme": "Classic Cobalt"
+          }
+        },
+        {
+          "value": "#4FD1FF",
+          "theme": {
+            "plexTheme": "Native Cobalt"
+          }
+        },
+        {
+          "value": "#7CFF6B",
+          "theme": {
+            "plexTheme": "Classic Emerald"
+          }
+        },
+        {
+          "value": "#7CFF6B",
+          "theme": {
+            "plexTheme": "Native Emerald"
+          }
+        },
+        {
+          "value": "#F25CFF",
+          "theme": {
+            "plexTheme": "Classic Violet"
+          }
+        },
+        {
+          "value": "#F25CFF",
+          "theme": {
+            "plexTheme": "Native Violet"
+          }
+        }
+      ]
+    },
+    "plexSelectedStroke": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#00000000",
+          "theme": {
+            "plexTheme": "Classic Dark"
+          }
+        },
+        {
+          "value": "#00000000",
+          "theme": {
+            "plexTheme": "Classic Light"
+          }
+        },
+        {
+          "value": "#00000000",
+          "theme": {
+            "plexTheme": "Classic High Contrast"
+          }
+        },
+        {
+          "value": "#00000000",
+          "theme": {
+            "plexTheme": "Classic Moonlight"
+          }
+        },
+        {
+          "value": "#00000000",
+          "theme": {
+            "plexTheme": "Native MMTVL Glass"
+          }
+        },
+        {
+          "value": "#00000000",
+          "theme": {
+            "plexTheme": "Native Dark"
+          }
+        },
+        {
+          "value": "#0062CC",
+          "theme": {
+            "plexTheme": "Native Light"
+          }
+        },
+        {
+          "value": "#00000000",
+          "theme": {
+            "plexTheme": "Native High Contrast"
+          }
+        },
+        {
+          "value": "#00000000",
+          "theme": {
+            "plexTheme": "Native Moonlight"
+          }
+        },
+        {
+          "value": "#00000000",
+          "theme": {
+            "plexTheme": "Classic Crimson"
+          }
+        },
+        {
+          "value": "#00000000",
+          "theme": {
+            "plexTheme": "Native Crimson"
+          }
+        },
+        {
+          "value": "#00000000",
+          "theme": {
+            "plexTheme": "Classic Cobalt"
+          }
+        },
+        {
+          "value": "#00000000",
+          "theme": {
+            "plexTheme": "Native Cobalt"
+          }
+        },
+        {
+          "value": "#00000000",
+          "theme": {
+            "plexTheme": "Classic Emerald"
+          }
+        },
+        {
+          "value": "#00000000",
+          "theme": {
+            "plexTheme": "Native Emerald"
+          }
+        },
+        {
+          "value": "#00000000",
+          "theme": {
+            "plexTheme": "Classic Violet"
+          }
+        },
+        {
+          "value": "#00000000",
+          "theme": {
+            "plexTheme": "Native Violet"
+          }
+        }
+      ]
+    },
+    "plexSelectedStrokeWidth": {
+      "type": "number",
+      "value": [
+        {
+          "value": 2,
+          "theme": {
+            "plexTheme": "Classic Dark"
+          }
+        },
+        {
+          "value": 2,
+          "theme": {
+            "plexTheme": "Classic Light"
+          }
+        },
+        {
+          "value": 2,
+          "theme": {
+            "plexTheme": "Classic High Contrast"
+          }
+        },
+        {
+          "value": 2,
+          "theme": {
+            "plexTheme": "Classic Moonlight"
+          }
+        },
+        {
+          "value": 2,
+          "theme": {
+            "plexTheme": "Native MMTVL Glass"
+          }
+        },
+        {
+          "value": 2,
+          "theme": {
+            "plexTheme": "Native Dark"
+          }
+        },
+        {
+          "value": 2,
+          "theme": {
+            "plexTheme": "Native Light"
+          }
+        },
+        {
+          "value": 2,
+          "theme": {
+            "plexTheme": "Native High Contrast"
+          }
+        },
+        {
+          "value": 2,
+          "theme": {
+            "plexTheme": "Native Moonlight"
+          }
+        },
+        {
+          "value": 2,
+          "theme": {
+            "plexTheme": "Classic Crimson"
+          }
+        },
+        {
+          "value": 2,
+          "theme": {
+            "plexTheme": "Native Crimson"
+          }
+        },
+        {
+          "value": 2,
+          "theme": {
+            "plexTheme": "Classic Cobalt"
+          }
+        },
+        {
+          "value": 2,
+          "theme": {
+            "plexTheme": "Native Cobalt"
+          }
+        },
+        {
+          "value": 2,
+          "theme": {
+            "plexTheme": "Classic Emerald"
+          }
+        },
+        {
+          "value": 2,
+          "theme": {
+            "plexTheme": "Native Emerald"
+          }
+        },
+        {
+          "value": 2,
+          "theme": {
+            "plexTheme": "Classic Violet"
+          }
+        },
+        {
+          "value": 2,
+          "theme": {
+            "plexTheme": "Native Violet"
+          }
+        }
+      ]
+    },
+    "plexError": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#FF453A",
+          "theme": {
+            "plexTheme": "Classic Dark"
+          }
+        },
+        {
+          "value": "#D70015",
+          "theme": {
+            "plexTheme": "Classic Light"
+          }
+        },
+        {
+          "value": "#FF453A",
+          "theme": {
+            "plexTheme": "Classic High Contrast"
+          }
+        },
+        {
+          "value": "#FF453A",
+          "theme": {
+            "plexTheme": "Classic Moonlight"
+          }
+        },
+        {
+          "value": "#FF6B60",
+          "theme": {
+            "plexTheme": "Native MMTVL Glass"
+          }
+        },
+        {
+          "value": "#FF6B60",
+          "theme": {
+            "plexTheme": "Native Dark"
+          }
+        },
+        {
+          "value": "#D70015",
+          "theme": {
+            "plexTheme": "Native Light"
+          }
+        },
+        {
+          "value": "#FF453A",
+          "theme": {
+            "plexTheme": "Native High Contrast"
+          }
+        },
+        {
+          "value": "#FF453A",
+          "theme": {
+            "plexTheme": "Native Moonlight"
+          }
+        },
+        {
+          "value": "#FFA39B",
+          "theme": {
+            "plexTheme": "Classic Crimson"
+          }
+        },
+        {
+          "value": "#FFA39B",
+          "theme": {
+            "plexTheme": "Native Crimson"
+          }
+        },
+        {
+          "value": "#FF8A80",
+          "theme": {
+            "plexTheme": "Classic Cobalt"
+          }
+        },
+        {
+          "value": "#FF8A80",
+          "theme": {
+            "plexTheme": "Native Cobalt"
+          }
+        },
+        {
+          "value": "#FFA39B",
+          "theme": {
+            "plexTheme": "Classic Emerald"
+          }
+        },
+        {
+          "value": "#FFA39B",
+          "theme": {
+            "plexTheme": "Native Emerald"
+          }
+        },
+        {
+          "value": "#FF6B60",
+          "theme": {
+            "plexTheme": "Classic Violet"
+          }
+        },
+        {
+          "value": "#FF6B60",
+          "theme": {
+            "plexTheme": "Native Violet"
+          }
+        }
+      ]
+    },
+    "plexFocusSeparator": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#000000B3",
+          "theme": {
+            "plexTheme": "Classic Dark"
+          }
+        },
+        {
+          "value": "#000000B3",
+          "theme": {
+            "plexTheme": "Classic Light"
+          }
+        },
+        {
+          "value": "#000000",
+          "theme": {
+            "plexTheme": "Classic High Contrast"
+          }
+        },
+        {
+          "value": "#000000B3",
+          "theme": {
+            "plexTheme": "Classic Moonlight"
+          }
+        },
+        {
+          "value": "#000000B3",
+          "theme": {
+            "plexTheme": "Native MMTVL Glass"
+          }
+        },
+        {
+          "value": "#000000B3",
+          "theme": {
+            "plexTheme": "Native Dark"
+          }
+        },
+        {
+          "value": "#000000B3",
+          "theme": {
+            "plexTheme": "Native Light"
+          }
+        },
+        {
+          "value": "#000000",
+          "theme": {
+            "plexTheme": "Native High Contrast"
+          }
+        },
+        {
+          "value": "#000000B3",
+          "theme": {
+            "plexTheme": "Native Moonlight"
+          }
+        },
+        {
+          "value": "#000000B3",
+          "theme": {
+            "plexTheme": "Classic Crimson"
+          }
+        },
+        {
+          "value": "#000000B3",
+          "theme": {
+            "plexTheme": "Native Crimson"
+          }
+        },
+        {
+          "value": "#000000B3",
+          "theme": {
+            "plexTheme": "Classic Cobalt"
+          }
+        },
+        {
+          "value": "#000000B3",
+          "theme": {
+            "plexTheme": "Native Cobalt"
+          }
+        },
+        {
+          "value": "#000000B3",
+          "theme": {
+            "plexTheme": "Classic Emerald"
+          }
+        },
+        {
+          "value": "#000000B3",
+          "theme": {
+            "plexTheme": "Native Emerald"
+          }
+        },
+        {
+          "value": "#000000B3",
+          "theme": {
+            "plexTheme": "Classic Violet"
+          }
+        },
+        {
+          "value": "#000000B3",
+          "theme": {
+            "plexTheme": "Native Violet"
+          }
+        }
+      ]
+    },
+    "plexFocusSeparatorWidth": {
+      "type": "number",
+      "value": [
+        {
+          "value": 3,
+          "theme": {
+            "plexTheme": "Classic Dark"
+          }
+        },
+        {
+          "value": 3,
+          "theme": {
+            "plexTheme": "Classic Light"
+          }
+        },
+        {
+          "value": 3,
+          "theme": {
+            "plexTheme": "Classic High Contrast"
+          }
+        },
+        {
+          "value": 3,
+          "theme": {
+            "plexTheme": "Classic Moonlight"
+          }
+        },
+        {
+          "value": 3,
+          "theme": {
+            "plexTheme": "Native MMTVL Glass"
+          }
+        },
+        {
+          "value": 3,
+          "theme": {
+            "plexTheme": "Native Dark"
+          }
+        },
+        {
+          "value": 3,
+          "theme": {
+            "plexTheme": "Native Light"
+          }
+        },
+        {
+          "value": 3,
+          "theme": {
+            "plexTheme": "Native High Contrast"
+          }
+        },
+        {
+          "value": 3,
+          "theme": {
+            "plexTheme": "Native Moonlight"
+          }
+        },
+        {
+          "value": 3,
+          "theme": {
+            "plexTheme": "Classic Crimson"
+          }
+        },
+        {
+          "value": 3,
+          "theme": {
+            "plexTheme": "Native Crimson"
+          }
+        },
+        {
+          "value": 3,
+          "theme": {
+            "plexTheme": "Classic Cobalt"
+          }
+        },
+        {
+          "value": 3,
+          "theme": {
+            "plexTheme": "Native Cobalt"
+          }
+        },
+        {
+          "value": 3,
+          "theme": {
+            "plexTheme": "Classic Emerald"
+          }
+        },
+        {
+          "value": 3,
+          "theme": {
+            "plexTheme": "Native Emerald"
+          }
+        },
+        {
+          "value": 3,
+          "theme": {
+            "plexTheme": "Classic Violet"
+          }
+        },
+        {
+          "value": 3,
+          "theme": {
+            "plexTheme": "Native Violet"
+          }
+        }
+      ]
+    },
+    "plexProgressSeparatorWidth": {
+      "type": "number",
+      "value": [
+        {
+          "value": 2,
+          "theme": {
+            "plexTheme": "Classic Dark"
+          }
+        },
+        {
+          "value": 2,
+          "theme": {
+            "plexTheme": "Classic Light"
+          }
+        },
+        {
+          "value": 2,
+          "theme": {
+            "plexTheme": "Classic High Contrast"
+          }
+        },
+        {
+          "value": 2,
+          "theme": {
+            "plexTheme": "Classic Moonlight"
+          }
+        },
+        {
+          "value": 2,
+          "theme": {
+            "plexTheme": "Native MMTVL Glass"
+          }
+        },
+        {
+          "value": 2,
+          "theme": {
+            "plexTheme": "Native Dark"
+          }
+        },
+        {
+          "value": 2,
+          "theme": {
+            "plexTheme": "Native Light"
+          }
+        },
+        {
+          "value": 2,
+          "theme": {
+            "plexTheme": "Native High Contrast"
+          }
+        },
+        {
+          "value": 2,
+          "theme": {
+            "plexTheme": "Native Moonlight"
+          }
+        },
+        {
+          "value": 2,
+          "theme": {
+            "plexTheme": "Classic Crimson"
+          }
+        },
+        {
+          "value": 2,
+          "theme": {
+            "plexTheme": "Native Crimson"
+          }
+        },
+        {
+          "value": 2,
+          "theme": {
+            "plexTheme": "Classic Cobalt"
+          }
+        },
+        {
+          "value": 2,
+          "theme": {
+            "plexTheme": "Native Cobalt"
+          }
+        },
+        {
+          "value": 2,
+          "theme": {
+            "plexTheme": "Classic Emerald"
+          }
+        },
+        {
+          "value": 2,
+          "theme": {
+            "plexTheme": "Native Emerald"
+          }
+        },
+        {
+          "value": 2,
+          "theme": {
+            "plexTheme": "Classic Violet"
+          }
+        },
+        {
+          "value": 2,
+          "theme": {
+            "plexTheme": "Native Violet"
+          }
+        }
+      ]
+    },
+    "plexProgressBuffered": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#FFFFFF33",
+          "theme": {
+            "plexTheme": "Classic Dark"
+          }
+        },
+        {
+          "value": "#0000001F",
+          "theme": {
+            "plexTheme": "Classic Light"
+          }
+        },
+        {
+          "value": "#FFFFFF66",
+          "theme": {
+            "plexTheme": "Classic High Contrast"
+          }
+        },
+        {
+          "value": "#FFFFFF33",
+          "theme": {
+            "plexTheme": "Classic Moonlight"
+          }
+        },
+        {
+          "value": "#636366F2",
+          "theme": {
+            "plexTheme": "Native MMTVL Glass"
+          }
+        },
+        {
+          "value": "#636366F2",
+          "theme": {
+            "plexTheme": "Native Dark"
+          }
+        },
+        {
+          "value": "#A1A1A6F2",
+          "theme": {
+            "plexTheme": "Native Light"
+          }
+        },
+        {
+          "value": "#636366F2",
+          "theme": {
+            "plexTheme": "Native High Contrast"
+          }
+        },
+        {
+          "value": "#636366F2",
+          "theme": {
+            "plexTheme": "Native Moonlight"
+          }
+        },
+        {
+          "value": "#FFFFFF40",
+          "theme": {
+            "plexTheme": "Classic Crimson"
+          }
+        },
+        {
+          "value": "#636366F2",
+          "theme": {
+            "plexTheme": "Native Crimson"
+          }
+        },
+        {
+          "value": "#FFFFFF40",
+          "theme": {
+            "plexTheme": "Classic Cobalt"
+          }
+        },
+        {
+          "value": "#636366F2",
+          "theme": {
+            "plexTheme": "Native Cobalt"
+          }
+        },
+        {
+          "value": "#FFFFFF40",
+          "theme": {
+            "plexTheme": "Classic Emerald"
+          }
+        },
+        {
+          "value": "#636366F2",
+          "theme": {
+            "plexTheme": "Native Emerald"
+          }
+        },
+        {
+          "value": "#FFFFFF40",
+          "theme": {
+            "plexTheme": "Classic Violet"
+          }
+        },
+        {
+          "value": "#636366F2",
           "theme": {
             "plexTheme": "Native Violet"
           }
