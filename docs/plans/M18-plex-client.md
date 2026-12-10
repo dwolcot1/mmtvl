@@ -1184,6 +1184,21 @@ All answered 2026-12-09 unless marked.
     shape as `.openSettings`; the argument fires 2 s after launch). Not verified: the screen's
     look, the PIN path in the running app (no launcher PIN on the dev Mac).
 
+- **2026-12-09, A4 (in progress; the user's first answers, frames revised).** Answered: the *Plex*
+  style is called **Classic** on screen, *Native* keeps its name; *Native* follows `glassStyle`;
+  both focus states stay. Changes made in `design/plex.pen`: Classic takes Native's rounded cards
+  (`plexPosterCornerRadius`, `plexCardCornerRadius` 6 → 16) and larger titles (`plexRowTitleSize`
+  31 → 38, new `plexItemTitleSize` 31 / 29, item titles at `plexTitle1Size`); the Native movie
+  page loses its right-hand information column, gets Video / Audio / Subtitles dropdowns below
+  Resume and a position bar with the time left; picker values no longer repeat the badges (both
+  styles). Two Native navigation candidates drawn for the user's pick: tab bar (`qA7tp`) and
+  hidden sidebar (`qlgHJ`); the designer recommends the sidebar (Back on Home opens it, never
+  leaves the client: a rule for A5's shell). Frames are now named `Classic / …`; the theme
+  **mode values still read "Plex Dark" …** (renaming is a pass over all variables: decide at A7).
+  A3's QA minors are cleared. Not re-run through QA: checked by the orchestrator by eye; A5's QA
+  covers the whole file. **Still open at A4:** Native's navigation, the default style, the
+  presets and custom options (Panels), Q48's confirmation, the findings-F points against Plex HTPC.
+
 ## Pending approvals
 
 | # | Date | Step | Question | Taken (recommended) | Alternatives | Effect if overridden | Approved? |
