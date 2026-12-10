@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress** · 5 / 42 steps done · Updated 2026-12-09
+**Overall: 🔵 In progress** · 6 / 42 steps done · Updated 2026-12-09
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -12,7 +12,7 @@
 | A4 | The user approves the two styles, the default and the theme options | human | ✅ Done | – | 2026-12-09; `d306280` |
 | A5 | Pen: every other frame, both styles | designer | ✅ Done | ✅ PASS (round 3) | `79cc92f` |
 | A6 | The user approves the full design | human | 🟡 Done, pending approval | ✅ PASS (round 2, the change) | 2026-12-09; `e3f12de`; pending approval 2 |
-| A7 | Re-plan checkpoint: frame ids and token names into phases C–E | doc | 🔵 In progress | – | |
+| A7 | Re-plan checkpoint: frame ids and token names into phases C–E | doc | ✅ Done | – | 2026-12-09; the appendix is [M18-design-reference.md](M18-design-reference.md) |
 | B1 | `mmtvl-mpv`: a path-clean, repeatable libmpv build with its sources | implementer, security | ⬜ Not started | – | |
 | B2 | Create the public repo and publish the first release | human, release | ⬜ Not started | – | |
 | B3 | MMTVL links the published libmpv; Live TV keeps the old renderer | implementer, security | ⬜ Not started | – | |
@@ -57,14 +57,17 @@ QA column: ✅ PASS · ❌ FAIL (round n) · – not run.
 
 This table is the source of truth for progress; the step checkboxes below mirror it.
 
-> **Next session starts here:** A1 (`cecc052` on `m18-plex`, worktree `.claude/worktrees/m18-plex`),
-> A3, A4 and A5 (`design/plex.pen` on `master`, 122 frames, `79cc92f`) are done. **Waiting on the user:**
-> A6 (approve the full design; also the default style, the Plex HTPC comparison, and the open points
-> in A5's entry under *Deviations*) and A2 (run Plex Check on the dev Mac's Debug build built from
-> the worktree: Settings → Plex → Sign In, then Settings → System → Testing → Plex Check; then the
-> orchestrator reads `plex-check.json`, one JSON object per line, and writes findings E). Then A7
-> (doc: frame names and ids, token list from the pen variables, shared focus graphs; A5's entry
-> has the inputs). B1 (the libmpv build) is independent and not in this run's scope. Verify with
+> **Next session starts here:** phase A is done except **A2** (the user runs Plex Check on the dev
+> Mac's Debug build built from the worktree `.claude/worktrees/m18-plex`: Settings → Plex → Sign
+> In, then Settings → System → Testing → Plex Check, checks 1–6; then the orchestrator reads
+> `plex-check.json`, one JSON object per line, and writes findings E). A2 gates B5–B9 where they
+> cite an "unverified", and C3. The design is approved (`design/plex.pen` at `e3f12de` on
+> `master`, 122 frames, 133 variables, 17 themes); every UI step of C–E names its frames, and
+> the token list is [M18-design-reference.md](M18-design-reference.md). Code so far: A1, `cecc052`
+> on `m18-plex` (merge `master` into it before the next code step, for the design file). Next that
+> can start without the user: B1 (the libmpv build, outside the repo) and B4 (`PlexKit` skeleton).
+> Pending approvals 1 and 2 are open. `master` is ahead of `origin/master` (plan and design
+> commits, not pushed: ask). Verify with
 > `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test` (2270 tests at A1).
 
 | | |
@@ -759,7 +762,7 @@ sittings.
     Appearance, and the item menu. Each frame named `<Style> / <Screen> / <State>`.
   - Done when: as A3, and every state named in phases C–E's steps has a frame in both styles.
 - [x] **A6. The user approves the full design** `[human]`. Done when: yes, or changes made and yes.
-- [ ] **A7. Re-plan checkpoint** `[doc]`: this file.
+- [x] **A7. Re-plan checkpoint** `[doc]`: this file.
   - For each UI step in C–E: write the frame names, the token names its views use, and whether the
     two styles share a focus model (L14). Generate the token list (name, type, each theme's value)
     from the pen variables into the plan's appendix for step C2. No app code.
@@ -912,6 +915,18 @@ sittings.
   7 in High Contrast), `PlexUserPrefsTests` (defaults, unknown values, corrupt file → `.bak`).
   - Done when: the suite passes; no file under `MMTVL/Plex/Screens/` contains `Color(` or
     `Font.system(` (a test greps the sources, as `render-thread.test.mjs` does for Roku).
+  - **A7.** The token list is [M18-design-reference.md](M18-design-reference.md) (133 variables, 17 modes: 8 Classic, 9
+    Native; its opening rules say which pen variables get no Swift token and how opacity,
+    durations and the 26 unbound size tokens are read). `PlexTheme` cases: Classic `dark`, `light`,
+    `highContrast`, `moonlight`, `crimson`, `cobalt`, `emerald`, `violet`; Native the same plus
+    `mmtvlGlass` (its default). `plex-users.json` also saves `navigation` (`side` | `top`, Native).
+    Focus and selection tokens both styles must honour: `plexFocusFill` / `plexFocusText` /
+    `plexFocusSecondaryText` (a focused row, button, tab, key), `plexFocusRing` /
+    `plexFocusRingWidth` with `plexFocusSeparator` / `…Width` (a focused card or poster),
+    `plexTabSelectedFill`, `plexSelectedStroke` / `…Width`, `plexSelectedMark` (selected, not
+    focused), `plexAvatarFocusRing` / `…Width`, `plexError`, `plexMenuFill`, `plexRailFill`,
+    `plexProgressFill` / `plexProgressTrack` / `plexProgressBuffered` / `plexProgressSeparatorWidth`.
+    One accent-filled (focused) element on screen at a time.
 - [ ] **C3. Who's watching** `[implementer]` `[security]`; views `[designer]` in the same step:
   files `Plex/Users/{PlexUserPickerModel,PlexPINEntryModel,PlexSessionController}.swift`,
   `…/PlexStyle/*View.swift`, `…/NativeStyle/*View.swift`; changed `PlexSession.swift`,
@@ -930,6 +945,13 @@ sittings.
     user title reaches a log line (a capturing logger).
   - Done when: the suite passes; Demo opens the picker, user 2's PIN "0000" enters, a wrong PIN
     shakes (frames `<Style> / Who's Watching / *`).
+  - **A7. Frames** (Classic / Native): Who's Watching 3 users `sLSkT` / `P7EcJx`, 6 users with a
+    kids account focused `Qq8Ui` / `Y8GhFF`, a user locked `CienA` / `aNMlq`; PIN entry `CcM1w` /
+    `G3kuno`, checking `t2o17h` / `sxOUd`, wrong `pMuF7` / `B0lnMK`, locked `KGazz` / `PHkIR`, rate
+    limited `Z6WjpK` / `a5LNxn`, MMTVL's PIN as the backstop `f6oLO` / `W1kHDr`. **One focus model
+    for both styles** on each (a row of avatars; D20's keypad graph). Tokens: the reference's
+    "Who's Watching" and "PIN" lines; the avatar ring is `plexAvatarFocusRing` (never the accent),
+    the wrong-PIN mark `plexError`.
 - [ ] **C4. Grid Lab** `[implementer]`: files `Plex/Lab/PlexGridLab*.swift` (`#if DEBUG ||
   MMTVL_DEV`; `-plexGridLab YES`, a Testing row), the ported `PlexProbeFrameMeter`; tests
   `PlexGridLabTests`.
@@ -970,6 +992,20 @@ with `-plexDemoStyle plex|native`), and the state is added to *Manual verificati
   Tests `PlexShellModelTests` (both styles' graphs; a section that disappears; a restricted user
   with one library).
 - [ ] **D2. Shell and navigation: views** `[designer]`.
+  - **A7. Frames.** Classic: rail collapsed `QHEFF`, Back with the rail expanded over a deep grid
+    `bWsMX`, Back on Home `xcXWC`, Switch User focused `h4lyWF`, a kids profile with one library
+    `Jfo5H`. Native: closed `V0XEK8`; Side: `qlgHJ` (over Home), `e6Kcv` (over a deep grid), kids
+    `XNMa7`; Top: `qA7tp` (over Home), `NIbwY` (over a deep grid), the profile menu `mZrSQ`.
+    **Three focus models** (D1): Classic's rail (a column Back moves focus to), Native Side (an
+    overlay sidebar: profile, Search, Home, the libraries, Appearance), Native Top (an overlay tab
+    bar: avatar, Search, Home, the libraries; Switch User and Appearance in the avatar's profile
+    menu). The rule for all three (user, A4): **Back never leaves the client, only Home does**; on
+    Home or a library's top level Back shows the navigation in place at any scroll position, focus
+    on the current entry; Back again (or moving off it) closes it and returns to the same item,
+    the list where it was; inside a page Back steps out one level first. Native's form comes from
+    `plex-users.json` `navigation` (default `side`). Tokens: the reference's "Shell and navigation"
+    lines (`plexRailFill` Classic only; `plexTabBarFill`, `plexNavDim`, `plexTab…`,
+    `plexNativeSidebarWidth`, `plexSidebarItemHeight` Native only).
 - [ ] **D3. Home hubs: models** `[implementer]`: `Plex/Screens/Home/`. Continue Watching, On Deck,
   then Recently Added per library, from the hub endpoints A2 confirmed; rows remember their
   column; Select opens the item's page (an episode: its page, with Play focused); Play/Pause plays
@@ -977,6 +1013,12 @@ with `-plexDemoStyle plex|native`), and the state is added to *Manual verificati
   wants the focused row ± 1. Tests `PlexHomeContentTests`, `PlexHomeModelTests` (cached first then
   fresh without a focus jump; an empty hub is skipped; a hub that shrinks under the focus).
 - [ ] **D4. Home hubs: views** `[designer]`.
+  - **A7. Frames:** Classic `VnB0C`, Native `pO3vM` (focus on a Continue Watching card); every
+    theme: the strips `O4e37o` / `r1O7NO`. Item menu on a card: `KLenZ` / `XVVt2` (one shared
+    `MenuModel`). **Focus models differ:** Classic shows the focused item's details inline at the
+    top beside its rail; Native has a featured hero with Play / Watchlist and page dots above the
+    rows. Classic's posters here are its Medium size (200 × 300); Continue Watching cards are 16:9
+    with a progress bar (`plexProgress…`) in both. Tokens: the reference's "Home" lines.
 - [ ] **D5. Library grid, sort, filter, jump: models** `[implementer]`: `Plex/Screens/Library/`.
   `PlexLibraryContent` (the listing from `PlexLibrary`, the chosen sort and filters per user and
   section, kept in `plex-users.json`), `GridFocus` with C5's scroll rule, the jump list (focus
@@ -987,6 +1029,13 @@ with `-plexDemoStyle plex|native`), and the state is added to *Manual verificati
   of wanted art follows the direction of travel; held-key rule).
 - [ ] **D6. Library grid: views** `[designer]`: windowed rows as grid B; placeholders from
   `UltraBlurColors`.
+  - **A7. Frames** (Classic / Native): Medium `XrWVY` / `vvB6x`, Small `LOFd9` / `ipv5r`, Large
+    `RZw5c` / `PO7It`, sort menu `xzyX4` / `KH5MA`, filter menu `CrUxL` / `y5cfq`, jump list
+    `B67l5U` / `ibc0s`, empty `Pi7cF` / `cw9WC`, loading `R696nE` / `Oq6RN`. **One focus model for
+    both styles** (the grid; a header with Sort, Filter, A–Z); columns 8 / 7 / 6 from the per-style
+    poster size tokens. Menus and the jump list sit on `plexMenuFill` (opaque in Classic, dark
+    frosted glass in Native: no poster text may read through). Tokens: the reference's "Library"
+    lines.
 - [ ] **D7. Movie, show, season pages: models** `[implementer]`: `Plex/Screens/Detail/`. Movie:
   Play / Resume, Play from Beginning, Trailer (the first extra), Watched toggle, version, audio
   and subtitle pickers (saved on the server), summary, cast (shown only), extras, related. Show:
@@ -994,15 +1043,35 @@ with `-plexDemoStyle plex|native`), and the state is added to *Manual verificati
   The page's background is the item's art, requested at 1920 wide. Tests
   `PlexDetailContentTests`, `PlexDetailModelTests`.
 - [ ] **D8. Movie, show, season pages: views** `[designer]`.
+  - **A7. Frames** (Classic / Native): movie `H35m9` / `P2Q9t`, scrolled to extras and related
+    `X6BxIe` / `GRu7n`, audio picker `ww1XQ` / `Hy1AP`, subtitles picker `aswXX` / `q2wpr`, version
+    picker `NxuzF` / `P7dfM`; show `A1MirB` / `ERH0g`; season `MKDKT` / `ENu6H`; episode `B0Tk8` /
+    `HLi5N`; item menu on an episode `rFNa9` / `rRNNq`. **Focus models differ per style** on all
+    four pages (the item menu's is shared). Rules from A4–A6: each fact once per page; selectable
+    Video / Audio / Subtitles are dropdowns below Resume with a position bar and the time left;
+    Classic's pickers open as a right-hand side sheet, Native's as glass popovers beside the
+    picker row; the season page has a Resume row and no stream pickers (the show page carries
+    them for its on-deck episode); Native's season page has season tabs. Tokens: the reference's
+    "Movie page", "Show page", "Season page", "Episode page" and "Item menu" lines.
 - [ ] **D9. Search** `[implementer]` `[designer]`: `Plex/Screens/Search/`. The keyboard (L22), a
   300 ms debounce, `/hubs/search` with `limit=12`, results grouped Movies, Shows, Episodes; phone
   text and Return (opens the first result). Tests `PlexSearchModelTests`; `AppDelegate`'s three
   phone closures covered in `AppRouterPlexTests`.
+  - **A7. Frames** (Classic / Native): keyboard `DwO0Q` / `oLHFJ`, results `chMan` / `JSAYy`, no
+    results `SxQjU` / `J70QT1`. **One focus model for both styles** (the 7-column keyboard, then
+    results on the right). Tokens: the reference's "Search" lines.
 - [ ] **D10. Appearance and Settings → Plex** `[implementer]` `[designer]`: `Plex/Screens/Appearance/`
   (style, theme, the options of L16, applied live, saved per user); `Settings/SettingsModel+Pages.swift`
   and friends: Open Plex With, Home (N users; the current user's position, not name), Audio Output,
   Advanced Picture, Clear Plex Cache (a confirm page; shows the cache's size), the footer text.
   Tests `PlexAppearanceModelTests`, `SettingsPlexTests` cases.
+  - **A7. Frames** (Classic / Native): options with a live preview `Pj8ud` / `T1u4d`, theme
+    presets `lTsny` / `LJPjf`, accent swatches `QdhN3` / `vPt9s`, Native's Navigation (Side | Top)
+    `X7rBKE`; every custom option at once: `aSBga`. **One list model for both styles** (Native has
+    one more row, Navigation); the preset grid differs only in count (8 against 9). The row that
+    opened a grid shows the selected tint while the grid has focus. **No frame exists for
+    Settings → Plex** (MMTVL's own Settings pages, D42's layout: nothing to design) **or for E6's
+    shelf hint.** Tokens: the reference's "Appearance" lines.
 
 ### Phase E: the player
 
@@ -1038,6 +1107,20 @@ with `-plexDemoStyle plex|native`), and the state is added to *Manual verificati
   Back cancels; three unattended episodes; a season's last episode; a movie's end).
 - [ ] **E5. Player controls: views** `[designer]`: both styles, over video with the banner glass
   role or the theme's equivalent; the seek thumbnail; menus; Skip; Up Next; the error panel.
+  - **A7. Frames** (Classic / Native): controls `cvtYO` / `FCEOK`, paused `QrpCt` / `F3D1T`,
+    seeking with a thumbnail `w6NSg` / `dy1V3`, buffering `w2Tu6Q` / `CTPDK`, loading with the
+    sound toast `mxzCc` / `R9ftJ1`, the can't-skip toast `XT40X` / `c9AGYK`; menus: Playback
+    `Xt6Qd` / `lZ6Rn`, Audio `O8Cy8R` / `Nr4hf`, Subtitles `oebE8` / `Bhoro`, Quality for a 4K HDR
+    file `l0CFI` / `ObONi` and a 1080p file `A8Ggz` / `ccNMe`, Advanced Picture `iQ1FZ` / `PcvWF`,
+    Chapters `A3ivz` / `t8YQet`; Skip Intro `vgv4e` / `PeOWt`, Skip Credits `XwEy5` / `gH9vX`, Up
+    Next `nlPoC` / `DuuxK`, Still watching? `ZF2q6` / `QNFoI`, the error panel `aIRWd` / `dV4T5`,
+    signed out `akU6G` / `agUIl`. **Focus models differ:** Classic has a centred transport row and
+    a right-hand settings row, its menus a full-height side sheet and its chapters a list; Native
+    has trailing glass controls above the bar, glass popovers and a chapter strip of thumbnails.
+    Shared (E3 / E4's models): Still watching, the error panels, Up Next's Play Now. The control
+    that opened a menu shows the selected tint, not focus. Native's progress track is dark and
+    near-opaque (pending approval 2: faint over dark video; judged at C5). Tokens: the
+    reference's "Player" lines.
 - [ ] **E6. The home shelf** `[implementer]`: changed `Launcher/TopShelf.swift`
   (`ShelfCard.Action.playPlex(ratingKey:)` when `plexClient == native`), `AppRouter.activateShelfCard`,
   `ShelfCarouselView.swift` (the hint: "Select: Resume" / "Select: Resume in Plex"),
@@ -1249,6 +1332,15 @@ All answered 2026-12-09 unless marked.
   Minors left: `LJPjf`'s focused preset label touches its ring; Crimson's error colour is close to
   its accent; the strip's "43 min left" against the hero's 48; the Classic jump hint ~95 % alpha.
   Not checked by eye: Native Light as a full frame (only the 0.25× strip exists).
+
+- **2026-12-09, A7 (done).** Each UI step of C–E (C2, C3, D2, D4, D6, D8, D9, D10, E5) carries an
+  "A7" entry: frames by id in both styles, whether the styles share a focus model, the rules from
+  A4–A6. Deviation: the token list is a separate file, [M18-design-reference.md](M18-design-reference.md)
+  (tokens, the frame index, which variables each screen binds; 600 lines), instead of an appendix
+  inside this file. Found while generating it: 26 of the 133 variables are bound by no node (sizes
+  Pencil can't bind, the durations, `plexOnAccent`): they are still tokens; and no full-size frame
+  is drawn in 15 of the 17 themes (only the strips and the preset grids), so those themes are
+  first seen whole in the app (C5's sitting).
 
 ## Pending approvals
 
