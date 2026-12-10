@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress** · 17 / 42 steps done (B3 in progress: re-pinned to dev.2) · Updated 2026-12-10
+**Overall: 🔵 In progress** · 18 / 42 steps done (phases A and B done; B3's Live TV check is the user's) · Updated 2026-12-10
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -15,7 +15,7 @@
 | A7 | Re-plan checkpoint: frame ids and token names into phases C–E | doc | ✅ Done | – | 2026-12-09; the appendix is [M18-design-reference.md](M18-design-reference.md) |
 | B1 | `mmtvl-mpv`: a path-clean, repeatable libmpv build with its sources | implementer, security | ✅ Done | ✅ PASS (round 4) + round 5 checked | `2bf2d25` (dev.2; dev.1 `b075442` didn't link: Libdovi); approvals 5–9, 12 given |
 | B2 | Create the public repo and publish the first release | human, release | ✅ Done | ✅ read back | `github.com/dwolcot1/mmtvl-mpv`: `v0.43.0-dev.2` published 2026-12-10 (40 assets; downloaded, 39 checksums OK, `Package.swift` at the tag matches); `v0.43.0-dev.1` marked superseded in its notes (approvals 12, 13) |
-| B3 | MMTVL links the published libmpv; Live TV keeps the old renderer | implementer, security | 🔵 In progress | – | worktree `.claude/worktrees/m18-b3`: re-pinning to dev.2, then QA, the security review and the merge into `m18-plex` |
+| B3 | MMTVL links the published libmpv; Live TV keeps the old renderer | implementer, security | ✅ Done | ✅ PASS | `ed4c120` on `m18-plex` (pinned to `0.43.0-dev.2`); 👤 Live TV playing on the new core is the user's check; pending approval 19 (Apple silicon only and the update feed, for F5) |
 | B4 | `PlexKit` package: skeleton, network, the moved `PlexAPI` | implementer, security | ✅ Done | ✅ PASS (round 2, the security lows) | `d64509f` on `m18-plex`; tests in `MMTVLTests/PlexKit/` (the plan's fallback) |
 | B5 | `PlexKit`: models and the browse API | implementer | ✅ Done | ✅ PASS | `3033e67` on `m18-plex` |
 | B6 | `PlexKit`: Plex Home (users, switch, server token) | implementer, security | ✅ Done | ✅ PASS (round 2) | `073ffb3` on `m18-plex`; approvals 10, 11 given |
@@ -48,7 +48,7 @@
 | F3 | Dev build 2 and TV sitting 2 (fixes and Dev build 3 if needed) | human, release | ⬜ Not started | – | |
 | F4 | Docs | doc | ⬜ Not started | – | |
 | F5 | PR, merge, release 1.5.0, the tile switches over | human, release | ⬜ Not started | – | |
-| – | Final QA | qa | 🔵 Section B's range passed | ✅ PASS (B4–B9, `accde52...bf6620d`) | 2026-12-10: 2551 tests × 3; Debug, Staging, Release build; the hardening commit `ca17eea` passed its own QA (2567 tests × 3); the whole-branch pass comes at F |
+| – | Final QA | qa | 🔵 Section B's range passed | ✅ PASS (B4–B9, `accde52...bf6620d`) | 2026-12-10: 2551 tests × 3; the hardening commit `ca17eea` passed its own QA (2567 × 3); with B3 merged, `ed4c120`: Debug, Staging, Release build and 2570 tests pass; the whole-branch pass comes at F |
 | – | Close-out & archive | orchestrator | ⬜ Not started | – | |
 
 Legend: ⬜ Not started · 🔵 In progress · ✅ Done · 🟡 Done, pending approval · 🔴 Blocked ·
@@ -67,10 +67,10 @@ This table is the source of truth for progress; the step checkboxes below mirror
 > build, in `~/Developer/mmtvl-mpv`) runs beside the `PlexKit` chain B4 → B5 → B7 → B8 → B9 in the
 > worktree `m18-plex`, with B6 in its own worktree beside B5; B2 (create and publish
 > `dwolcot1/mmtvl-mpv`) is approved for this run once B1 passes; B3 follows B2, between chain
-> steps. **Done: B1 (dev.2 fix `2bf2d25`, local in `~/Developer/mmtvl-mpv`, not pushed), B2 (`github.com/dwolcot1/mmtvl-mpv`, `v0.43.0-dev.1`: published, but it doesn't link), B4 (`d64509f`), B5 (`3033e67`), B6 (`073ffb3`), B7 (`74052d0`), B8 (`4a91dd0`), B9 (`bf6620d`), then the hardening commit `ca17eea` from the range's security review (see *Deviations*). Section B's QA and security review of `accde52...bf6620d` are done. Blocked: B3 (worktree `.claude/worktrees/m18-b3`, branch `m18-b3` from `073ffb3`, uncommitted, pinned to dev.1) until the user approves publishing dev.2 (pending approval 12). Then: gitleaks on `2bf2d25` and on `dist/` under neutral names; the release agent pushes `mmtvl-mpv`'s `master`, tags `v0.43.0-dev.2` and publishes the 40 assets; read back and match the checksums; re-pin B3 (`project.pbxproj`, `Package.resolved`, the version strings in `ThirdPartyLicenses.swift`, `THIRD_PARTY_NOTICES.md`, `CLAUDE.md`), QA + security, merge into `m18-plex` (`git apply --3way` + untracked files, rebuild, suite, the three script tests), remove the worktree and branch `m18-b3`. Next after that: phase C (read *Security requirements for phases C–F* first; pending approvals 5–18 are open).** PlexKit's tests live in `MMTVLTests/PlexKit/`, not in the package. `master` was pushed at the run's start; its later plan commits
+> steps. **Phase B is done (2026-12-10):** B1 / B2 (`github.com/dwolcot1/mmtvl-mpv`, `v0.43.0-dev.2` at `2bf2d25`, published and read back; `dev.1` marked superseded), B4 (`d64509f`), B5 (`3033e67`), B6 (`073ffb3`), B7 (`74052d0`), B8 (`4a91dd0`), B9 (`bf6620d`), the hardening commit (`ca17eea`), B3 (`ed4c120`), all on `m18-plex` (local only; one PR at F5). Approvals 5–18 were given 2026-12-10; 19 is open (for F5). **Next: phase C, from C1.** Read *Security requirements for phases C–F* (under *Deviations*) first: C3 stores the user's id with the tokens in one Keychain item (approval 18), and E1 builds the transcode relay (approval 17). Still the user's: the Live TV check of B3 (*Manual verification*), and the question of what the home shelf shows before a user is picked (C3 / E6). A stale `build/` from before B3 fails with "cannot find 'MPV_RENDER_PARAM_RENDERER'": delete `build/Build` and the module caches, keep `build/SourcePackages`.** PlexKit's tests live in `MMTVLTests/PlexKit/`, not in the package. `master` was pushed at the run's start; its later plan commits
 > are local. Known and outside M18: `TileArtTests/plainIconsGetGlyphArtOnTheirBackground()`
 > fails on a 2x main screen (see *Deviations*). Verify with
-> `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test` (2567 tests at `ca17eea`).
+> `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test` (2570 tests at `ed4c120`).
 
 | | |
 |---|---|
@@ -880,7 +880,7 @@ sittings.
     noreply address. Release assets: the zips, `SHA256SUMS`, the source tarballs.
   - Done when: `gh release view v0.43.0-dev.1 -R dwolcot1/mmtvl-mpv` lists every asset;
     downloading each zip and hashing it matches `Package.swift`.
-- [ ] **B3. MMTVL links the published libmpv** `[implementer]` `[security]`: files
+- [x] **B3. MMTVL links the published libmpv** `[implementer]` `[security]`: files
   `MMTVL.xcodeproj/project.pbxproj` (package reference: remote `mmtvl-mpv`, exact version;
   `ARCHS = arm64` in every configuration), `…/swiftpm/Package.resolved`,
   `MMTVL/IPTV/Player/MPVVideoView.swift` (port `renderer` and `requestNewRenderContext()` from
@@ -1757,6 +1757,33 @@ All answered 2026-12-09 unless marked.
   `MMTVL/` contains `@_spi(` (QA planted one: it failed); `PlexSnapshot.isFresh` removed. QA
   PASS (2567 tests three times; four mutations each caught). Minor left: the cookie test doesn't
   assert the accept policy.
+- **2026-12-10, the user's answers:** "approve all" for pending approvals 5–18. dev.2 was then
+  published by the release agent (push of `master`, tag `v0.43.0-dev.2` at `2bf2d25`, 40 assets,
+  prerelease) and read back by the orchestrator (all 40 assets downloaded, 39 checksums OK,
+  `Package.swift` at the tag is the local one); only Libdovi's and Libavcodec's zips differ from
+  dev.1's, and their contents were scanned under neutral names first. dev.1's notes now open with
+  a "superseded, doesn't link" line; its tag and assets are untouched.
+- **2026-12-10, B3:** re-pinned to `0.43.0-dev.2` (`Package.resolved` revision `2bf2d257…`), built
+  from a clean `build/`. QA PASS: resolve, then Debug, Staging and Release with
+  `-disableAutomaticPackageResolution`; 2391 tests three times in its worktree; arm64 only; no
+  GPL-only symbols; the notices match the package's `BUILD-INFO.md` and every named tarball is a
+  release asset. Merged into `m18-plex` (`git apply --3way`, clean), rebuilt there (2570 tests),
+  `ed4c120`. Security review: no critical or high. **Medium, for F5 (pending approval 19):** the
+  app is now arm64 only, the repo is public, macOS 26 still runs on Intel, and the Sparkle feed
+  carries no hardware requirement: an Intel Mac with automatic updates would install 1.5.0 and
+  not launch. Lows: `mmtvl-mpv` has no tag rule and its releases are editable (the pins hold: a
+  replaced asset fails its checksum, `release.sh` refuses a changed `Package.resolved`; turning
+  on immutable releases and a `v*` tag rule is the user's); Live TV now decodes with unreleased
+  mpv and libplacebo code (D66 accepts it: track FFmpeg 9.1.x and mpv fixes and rebuild); the
+  prebuilt LGPL libraries' sources can't be proven to match (as with MPVKit 1.0.0); OpenSSL is
+  linked but unused. **Not verified (the user's check):** Live TV playing on the new core; QA
+  launched the app but couldn't press keys. **Unverified:** that SwiftPM refuses a moved tag
+  against a recorded revision; BUILD-INFO says uavs3d 1.0 where `ThirdPartyLicenses.swift` says
+  1.2 (inferred): settle at F4. More for E1, added to requirements 14–20: set `tls-verify=yes`
+  explicitly and read it back, with a test that a self-signed or mismatched certificate fails;
+  `protocol_whitelist=https,tls,tcp,crypto` on `demuxer-lavf-o` and `stream-lavf-o`; reuse
+  `MPVOptions.scriptsOff` and the config-off options with the read-back test; confirm `gpu-next`
+  writes no shader or ICC cache outside MMTVL's folders; decide `embeddedfonts`.
 - **Security requirements for phases C–F** (from phase B's reviews; each step's brief names its
   own). **C3:** (1) the current user's id lives in the same Keychain item as their two tokens,
   or is confirmed with `plex.tv/api/v2/user` before `PlexCredentials` is built; a mismatch means
@@ -1822,6 +1849,7 @@ All answered 2026-12-09 unless marked.
 | 16 | 2026-12-10 | B9 | The planner's choices the plan doesn't spell out | Default transcode 1080p 8 Mb/s (M17's measurement); the user's quality pick and two failed direct plays come before the server's decision; a decision of 1000 is trusted for a codec outside the table; an unknown codec inside 2160p HDR/DV plays directly (`transcodeNotOffered`); an embedded subtitle is burned in only in a transcode | Other defaults (e.g. 720p 4 Mb/s; ask the server first) | Constants and order in `PlexPlaybackPlanner` | Approved 2026-12-10 |
 | 17 | 2026-12-10 | B9 / E1 | mpv re-fetches transcode playlists itself, so PlexKit's origin check can't bind what mpv loads (security high, a shared server could send mpv, with the token, to another host) | **Recorded as a requirement for E1, not built:** transcodes go through a loopback relay in the style of `HLSRelay`, which holds the token and checks every playlist; mpv gets no token for a transcode | Transcode only on servers the user owns; or accept it for 1.5.0 with the limit written down | E1 gains a relay (about the size of the Live TV one's Plex-specific part); without it the high stays open | Approved 2026-12-10 |
 | 18 | 2026-12-10 | B (review) / C3 | L12 keeps `currentUserID` in `plex.json` and the user's tokens in the Keychain: they can drift apart (the Dev sync copies one and not the other; a crash between the writes) | **Recorded for C3, not built:** the user's id is stored in the same Keychain item as the two tokens (one JSON value); `plex.json` keeps no user id that is trusted | Keep L12 and confirm the id with `plex.tv/api/v2/user` at each launch (a network call before any cached screen) | L12's table and C3's restore change; nothing built yet depends on it | Approved 2026-12-10 |
+| 19 | 2026-12-10 | B3 / F5 | MMTVL becomes Apple silicon only, but the Sparkle feed doesn't say so: an Intel Mac on a public release with automatic updates would install 1.5.0 and fail to launch | **Not built; for F5.** Recommended: `make-appcast.sh` emits Sparkle's arm64 hardware requirement if 2.10.1 supports one (**unverified**: check Sparkle's appcast documentation), with a `test_make_appcast.sh` case; and the 1.5.0 notes and README say Apple silicon only either way | Notes and README only; or keep a last universal release line for Intel | A script change and a test before F5's release | |
 
 ## Closing
 
