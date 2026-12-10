@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress** · 4 / 42 steps done · Updated 2026-12-09
+**Overall: 🔵 In progress** · 5 / 42 steps done · Updated 2026-12-09
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -11,8 +11,8 @@
 | A3 | Pen: tokens, themes, the two styles' home and movie page | designer | ✅ Done | ✅ PASS (round 2) | `aad6109` |
 | A4 | The user approves the two styles, the default and the theme options | human | ✅ Done | – | 2026-12-09; `d306280` |
 | A5 | Pen: every other frame, both styles | designer | ✅ Done | ✅ PASS (round 3) | `79cc92f` |
-| A6 | The user approves the full design | human | 👤 Waiting on a person | – | |
-| A7 | Re-plan checkpoint: frame ids and token names into phases C–E | doc | ⬜ Not started | – | |
+| A6 | The user approves the full design | human | 🟡 Done, pending approval | ✅ PASS (round 2, the change) | 2026-12-09; `e3f12de`; pending approval 2 |
+| A7 | Re-plan checkpoint: frame ids and token names into phases C–E | doc | 🔵 In progress | – | |
 | B1 | `mmtvl-mpv`: a path-clean, repeatable libmpv build with its sources | implementer, security | ⬜ Not started | – | |
 | B2 | Create the public repo and publish the first release | human, release | ⬜ Not started | – | |
 | B3 | MMTVL links the published libmpv; Live TV keeps the old renderer | implementer, security | ⬜ Not started | – | |
@@ -758,7 +758,7 @@ sittings.
     Advanced menus; Skip Intro; Up Next with its countdown; Still watching?; the error panel),
     Appearance, and the item menu. Each frame named `<Style> / <Screen> / <State>`.
   - Done when: as A3, and every state named in phases C–E's steps has a frame in both styles.
-- [ ] **A6. The user approves the full design** `[human]`. Done when: yes, or changes made and yes.
+- [x] **A6. The user approves the full design** `[human]`. Done when: yes, or changes made and yes.
 - [ ] **A7. Re-plan checkpoint** `[doc]`: this file.
   - For each UI step in C–E: write the frame names, the token names its views use, and whether the
     two styles share a focus model (L14). Generate the token list (name, type, each theme's value)
@@ -1237,11 +1237,25 @@ All answered 2026-12-09 unless marked.
   approved. Not answered: the Plex HTPC comparison (findings F's unverified points stay
   unverified; Classic follows the approved frames).
 
+- **2026-12-09, A6 (the change, done, `e3f12de`).** Native, every mode but High Contrast: a focused
+  row, button, tab or key is filled with the accent (`plexFocusFill`), a focused card or poster has
+  an outer accent ring (`plexFocusRing`, 4 pt) with a dark inner separator (`plexFocusSeparator`);
+  selected-not-focused is a soft accent tint (`plexTabSelectedFill`; Native Light adds an accent
+  outline, `plexSelectedStroke`) or an accent mark (`plexSelectedMark`); one accent-filled element
+  per frame. Progress bars use the accent (user, 2026-12-09) on a near-opaque dark track with a
+  2-pt outline; the scrub thumb follows `plexProgressFill`; buffered is `plexProgressBuffered`.
+  New `plexError` (both styles). Kept neutral: the avatar focus ring and the chosen accent
+  swatch's ring (white), watched badges. QA round 1 FAIL (two contrast pairs), round 2 PASS.
+  Minors left: `LJPjf`'s focused preset label touches its ring; Crimson's error colour is close to
+  its accent; the strip's "43 min left" against the hero's 48; the Classic jump hint ~95 % alpha.
+  Not checked by eye: Native Light as a full frame (only the 0.25× strip exists).
+
 ## Pending approvals
 
 | # | Date | Step | Question | Taken (recommended) | Alternatives | Effect if overridden | Approved? |
 |---|---|---|---|---|---|---|---|
 | 1 | 2026-12-09 | A1 | Check 4 (restrictions): how is a call that gave no answer, a 3xx or a 5xx recorded? | A fourth verdict, `failed`, beside `allowed` / `denied` / `absent`, with the raw status next to it | Fold it into `absent` (the plan's three verdicts) | A small change to the classifier and its test; a server error would then read as "absent" | |
+| 2 | 2026-12-09 | A6 | Native's progress track once the fill is the accent | Near-opaque dark (`#2C2C2EF2`; light grey in Native Light) with a 2-pt dark outline, in every Native mode including High Contrast, so bright accents stay ≥ 3:1 against the track on light art | The earlier 25 % white track (bright accents fall to 1.1–1.6:1 on light art); or a lighter track or hairline over video only | One token per mode; over very dark video the unplayed part is faint with the dark track (judge on the TV at C5) | |
 
 ## Closing
 
