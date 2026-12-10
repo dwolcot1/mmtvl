@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress** · 7 / 42 steps done · Updated 2026-12-09
+**Overall: 🔵 In progress** · 7 / 42 steps done · Updated 2026-12-10
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -13,10 +13,10 @@
 | A5 | Pen: every other frame, both styles | designer | ✅ Done | ✅ PASS (round 3) | `79cc92f` |
 | A6 | The user approves the full design | human | ✅ Done | ✅ PASS (round 2, the change) | 2026-12-09; `e3f12de`; approval 2 given |
 | A7 | Re-plan checkpoint: frame ids and token names into phases C–E | doc | ✅ Done | – | 2026-12-09; the appendix is [M18-design-reference.md](M18-design-reference.md) |
-| B1 | `mmtvl-mpv`: a path-clean, repeatable libmpv build with its sources | implementer, security | ⬜ Not started | – | |
+| B1 | `mmtvl-mpv`: a path-clean, repeatable libmpv build with its sources | implementer, security | 🔵 In progress | – | `~/Developer/mmtvl-mpv` (outside the repo) |
 | B2 | Create the public repo and publish the first release | human, release | ⬜ Not started | – | |
 | B3 | MMTVL links the published libmpv; Live TV keeps the old renderer | implementer, security | ⬜ Not started | – | |
-| B4 | `PlexKit` package: skeleton, network, the moved `PlexAPI` | implementer, security | ⬜ Not started | – | |
+| B4 | `PlexKit` package: skeleton, network, the moved `PlexAPI` | implementer, security | 🔵 In progress | – | worktree `m18-plex` |
 | B5 | `PlexKit`: models and the browse API | implementer | ⬜ Not started | – | |
 | B6 | `PlexKit`: Plex Home (users, switch, server token) | implementer, security | ⬜ Not started | – | |
 | B7 | `PlexKit`: the SQLite cache and the library repository | implementer, security | ⬜ Not started | – | |
@@ -63,10 +63,12 @@ This table is the source of truth for progress; the step checkboxes below mirror
 > is approved (`design/plex.pen` at `e3f12de` on `master`, 122 frames, 133 variables, 17 themes);
 > every UI step of C–E names its frames, and the token list is
 > [M18-design-reference.md](M18-design-reference.md). Code so far: Plex Check, `490d566` on
-> `m18-plex` (local only; merge `master` into it before the next code step). **Next: phase B**,
-> starting with B1 (the libmpv build, outside the repo) and B4 (`PlexKit` skeleton), which don't
-> depend on each other. `master` is ahead of `origin/master` (plan and design commits, not
-> pushed: ask). Known and outside M18: `TileArtTests/plainIconsGetGlyphArtOnTheirBackground()`
+> `m18-plex` (local only). **Phase B's run began 2026-12-10** (decisions 13–16): B1 (the libmpv
+> build, in `~/Developer/mmtvl-mpv`) runs beside the `PlexKit` chain B4 → B5 → B7 → B8 → B9 in the
+> worktree `m18-plex`, with B6 in its own worktree beside B5; B2 (create and publish
+> `dwolcot1/mmtvl-mpv`) is approved for this run once B1 passes; B3 follows B2, between chain
+> steps. **In flight: B1, B4.** `master` was pushed at the run's start; its later plan commits
+> are local. Known and outside M18: `TileArtTests/plainIconsGetGlyphArtOnTheirBackground()`
 > fails on a 2x main screen (see *Deviations*). Verify with
 > `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test` (2293 tests).
 
@@ -1298,6 +1300,10 @@ All answered 2026-12-09 unless marked.
 | 9 | The held-key scroll and its speed | **Open: step C5** |
 | 10 | Run of 2026-12-09 (section A): push `master` (1 ahead, the plan) before cutting `m18-plex` | Yes, after the gitleaks scan; later plan commits of the run stay local until asked |
 | 11 | Run of 2026-12-09: the human steps A2, A4, A6 | The run stops at each gate: A1 and A3 first, then A2 + A4 handed over together, then A5, A6, A7 |
+| 13 | Run of 2026-12-10 (section B): may the run do B2 once B1 passes `check.sh` twice, its security review and gitleaks | Yes: create the public repo `dwolcot1/mmtvl-mpv` and publish `v0.43.0-dev.1` in this run (both of B2's asks, for this run only) |
+| 14 | Run of 2026-12-10: parallel groups | B1 (outside the repo) beside the chain B4 → B5 → B7 → B8 → B9 in the worktree `m18-plex`; **B6 in its own worktree beside B5** (its own files; merged back after B5, then rebuilt and re-tested); B3 after B2, between chain steps (it and B4 both edit `project.pbxproj`) |
+| 15 | Run of 2026-12-10: push `master` (21 ahead) | Yes, now, after the gitleaks scans; the run's later plan commits stay local until asked |
+| 16 | Run of 2026-12-10: the known `TileArtTests/plainIconsGetGlyphArtOnTheirBackground()` failure on a 2x screen | Accepted as known for this run: QA expects exactly that one failure and fails a step on any other; the fix is placed elsewhere |
 | 12 | Run of 2026-12-09: parallel groups, and where `design/plex.pen` is committed | A1 (worktree `.claude/worktrees/m18-plex`, branch `m18-plex`) and A3 run in parallel: no shared files, A3 builds nothing. `design/plex.pen` is committed on `master` in the main checkout (one stable copy for Pencil); the branch gets it with each merge of `master`. A5 after A4, A7 after A6, in order |
 
 ## Deviations & questions
