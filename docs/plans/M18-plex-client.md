@@ -2,13 +2,13 @@
 
 ## Status
 
-**Overall: ⬜ Planned** · 0 / 42 steps done · Updated 2026-12-09
+**Overall: 🔵 In progress** · 0 / 42 steps done · Updated 2026-12-09
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
-| A1 | Plex Check: a Dev/Debug tool that answers Q44 and the API unknowns | implementer, security | ⬜ Not started | – | |
+| A1 | Plex Check: a Dev/Debug tool that answers Q44 and the API unknowns | implementer, security | 🔵 In progress | – | worktree `m18-plex` |
 | A2 | Run Plex Check on the dev Mac; record the answers | human | ⬜ Not started | – | |
-| A3 | Pen: tokens, themes, the two styles' home and movie page | designer | ⬜ Not started | – | |
+| A3 | Pen: tokens, themes, the two styles' home and movie page | designer | 🔵 In progress | – | main checkout, `master` |
 | A4 | The user approves the two styles, the default and the theme options | human | ⬜ Not started | – | |
 | A5 | Pen: every other frame, both styles | designer | ⬜ Not started | – | |
 | A6 | The user approves the full design | human | ⬜ Not started | – | |
@@ -1134,6 +1134,9 @@ All answered 2026-12-09 unless marked.
 | 7 | Plex Companion (Q43) | Not in M18 |
 | 8 | The two styles, the default style, theme options | **Open: step A4** |
 | 9 | The held-key scroll and its speed | **Open: step C5** |
+| 10 | Run of 2026-12-09 (section A): push `master` (1 ahead, the plan) before cutting `m18-plex` | Yes, after the gitleaks scan; later plan commits of the run stay local until asked |
+| 11 | Run of 2026-12-09: the human steps A2, A4, A6 | The run stops at each gate: A1 and A3 first, then A2 + A4 handed over together, then A5, A6, A7 |
+| 12 | Run of 2026-12-09: parallel groups, and where `design/plex.pen` is committed | A1 (worktree `.claude/worktrees/m18-plex`, branch `m18-plex`) and A3 run in parallel: no shared files, A3 builds nothing. `design/plex.pen` is committed on `master` in the main checkout (one stable copy for Pencil); the branch gets it with each merge of `master`. A5 after A4, A7 after A6, in order |
 
 ## Deviations & questions
 
