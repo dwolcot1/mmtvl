@@ -7,7 +7,7 @@
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
 | A1 | Plex Check: a Dev/Debug tool that answers Q44 and the API unknowns | implementer, security | ✅ Done | ✅ PASS (round 2) | `cecc052` on `m18-plex`; approval 1 given |
-| A2 | Run Plex Check on the dev Mac; record the answers | human | 🔴 Blocked (the Plex Check rework failed QA four times; pending approval 3) | – | |
+| A2 | Run Plex Check on the dev Mac; record the answers | human | 👤 Waiting on a person (rerun checks 4 and 5; the rework is `f6de612`, QA PASS round 6) | – | |
 | A3 | Pen: tokens, themes, the two styles' home and movie page | designer | ✅ Done | ✅ PASS (round 2) | `aad6109` |
 | A4 | The user approves the two styles, the default and the theme options | human | ✅ Done | – | 2026-12-09; `d306280` |
 | A5 | Pen: every other frame, both styles | designer | ✅ Done | ✅ PASS (round 3) | `79cc92f` |
@@ -1409,13 +1409,25 @@ All answered 2026-12-09 unless marked.
     evidence either way; `blocked.kind = unshared` tests sharing, not filters; any `leak` is real.
     Not probed: playlists, collections, post-play, `firstCharacter`, starting playback.
 
+- **2026-12-10, A2: the Plex Check rework is committed (`f6de612` on `m18-plex`).** The user chose
+  pending approval 3's option 1: `hubsPromoted`, `hubsSection` and `related` join
+  `hubsContinueWatching` and `onDeck` as routes that can show a leak but never prove. Routes that
+  can prove: metadata, search, recentlyAdded, sectionAll, sectionAllByID (only when the server
+  honours `id=`), photo, partFile, and for shows children, allLeaves, seasonChildren,
+  episodeMetadata, episodePartFile, episodePhoto. `qa-deep` round 6: PASS (2291 tests, Staging
+  builds, a clean Release build holds no Plex Check text). Minors left: a misplaced doc comment
+  above `leakAlert`; a `route.related = leak` needs `blocked.related.count` read before acting on
+  it (a non-empty list of other titles counts as a leak, the safe direction). Unverified until
+  the rerun: the server's answers to `id=`, `sort=titleSort` on a show section, the recently
+  added and on-deck lists' shapes, content types. **Next: the user reruns checks 1, 2, 4 and 5.**
+
 ## Pending approvals
 
 | # | Date | Step | Question | Taken (recommended) | Alternatives | Effect if overridden | Approved? |
 |---|---|---|---|---|---|---|---|
 | 1 | 2026-12-09 | A1 | Check 4 (restrictions): how is a call that gave no answer, a 3xx or a 5xx recorded? | A fourth verdict, `failed`, beside `allowed` / `denied` / `absent`, with the raw status next to it | Fold it into `absent` (the plan's three verdicts) | A small change to the classifier and its test; a server error would then read as "absent" | Approved 2026-12-09 |
 | 2 | 2026-12-09 | A6 | Native's progress track once the fill is the accent | Near-opaque dark (`#2C2C2EF2`; light grey in Native Light) with a 2-pt dark outline, in every Native mode including High Contrast, so bright accents stay ≥ 3:1 against the track on light art | The earlier 25 % white track (bright accents fall to 1.1–1.6:1 on light art); or a lighter track or hairline over video only | One token per mode; over very dark video the unplayed part is faint with the dark track (judge on the TV at C5) | Approved 2026-12-09 |
-| 3 | 2026-12-10 | A2 | The Plex Check rework failed QA a fourth time (three routes can still read `proven` without evidence): go on or stop? | Stopped, uncommitted. Recommended: one last small change, making `hubsPromoted`, `hubsSection` and `related` leak-or-`noControl` only (they can show a leak, never prove), then one QA pass and the user's rerun | Run check 4 as it is and ignore those three routes' `proven`; or commit as is with the limit written down | The proof then rests on metadata, the section listings, art, the file and the show routes, which is where a filter either holds or doesn't | |
+| 3 | 2026-12-10 | A2 | The Plex Check rework failed QA a fourth time (three routes can still read `proven` without evidence): go on or stop? | Stopped, uncommitted. Recommended: one last small change, making `hubsPromoted`, `hubsSection` and `related` leak-or-`noControl` only (they can show a leak, never prove), then one QA pass and the user's rerun | Run check 4 as it is and ignore those three routes' `proven`; or commit as is with the limit written down | The proof then rests on metadata, the section listings, art, the file and the show routes, which is where a filter either holds or doesn't | Option 1 chosen by the user 2026-12-10; done |
 
 ## Closing
 
