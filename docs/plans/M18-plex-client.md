@@ -2010,6 +2010,31 @@ All answered 2026-12-09 unless marked.
   production 1.4.1 build 52 (11 files, 6 Keychain accounts copied, the launcher PIN among
   them; nothing failed), Dev logged "Connected to Plex server" with no error. **Not
   verified:** anything on the TV; Dev's Accessibility, Local Network and folder grants.
+- **2026-12-11, TV sitting 1 (Dev build 57), the user's answers.**
+  - **Live TV works; channel starts are still slower than production.** "Playing after" on the
+    mini, last 36 h: production playlist channels n=17, median 472 ms, p90 679, max 768; Dev
+    n=23, median 1091 ms, p90 1876, max 8518 (the first playlist channel after an antenna one;
+    the user: "very slow"). Antenna: production n=2, 3.7–4.0 s; Dev n=11, median 2082 ms. So
+    B3's "not reproduced in the core" doesn't hold on the mini: `qa-deep` is on it.
+  - **Captions show by themselves on antenna channels** (5.1, then 2.1); production never
+    showed any and MMTVL has no captions feature. `qa-deep` is on it.
+  - **Dev's Settings asked for the launcher PIN** (the sync brought it).
+  - **Who's watching lists the right names; the kids account opened without a PIN. No
+    avatars, only initials** (`qa-deep` is on it). **The user couldn't get back to the picker**
+    to try the main account: every return in the log was inside the 60 s grace ("same user
+    (within the grace)"), and phase C has no Switch User (it comes with the client's menu in
+    phase D). Still to do at a later sitting: the main account's PIN, a wrong PIN, back after
+    60 s, the launcher-PIN backstop. **For D:** Switch User must be reachable early.
+  - **Grid Lab: mode 2 at 4 rows/s, margin 2 (Medium, 7 columns) felt best; mode 2 at 6 rows/s
+    second.** Its records (build 57, 278 items, 59.99 Hz): Down 30 s p50/p95/p99 16.67 ms, 11
+    frames over 1.5×, 120 blank-cell samples; Channel Down 30 s the same percentiles, 1 over
+    1.5×, 224 blank-cell samples; 12 MB decoded at most, 316 MB resident. The blank cells
+    need a look in D (the warmer's window against the glide).
+  - **Up/Down has a bounce in every mode**, held or single presses; Left/Right looks fine.
+    The user's guess: the focused poster's enlargement. **And the focused poster should be
+    larger**: now the enlargement is barely noticeable. For D's grid step: animate the focus
+    scale and the scroll offset as one motion (or hold the scale during a glide), and raise
+    the focus scale; show it again in the Lab before the real grid is built on it.
 - **For the sitting (C5), beyond the step's three checks:** (1) confirm the sync ran: Dev's
   Settings asks for the launcher PIN; (2) the Home's admin profile has a Plex PIN; (3) a
   signed-in `GET https://plex.tv/api/v2/user`: are `home` (bool) and `homeSize` there, and
