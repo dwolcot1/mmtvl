@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress** · 18 / 42 steps done (phases A and B done; B3's Live TV check is the user's) · Updated 2026-12-10
+**Overall: 🔵 In progress** · 17 / 42 steps done (B3 reopened: Live TV starts more slowly on the new core, under investigation) · Updated 2026-12-10
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -15,7 +15,7 @@
 | A7 | Re-plan checkpoint: frame ids and token names into phases C–E | doc | ✅ Done | – | 2026-12-09; the appendix is [M18-design-reference.md](M18-design-reference.md) |
 | B1 | `mmtvl-mpv`: a path-clean, repeatable libmpv build with its sources | implementer, security | ✅ Done | ✅ PASS (round 4) + round 5 checked | `2bf2d25` (dev.2; dev.1 `b075442` didn't link: Libdovi); approvals 5–9, 12 given |
 | B2 | Create the public repo and publish the first release | human, release | ✅ Done | ✅ read back | `github.com/dwolcot1/mmtvl-mpv`: `v0.43.0-dev.2` published 2026-12-10 (40 assets; downloaded, 39 checksums OK, `Package.swift` at the tag matches); `v0.43.0-dev.1` marked superseded in its notes (approvals 12, 13) |
-| B3 | MMTVL links the published libmpv; Live TV keeps the old renderer | implementer, security | ✅ Done | ✅ PASS | `ed4c120` on `m18-plex` (pinned to `0.43.0-dev.2`); 👤 Live TV playing on the new core is the user's check; pending approval 19 (Apple silicon only and the update feed, for F5) |
+| B3 | MMTVL links the published libmpv; Live TV keeps the old renderer | implementer, security | 🔵 Reopened | ✅ PASS; 👤 the user's check: plays, but slower | `ed4c120` on `m18-plex` (pinned to `0.43.0-dev.2`); channel starts are slower than production's and frames drop (see *Deviations*, 2026-12-10): `qa-deep` is finding the cause; pending approval 19 (for F5) |
 | B4 | `PlexKit` package: skeleton, network, the moved `PlexAPI` | implementer, security | ✅ Done | ✅ PASS (round 2, the security lows) | `d64509f` on `m18-plex`; tests in `MMTVLTests/PlexKit/` (the plan's fallback) |
 | B5 | `PlexKit`: models and the browse API | implementer | ✅ Done | ✅ PASS | `3033e67` on `m18-plex` |
 | B6 | `PlexKit`: Plex Home (users, switch, server token) | implementer, security | ✅ Done | ✅ PASS (round 2) | `073ffb3` on `m18-plex`; approvals 10, 11 given |
@@ -67,7 +67,7 @@ This table is the source of truth for progress; the step checkboxes below mirror
 > build, in `~/Developer/mmtvl-mpv`) runs beside the `PlexKit` chain B4 → B5 → B7 → B8 → B9 in the
 > worktree `m18-plex`, with B6 in its own worktree beside B5; B2 (create and publish
 > `dwolcot1/mmtvl-mpv`) is approved for this run once B1 passes; B3 follows B2, between chain
-> steps. **Phase B is done (2026-12-10):** B1 / B2 (`github.com/dwolcot1/mmtvl-mpv`, `v0.43.0-dev.2` at `2bf2d25`, published and read back; `dev.1` marked superseded), B4 (`d64509f`), B5 (`3033e67`), B6 (`073ffb3`), B7 (`74052d0`), B8 (`4a91dd0`), B9 (`bf6620d`), the hardening commit (`ca17eea`), B3 (`ed4c120`), all on `m18-plex` (local only; one PR at F5). Approvals 5–18 were given 2026-12-10; 19 is open (for F5). **Next: phase C, from C1.** Read *Security requirements for phases C–F* (under *Deviations*) first: C3 stores the user's id with the tokens in one Keychain item (approval 18), and E1 builds the transcode relay (approval 17). Still the user's: the Live TV check of B3 (*Manual verification*), and the question of what the home shelf shows before a user is picked (C3 / E6). A stale `build/` from before B3 fails with "cannot find 'MPV_RENDER_PARAM_RENDERER'": delete `build/Build` and the module caches, keep `build/SourcePackages`.** PlexKit's tests live in `MMTVLTests/PlexKit/`, not in the package. `master` was pushed at the run's start; its later plan commits
+> steps. **Phase B is done (2026-12-10):** B1 / B2 (`github.com/dwolcot1/mmtvl-mpv`, `v0.43.0-dev.2` at `2bf2d25`, published and read back; `dev.1` marked superseded), B4 (`d64509f`), B5 (`3033e67`), B6 (`073ffb3`), B7 (`74052d0`), B8 (`4a91dd0`), B9 (`bf6620d`), the hardening commit (`ca17eea`), B3 (`ed4c120`), all on `m18-plex` (local only; one PR at F5). Approvals 5–18 were given 2026-12-10; 19 is open (for F5). **First: B3's slow channel starts (see the last *Deviations* entry), before phase C builds on the new core. Then phase C, from C1.** Read *Security requirements for phases C–F* (under *Deviations*) first: C3 stores the user's id with the tokens in one Keychain item (approval 18), and E1 builds the transcode relay (approval 17). A stale `build/` from before B3 fails with "cannot find 'MPV_RENDER_PARAM_RENDERER'": delete `build/Build` and the module caches, keep `build/SourcePackages`.** PlexKit's tests live in `MMTVLTests/PlexKit/`, not in the package. `master` was pushed at the run's start; its later plan commits
 > are local. Known and outside M18: `TileArtTests/plainIconsGetGlyphArtOnTheirBackground()`
 > fails on a 2x main screen (see *Deviations*). Verify with
 > `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test` (2570 tests at `ed4c120`).
@@ -589,9 +589,15 @@ public enum PlexPlaybackPlanner                    // pure: item + streams + dec
   shelf works after a relaunch; other users' tokens aren't kept. The current user's id is
   `plex.json`'s new `currentUserID`. MMTVL never filters in the client: every call uses the
   current user's server token (D64).
-- **L13. The home shelf follows the last user picked** (D64): Continue Watching is loaded with the
-  session's token. Selecting a card opens the client (picker and PIN by L10, focused on that user),
-  then the item.
+- **L13. The home shelf is always the account's primary user's** (D64; the user's answer of
+  2026-12-10, replacing "follows the last user picked"): Continue Watching on the home screen is
+  loaded with the account's own tokens (`plex-token`, `plex-server-token`, the Plex Home admin),
+  whoever was picked last and before anyone picks, as it works today with Plex HTPC. Titles and
+  art of items a managed user couldn't see may show there: accepted by the user (playing still
+  goes through the picker and the PIN). Its cards and images stay in the primary user's scope,
+  separate from the session's. Selecting a card opens the client (picker and PIN by L10, focused
+  on the primary user), then the item; if another user is picked instead, the item opens only if
+  that user's own token can read it.
 
 ### Styles and themes (L14–L18, D63; Q48 answered: two full sets of screens)
 
@@ -1784,6 +1790,18 @@ All answered 2026-12-09 unless marked.
   `protocol_whitelist=https,tls,tcp,crypto` on `demuxer-lavf-o` and `stream-lavf-o`; reuse
   `MPVOptions.scriptsOff` and the config-off options with the read-back test; confirm `gpu-next`
   writes no shader or ICC cache outside MMTVL's folders; decide `embeddedfonts`.
+- **2026-12-10, the user's answers after phase B:** (1) the home shelf always shows the account's
+  primary user's Continue Watching, never the last user picked; restricted titles and art
+  showing there are accepted (L13 rewritten; the open question from B7 is closed). (2) On
+  `dwolcot1/mmtvl-mpv`, at the user's request: immutable releases turned on and a tag ruleset
+  "Protect v* tags" (`refs/tags/v*`: no deletion, no update, no non-fast-forward; no bypass),
+  both read back. Releases published before the setting (dev.1, dev.2) are **unverified** as
+  immutable: `gh api repos/dwolcot1/mmtvl-mpv/releases/tags/v0.43.0-dev.2 -q .immutable`. (3)
+  The user's B3 check: Live TV plays on the new core but **channels start and change more slowly
+  than production** (this Mac, Debug: 210–1456 ms and one 5260 ms after three 404s, frame drops
+  on a 59.94 fps channel; production's last day: 233–768 ms). Not like for like; `qa-deep` is
+  measuring both cores on this Mac. **B3 is reopened until that is settled.** Worktree and
+  branch `m18-b3` removed (its work is `ed4c120`).
 - **Security requirements for phases C–F** (from phase B's reviews; each step's brief names its
   own). **C3:** (1) the current user's id lives in the same Keychain item as their two tokens,
   or is confirmed with `plex.tv/api/v2/user` before `PlexCredentials` is built; a mismatch means
@@ -1793,8 +1811,8 @@ All answered 2026-12-09 unless marked.
   least 10 min. (5) An error from `users()` never skips the picker: only an explicit one-user
   list or `.notInHome` does. (6) Pass `accountServerToken` to `PlexHome`. (7) Avatars only over
   https from plex.tv's own hosts, never with a token to another host. (8) The user's title is
-  capped and cleaned before the screen; never logged. (9) Decide the shelf before anyone picks:
-  never the last adult's Continue Watching to whoever is at the TV. (10) On every switch:
+  capped and cleaned before the screen; never logged. (9) The home shelf is always the primary
+  user's (L13, decided 2026-12-10), in that user's own scope, never mixed with the session's. (10) On every switch:
   `invalidate()` and drop the old `PlexArtStore`, `close()` every `PlexArtWindow`, stop the
   warmer, cancel and drop the old `PlexLibrary`, `PlexPlaybackClient` and stream tasks, clear the
   shelf cards, then build all anew from one `PlexCredentials`; rebuild views (`==` ignores
