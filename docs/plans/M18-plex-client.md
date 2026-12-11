@@ -2065,6 +2065,16 @@ All answered 2026-12-09 unless marked.
     `*.plex.tv`, port 443, no token or Plex header), with host-and-status-only log lines.
     **Unverified:** where an uploaded picture redirects; if the log shows a host outside
     plex.tv, allowing it is a separate security decision, asked, never widened silently.
+- **2026-12-11, both fixed on `m18-plex`** (implementer; `qa` PASS, the full suite twice; the
+  security review of the redirect change found nothing at medium or above): captions
+  `af8e49e` (`sid=no`, an option test, a real-core read-back, and a 40 KB synthetic caption
+  fixture with a control that proves it bites); avatars `1839d8d` (the loader's own 2 hops, a
+  percent-encoded host refused, an empty `Location` treated as missing, the hostile
+  `Location` cases pinned). Full suite: "Test run with 2797 tests in 230 suites passed".
+  Not in a build yet: **the next Dev build** shows both; at the TV: captions stay off
+  (antenna and a playlist news channel), avatars show, and the log's "avatar redirected
+  to" lines name plex.tv hosts only. The mini is back on production (build 52) since
+  `--switch prod` (the user's request); Dev 57 stays installed.
 - **For the sitting (C5), beyond the step's three checks:** (1) confirm the sync ran: Dev's
   Settings asks for the launcher PIN; (2) the Home's admin profile has a Plex PIN; (3) a
   signed-in `GET https://plex.tv/api/v2/user`: are `home` (bool) and `homeSize` there, and
