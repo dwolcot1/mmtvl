@@ -27,7 +27,7 @@
 | C3 | Who's watching: the picker, PINs, the 60 s grace, the session | implementer, designer, security | ✅ Done (approved 2026-12-11) | ✅ PASS (after the security fix round) | `cc7614d` on `m18-plex`; security review: 2 mediums fixed; pending approvals 25–30; 👤 the views against the frames, the real Home at C5 |
 | C4 | Grid Lab: the held-key scroll, measured | implementer | ✅ Done (approved 2026-12-11) | ✅ PASS; the fix round passed the range's final QA | `9ee2a74` on `m18-plex`; pending approvals 31, 32 |
 | C5 | Dev build 1 and TV sitting 1 | human, release | ✅ Done; three checks carried to the next sitting | – | 2026-12-11: Dev builds 57 and 58 on the mini, two sittings (answers and causes in *Deviations*). Verified at the TV: Live TV on the new libmpv, captions off, starts no slower than production (median 411 ms against 472), antenna → playlist 607 ms, Who's watching, three of four avatars, the right PIN, Grid Lab (mode 2 at 4 rows/s). Fixed after sitting 2 and **not in a build** (the user: no hand test needed): a wrong PIN's 403 counts (`f84025b`), the avatar cap and reasons (`6076fca`). **Carried to phase D's first Dev build:** a wrong PIN shakes and counts; the fourth avatar; the launcher-PIN backstop; the resolver's bound on a real stall |
-| D1 | Shell and navigation: models | implementer | ⬜ Not started | – | |
+| D1 | Shell and navigation: models | implementer | 🔵 In progress | – | run of 2026-12-11 |
 | D2 | Shell and navigation: both styles' views | designer | ⬜ Not started | – | |
 | D3 | Home hubs: models | implementer | ⬜ Not started | – | |
 | D4 | Home hubs: both styles' views | designer | ⬜ Not started | – | |
