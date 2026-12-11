@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress** · 25 / 42 steps done (**phase D's run began 2026-12-11**, decisions 21–24; phases A, B and C done; *Pending approvals* 20–33 approved 2026-12-11; B3's speed was compared on the mini at C5: Dev is no slower) · Updated 2026-12-11
+**Overall: 🔵 In progress** · 26 / 42 steps done (**phase D's run began 2026-12-11**, decisions 21–24; phases A, B and C done; *Pending approvals* 20–33 approved 2026-12-11; B3's speed was compared on the mini at C5: Dev is no slower) · Updated 2026-12-11
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -29,8 +29,8 @@
 | C5 | Dev build 1 and TV sitting 1 | human, release | ✅ Done; three checks carried to the next sitting | – | 2026-12-11: Dev builds 57 and 58 on the mini, two sittings (answers and causes in *Deviations*). Verified at the TV: Live TV on the new libmpv, captions off, starts no slower than production (median 411 ms against 472), antenna → playlist 607 ms, Who's watching, three of four avatars, the right PIN, Grid Lab (mode 2 at 4 rows/s). Fixed after sitting 2 and **not in a build** (the user: no hand test needed): a wrong PIN's 403 counts (`f84025b`), the avatar cap and reasons (`6076fca`). **Carried to phase D's first Dev build:** a wrong PIN shakes and counts; the fourth avatar; the launcher-PIN backstop; the resolver's bound on a real stall |
 | D1 | Shell and navigation: models | implementer | 🟡 Done, pending approval | ✅ PASS | `138dd18` on `m18-plex`; pending approvals 34–36 |
 | D2 | Shell and navigation: both styles' views | designer | ✅ Done | ✅ PASS | `351996e` on `m18-plex`; 👤 the views against the frames |
-| D3 | Home hubs: models | implementer | 🔵 In progress | – | run of 2026-12-11, worktree `m18-plex` |
-| D4 | Home hubs: both styles' views | designer | ⬜ Not started | – | |
+| D3 | Home hubs: models | implementer | 🟡 Done, pending approval | ✅ PASS (round 2) | `3941807` on `m18-plex`; pending approval 38 |
+| D4 | Home hubs: both styles' views | designer | 🔵 In progress | – | run of 2026-12-11, worktree `m18-plex` |
 | D5 | Library grid, sort, filter, jump: models | implementer | 🔵 In progress | – | run of 2026-12-11, worktree `m18-d-library` (cut from `351996e`; not merged back) |
 | D6 | Library grid: both styles' views | designer | ⬜ Not started | – | |
 | D7 | Movie, show, season pages: models | implementer | ⬜ Not started | – | |
@@ -57,7 +57,7 @@ QA column: ✅ PASS · ❌ FAIL (round n) · – not run.
 
 This table is the source of truth for progress; the step checkboxes below mirror it.
 
-> **Next session starts here:** **Phase D's run began 2026-12-11** (decisions 21–24): D1 → D2 in the worktree `m18-plex`, then D3 → D4 there beside D5 → D6 in the worktree `m18-d-library` (merged back after D4), then D7 → D8 → D9 → D10; at the end the run merges `master` and runs gitleaks, and the user runs `release.sh --dev`. The Status table says which step is next. D1 is done (`138dd18`, 2856 tests, the one known failure; pending approvals 34–36); D2 is done (`351996e`). **In flight:** D3 (Home models) in the worktree `m18-plex`, D5 (Library models) in the worktree `m18-d-library` (branch `m18-d-library`, cut from `351996e`, uncommitted work there, **not merged back**: after D4 is committed, apply its diff with `git apply --3way`, copy its untracked files, rebuild, re-test). Earlier: **phase A is done** (2026-12-10). A2's answers are in findings E
+> **Next session starts here:** **Phase D's run began 2026-12-11** (decisions 21–24): D1 → D2 in the worktree `m18-plex`, then D3 → D4 there beside D5 → D6 in the worktree `m18-d-library` (merged back after D4), then D7 → D8 → D9 → D10; at the end the run merges `master` and runs gitleaks, and the user runs `release.sh --dev`. The Status table says which step is next. D1 is done (`138dd18`, 2856 tests, the one known failure; pending approvals 34–36); D2 is done (`351996e`). D3 is done (`3941807`). **In flight:** D4 (Home views) in the worktree `m18-plex`, D5 (Library models, QA passed, its fix round running) in the worktree `m18-d-library` (branch `m18-d-library`, cut from `351996e`, uncommitted work there, **not merged back**: after D4 is committed, apply its diff with `git apply --3way`, copy its untracked files, rebuild, re-test). Earlier: **phase A is done** (2026-12-10). A2's answers are in findings E
 > ("A2's answers"): Q44 is answered, the server enforces a managed user's filters, and Home users
 > go ahead with one rule (image requests only from the current user's own metadata). The design
 > is approved (`design/plex.pen` at `e3f12de` on `master`, 122 frames, 133 variables, 17 themes);
@@ -1101,7 +1101,7 @@ with `-plexDemoStyle plex|native`), and the state is added to *Manual verificati
     `plex-users.json` `navigation` (default `side`). Tokens: the reference's "Shell and navigation"
     lines (`plexRailFill` Classic only; `plexTabBarFill`, `plexNavDim`, `plexTab…`,
     `plexNativeSidebarWidth`, `plexSidebarItemHeight` Native only).
-- [ ] **D3. Home hubs: models** `[implementer]`: `Plex/Screens/Home/`. Continue Watching, On Deck,
+- [x] **D3. Home hubs: models** `[implementer]`: `Plex/Screens/Home/`. Continue Watching, On Deck,
   then Recently Added per library, from the hub endpoints A2 confirmed; rows remember their
   column; Select opens the item's page (an episode: its page, with Play focused); Play/Pause plays
   at once; Menu: Play from Beginning, Mark as Watched / Unwatched, Go to Show. The art window
@@ -2232,6 +2232,32 @@ All answered 2026-12-09 unless marked.
   `…,back,down`; `e6Kcv` `…,back,down,select,back`. Native Top (`… -plexDemoNavigation top`):
   `qA7tp` `…,back,right`; `NIbwY` `…,back,right,select,back`; `mZrSQ`
   `…,back,right,select,back,left,left,left,select`. Kids: `select,right,right,select,back`.
+- **2026-12-11, D3 (done, `3941807` on `m18-plex`).** QA PASS, one major and four minors; the
+  fix round passed a second QA (2894 tests, only the known case; Staging builds; the Demo ran in
+  both styles: "home: 4 rows, 80 items [home.continue, home.ondeck, movie.recentlyadded.1,
+  tv.recentlyadded.2]"). Built: `Screens/Home/` (`HomeContent`, `PlexHomeModel` the page
+  controller, `PlexStyle/HomePlexModel` rows only, `NativeStyle/HomeNativeModel` a hero with
+  Play and More Info above the rows), `Shared/PlexItemIntent.swift`, one `PlexPlaybackClient`
+  per session (requirement 21; Mark as Watched uses it), the demo's On Deck hub, scrobble
+  answers and a kids user with Movies only. **The major, fixed:** the "open this item" and
+  "play this" requests were never cleared; they are now bound to the session generation,
+  answered only for their rating key (`itemOpenRequest(for:)`), taken once
+  (`takePlayRequest()`), and cleared at close, a new home and a 401. Home is dropped at
+  sign-out, when the grace ends and on a 401; the mouse is ignored under the picker.
+  **For D7:** build the `.item(ratingKey:)` page from `PlexModel.itemOpenRequest(for:)` (Play
+  focused for an episode chosen on Home); clear the request when its page is popped or read
+  (QA minor: the same episode opened later from Search would get the old `focusPlay`); drop
+  `home` and the requests also on a 401 from the shell's libraries or the item check, and in
+  `open()` when the grace ran out by the clock (QA minors); `a401OnTheHubsEndsTheSession`
+  should assert `home == nil`. **For E2:** `PlexModel.takePlayRequest()` where `applyHome`
+  handles `.play`; resolve a show or season to its episode; `session.playback`; then
+  `library.notePlaybackEnded`. **Decided by the code** (pending approval 38): Native's second
+  hero button is More Info (the frame's Watchlist is out of scope); the hero features the
+  first 5 of the first Recently Added row; Play from Beginning shows only for an item with a
+  position, and an item in progress offers both Mark as Watched and Mark as Unwatched; the
+  demo keeps no watch state. **Run note:** a QA agent's `pkill -x MMTVL` in one worktree killed
+  the other worktree's test host mid-suite (about 100 unrelated failures, clean on the
+  re-run): agents no longer launch or kill the app while two suites run side by side.
 - **For the sitting (C5), beyond the step's three checks:** (1) confirm the sync ran: Dev's
   Settings asks for the launcher PIN; (2) the Home's admin profile has a Plex PIN; (3) a
   signed-in `GET https://plex.tv/api/v2/user`: are `home` (bool) and `homeSize` there, and
@@ -2327,6 +2353,7 @@ All answered 2026-12-09 unless marked.
 | 35 | 2026-12-11 | D1 | A section that hasn't been counted yet | It shows in the navigation until its count arrives, so an empty one appears briefly and then goes (focus is kept or moves to Home) | Hide a section until it is counted (a slow server leaves the navigation without libraries meanwhile) | A filter in `PlexShellContent` and a test | |
 | 36 | 2026-12-11 | D1 | Search and Appearance chosen from the navigation | They are root pages: Back on them shows the navigation, as on Home and a library. The Who's-watching picker shown when the client opens keeps its Back to MMTVL's home (decision 8 speaks of the client's own pages) | Back on Search / Appearance returns to the page they were opened from; Back on the opening picker does nothing | Small changes in `PlexShellModel` / `PlexModel` and their tests | |
 | 37 | 2026-12-11 | D2 | The shell's views differ from the frames in icons (SF Symbols, not Lucide; no kids-library glyph), initials (two letters), 18 sizes and shadows that have no pen variable, and Native Top's scrim in place of a dim | Kept as built (as approval 29 for the picker); judged by eye on the dev Mac or at the next Dev build | A designer round: pen variables for the sizes and shadows, a kids-library icon rule, one-letter initials | View constants, new pen variables and tokens | |
+| 38 | 2026-12-11 | D3 | Home's behaviour the plan and frames don't settle | Native's second hero button is **More Info** (opens the item's page) where the frame draws Watchlist (out of scope in M18); the hero features the first 5 items of the first Recently Added row (Continue Watching is already the first row below it); Play from Beginning is offered only for an item with a position; an item in progress offers both Mark as Watched and Mark as Unwatched; a request to focus Play is lost when the client closes, the 60 s grace included | One Play button only, or Play from Beginning as the second; feature Continue Watching in the hero; always offer Play from Beginning | Constants and a few lines in `HomeContent` / `HomeNativeModel` and their tests | |
 
 ## Closing
 
