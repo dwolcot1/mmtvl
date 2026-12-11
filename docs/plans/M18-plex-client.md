@@ -2028,8 +2028,10 @@ All answered 2026-12-09 unless marked.
   - **Grid Lab: mode 2 at 4 rows/s, margin 2 (Medium, 7 columns) felt best; mode 2 at 6 rows/s
     second.** Its records (build 57, 278 items, 59.99 Hz): Down 30 s p50/p95/p99 16.67 ms, 11
     frames over 1.5×, 120 blank-cell samples; Channel Down 30 s the same percentiles, 1 over
-    1.5×, 224 blank-cell samples; 12 MB decoded at most, 316 MB resident. The blank cells
-    need a look in D (the warmer's window against the glide).
+    1.5×, 224 blank-cell samples; 12 MB decoded at most, 316 MB resident. By eye the user saw
+    empty posters **only in mode 1**, none in modes 2 and 3, so mode 2's counted samples were
+    too brief to notice; D still checks the warmer's window against the glide, and mode 1's
+    empties are one more reason not to pick it.
   - **Up/Down has a bounce in every mode**, held or single presses; Left/Right looks fine.
     The user's guess: the focused poster's enlargement. **And the focused poster should be
     larger**: now the enlargement is barely noticeable. For D's grid step: animate the focus
