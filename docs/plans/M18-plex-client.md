@@ -2144,6 +2144,26 @@ All answered 2026-12-09 unless marked.
     C3 (requirement: wrong PINs count): 403 on a switch that carries a PIN, or for a
     protected user, must be `.wrongPIN`. The fake Home in the tests answered 401.
   - Not tried yet: the launcher-PIN backstop; the picker after 60 s was reached.
+- **2026-12-11, sitting 2's two fixes on `m18-plex`** (implementer; `qa` PASS; the security
+  review found nothing at medium or above). `f84025b`: on a Home switch a 401 or 403 is
+  `.wrongPIN` when a PIN was sent or the listed user is protected (shake, clear, counted,
+  locked at 5); the tests' fake Home now answers 403. `6076fca`: the avatar cap is 4 MiB
+  (PlexKit's own image cap; requirement 7 fixes no size) and a failed avatar logs "too
+  large" or "didn't answer" with the host only. Full suite, twice: 2820 tests, 1 issue,
+  the known screen-scale case `TileArtTests/plainIconsGetGlyphArtOnTheirBackground()` only
+  (this Mac's screen is at 2x again). **Security lows, recorded, not fixed:** (1) a wrong PIN
+  answered with a status other than 401/403 (400, 422, a 200) or lost to a network error
+  still isn't counted (only 403 has been seen); (2) a 403 that means something else reads
+  as a wrong PIN; (3) anyone at the TV can now lock a protected user, the admin included
+  (by design; at most 24 h; `plex-pin-lockouts.json` resets it: worth a README line at F);
+  (4) the lock is enforced by the PIN screen, not in `switchTo`, so a guess in flight
+  still goes out (and is counted); (5) no pixel-size check before the thumbnail decode
+  (a decompression bomb would have to come from plex.tv). **For D/F:** (1) and (4) are
+  cheap hardenings. `gitleaks dir Packages` flags SQLite's sources in the ignored
+  `Packages/PlexKit/.build/` (a local index checkout): scan `Packages/PlexKit/Sources`.
+  **At the TV with the next Dev build:** a wrong PIN shakes and the log says "wrong PIN
+  (user N of M)"; all four avatars show, or the fourth's reason line appears; the
+  launcher-PIN backstop.
 - **For the sitting (C5), beyond the step's three checks:** (1) confirm the sync ran: Dev's
   Settings asks for the launcher PIN; (2) the Home's admin profile has a Plex PIN; (3) a
   signed-in `GET https://plex.tv/api/v2/user`: are `home` (bool) and `homeSize` there, and
