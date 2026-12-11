@@ -25,8 +25,8 @@
 | C1 | The Plex screen in the app: router seams, `plexClient`, demo data | implementer | 🟡 Done, pending approval | ✅ PASS | `7ae724d` on `m18-plex`; pending approvals 23, 24 |
 | C2 | Styles and themes: tokens, presets, per-user choices | implementer | 🟡 Done, pending approval | ✅ PASS (worktree, then merged: 2674 tests) | `15214c6` on `m18-plex`; pending approvals 20–22; worktree `m18-c2` removed |
 | C3 | Who's watching: the picker, PINs, the 60 s grace, the session | implementer, designer, security | 🟡 Done, pending approval | ✅ PASS (after the security fix round) | `cc7614d` on `m18-plex`; security review: 2 mediums fixed; pending approvals 25–30; 👤 the views against the frames, the real Home at C5 |
-| C4 | Grid Lab: the held-key scroll, measured | implementer | 🟡 Done, pending approval | ✅ PASS; the fix round is checked by the range's final QA | `9ee2a74` on `m18-plex`; pending approvals 31, 32 |
-| C5 | Dev build 1 and TV sitting 1 | human, release | ⬜ Not started | – | |
+| C4 | Grid Lab: the held-key scroll, measured | implementer | 🟡 Done, pending approval | ✅ PASS; the fix round passed the range's final QA | `9ee2a74` on `m18-plex`; pending approvals 31, 32 |
+| C5 | Dev build 1 and TV sitting 1 | human, release | 👤 Waiting on a person | – | prepared 2026-12-11 (`master` merged into `m18-plex`, gitleaks clean); next: the user runs `scripts/release.sh --dev` in Terminal from the worktree, then the deploy (approved for this run, decision 18), then the TV checks |
 | D1 | Shell and navigation: models | implementer | ⬜ Not started | – | |
 | D2 | Shell and navigation: both styles' views | designer | ⬜ Not started | – | |
 | D3 | Home hubs: models | implementer | ⬜ Not started | – | |
@@ -48,7 +48,7 @@
 | F3 | Dev build 2 and TV sitting 2 (fixes and Dev build 3 if needed) | human, release | ⬜ Not started | – | |
 | F4 | Docs | doc | ⬜ Not started | – | |
 | F5 | PR, merge, release 1.5.0, the tile switches over | human, release | ⬜ Not started | – | |
-| – | Final QA | qa | 🔵 Section B's range passed | ✅ PASS (B4–B9, `accde52...bf6620d`) | 2026-12-10: 2551 tests × 3; the hardening commit `ca17eea` passed its own QA (2567 × 3); with B3 merged, `ed4c120`: Debug, Staging, Release build and 2570 tests pass; the whole-branch pass comes at F |
+| – | Final QA | qa | 🔵 Sections B and C passed | ✅ PASS (B4–B9, `accde52...bf6620d`); ✅ PASS (C1–C4, `7893a0c...9ee2a74`) | 2026-12-11, phase C: 2784 tests × 3, all passing, nothing flaky; Debug, Staging, unsigned Release (no demo / Lab / Plex Check strings); `test_variant.sh` 143, `test_release_checks.sh` 72, `test_make_appcast.sh` 50; security review of the range: nothing at medium or above. Phase B: 2551 × 3, hardening `ca17eea` 2567 × 3, `ed4c120` 2570. The whole-branch pass comes at F |
 | – | Close-out & archive | orchestrator | ⬜ Not started | – | |
 
 Legend: ⬜ Not started · 🔵 In progress · ✅ Done · 🟡 Done, pending approval · 🔴 Blocked ·
@@ -67,7 +67,7 @@ This table is the source of truth for progress; the step checkboxes below mirror
 > build, in `~/Developer/mmtvl-mpv`) runs beside the `PlexKit` chain B4 → B5 → B7 → B8 → B9 in the
 > worktree `m18-plex`, with B6 in its own worktree beside B5; B2 (create and publish
 > `dwolcot1/mmtvl-mpv`) is approved for this run once B1 passes; B3 follows B2, between chain
-> steps. **Phase B is done (2026-12-10):** B1 / B2 (`github.com/dwolcot1/mmtvl-mpv`, `v0.43.0-dev.2` at `2bf2d25`, published and read back; `dev.1` marked superseded), B4 (`d64509f`), B5 (`3033e67`), B6 (`073ffb3`), B7 (`74052d0`), B8 (`4a91dd0`), B9 (`bf6620d`), the hardening commit (`ca17eea`), B3 (`ed4c120`), all on `m18-plex` (local only; one PR at F5). Approvals 5–18 were given 2026-12-10; 19 is open (for F5). **Phase C's run began 2026-12-10** (decisions 17–20): C1 in the worktree `m18-plex` beside C2 in the worktree `m18-c2` (merged back after C1 is committed, then rebuilt and re-tested), then C3, then C4, in order; C5 is prepared by the run (merge `master`, gitleaks), the user runs `release.sh --dev` in Terminal, and the deploy to the mini is approved for this run. C1 (`7ae724d`) and C2 (`15214c6`) are done, pending approvals 20–24; the worktree `m18-c2` is gone. C3 (`cc7614d`) is done, pending approvals 25–30. C4 (`9ee2a74`) is done, pending approvals 31, 32. **In flight: the range's final QA and security review (`7893a0c...9ee2a74`), then C5's preparation.** Suite at `9ee2a74`: 2784 tests, all passing (the `TileArtTests` failure doesn't occur on a 1x screen). (B3's slow starts on the dev Mac were traced to the network path, not the core: see *Deviations*; the like-for-like check is on the mini at C5.) Read *Security requirements for phases C–F* (under *Deviations*) first: C3 stores the user's id with the tokens in one Keychain item (approval 18), and E1 builds the transcode relay (approval 17). A stale `build/` from before B3 fails with "cannot find 'MPV_RENDER_PARAM_RENDERER'": delete `build/Build` and the module caches, keep `build/SourcePackages`.** PlexKit's tests live in `MMTVLTests/PlexKit/`, not in the package. `master` was pushed at the run's start; its later plan commits
+> steps. **Phase B is done (2026-12-10):** B1 / B2 (`github.com/dwolcot1/mmtvl-mpv`, `v0.43.0-dev.2` at `2bf2d25`, published and read back; `dev.1` marked superseded), B4 (`d64509f`), B5 (`3033e67`), B6 (`073ffb3`), B7 (`74052d0`), B8 (`4a91dd0`), B9 (`bf6620d`), the hardening commit (`ca17eea`), B3 (`ed4c120`), all on `m18-plex` (local only; one PR at F5). Approvals 5–18 were given 2026-12-10; 19 is open (for F5). **Phase C's run began 2026-12-10** (decisions 17–20): C1 in the worktree `m18-plex` beside C2 in the worktree `m18-c2` (merged back after C1 is committed, then rebuilt and re-tested), then C3, then C4, in order; C5 is prepared by the run (merge `master`, gitleaks), the user runs `release.sh --dev` in Terminal, and the deploy to the mini is approved for this run. C1 (`7ae724d`) and C2 (`15214c6`) are done, pending approvals 20–24; the worktree `m18-c2` is gone. C3 (`cc7614d`) is done, pending approvals 25–30. C4 (`9ee2a74`) is done, pending approvals 31, 32. The range's final QA passed and its security review found nothing at medium or above (2026-12-11). **Next: C5.** `master` is merged into `m18-plex` and the gitleaks scans are clean; **the user runs `scripts/release.sh --dev` in Terminal from the worktree `.claude/worktrees/m18-plex`** (it bumps the build: commit `MMTVL.xcodeproj/project.pbxproj` as "Build N (Dev)" and bring it to `master` before the next build of either kind), then `scripts/deploy-mm.sh --dev` (approved for the run of 2026-12-10/11 only; ask again in a new session), then the TV checks in C5 plus the list in *Deviations* ("For the sitting"). After the sitting: the answers and the Lab's records go into *Deviations*, `GridScrollMode.standard` and D62's margin are set, pending approvals 20–32 are answered, then phase D from D1 (which follows decision 8 for Back, pending approval 24). Suite at `9ee2a74`: 2784 tests, all passing (the `TileArtTests` failure doesn't occur on a 1x screen). (B3's slow starts on the dev Mac were traced to the network path, not the core: see *Deviations*; the like-for-like check is on the mini at C5.) Read *Security requirements for phases C–F* (under *Deviations*) first: C3 stores the user's id with the tokens in one Keychain item (approval 18), and E1 builds the transcode relay (approval 17). A stale `build/` from before B3 fails with "cannot find 'MPV_RENDER_PARAM_RENDERER'": delete `build/Build` and the module caches, keep `build/SourcePackages`.** PlexKit's tests live in `MMTVLTests/PlexKit/`, not in the package. `master` was pushed at the run's start; its later plan commits
 > are local. Known and outside M18: `TileArtTests/plainIconsGetGlyphArtOnTheirBackground()`
 > fails on a 2x main screen (see *Deviations*). Verify with
 > `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test` (2570 tests at `ed4c120`).
@@ -1946,6 +1946,48 @@ All answered 2026-12-09 unless marked.
     `PlexDemoServer.storage`) is now removed at each demo launch.
   - This Mac's numbers (windowed Debug, demo art, 120 Hz) are a smoke test, not the
     measurement: p50 8.33 ms, p99 about 17 ms, 0 blank cells.
+- **2026-12-11, phase C's final QA and security review (`7893a0c...9ee2a74`).** QA PASS, no
+  majors (numbers in the Status table); it confirmed C4's fix round. **What a production user
+  would notice from this range** (with `plexClient` = `htpc`): the launcher-PIN lockout
+  persists and escalates; Settings → Plex has an "Open Plex With" row ("Still being built");
+  Plex Sign Out also removes the client's cache folder and the `plex-current-user` item;
+  `settings.json` gains `"plexClient": "htpc"` at its next save; two read-only Keychain reads
+  at launch (`launcher-pin`, `plex-current-user`); the three seeded files. **A Dev-sync trap
+  for F4 / F5:** once a production build with this code saves `settings.json` it writes
+  `"plexClient": "htpc"`, and the sync copies that into Dev, so Dev would open Plex HTPC (L19
+  assumed production never writes the key). Not a problem while the mini's production is
+  1.4.1; to decide before 1.5.0 (e.g. the sync leaves `plexClient` out, as it does
+  `castDeviceID`). QA minors, not fixed: each Lab open arms a new session observation (weak,
+  bounded, ends at the next session change); a repeat arriving during an ease-out snaps up to
+  one row; `PlexRootView`'s placeholder pages use `Theme.` colours on a Plex-token background
+  (may be hard to read in a Light theme; replaced in D2); `plex-users.json` is 0644.
+  **Security review: nothing critical, high or medium;** both earlier mediums hold as fixed;
+  requirements 1–9, 12, 13 hold, 10 and 11 partly (phase D). Lows, not fixed (for D / F):
+  L1 `JSONConfigFile.writeOwnerOnly` renames without an fsync (a power cut seconds after the
+  5th wrong PIN could clear the lock); L2 hostile values in a lockout file crash or lock for
+  good (`Int.max` counts, a `lockedUntil` of 1e300): clamp at decode; L3 production 1.4.x
+  still has the old in-memory lockout for the same launcher PIN the sync copies to Dev, so the
+  PIN could be guessed in production and used at Dev's backstop until F5 ships the new lockout;
+  L4 = pending approval 25's unverified fields (also: if `home` is absent and `homeSize` counts
+  only managed users, a Home of admin + 1 kid would read as no Home); L5 Dev's forgotten-PIN
+  escape differs (service `dev.mmtvl.launcher.dev`; the sync copies production's PIN back):
+  with Dev quit, delete `~/Library/Application Support/MMTVL Dev/pin-lockout.json`, for
+  `CLAUDE.md` at F4; L6 a Dev deploy with `--no-sync` has no launcher PIN, so Settings is open
+  and the backstop is off; L7 inside the grace a shelf card opens on the resumed user without
+  L13's item check (D: check whenever the session's user isn't the primary); L8 the Lab
+  doesn't report library or art 401s (requirement 11); L9 `PlexUserPrefsStore.set` logs
+  `localizedDescription`.
+- **For the sitting (C5), beyond the step's three checks:** (1) confirm the sync ran: Dev's
+  Settings asks for the launcher PIN; (2) the Home's admin profile has a Plex PIN; (3) a
+  signed-in `GET https://plex.tv/api/v2/user`: are `home` (bool) and `homeSize` there, and
+  what does `homeSize` count (presence and types only, never the body in a log); (4) avatars:
+  do real ones show, or initials (the thumb hosts); (5) Who's watching against the frames in
+  both styles (style is set by editing `plex-users.json` until D10): wording, two-letter
+  initials, the Native keypad glass, the shake, a locked user, Reduce Motion; (6) the Lab: a
+  remote hold released just after its first repeat (0.75 s of extra glide), the ease-out at
+  the remote's rate, Channel keys, mode 3's zoom; (7) B3's like-for-like: zap the same 10
+  channels in Dev and in production, compare "Playing after"; (8) until F5, production's
+  launcher PIN has the old lockout (L3).
 - **Security requirements for phases C–F** (from phase B's reviews; each step's brief names its
   own). **C3:** (1) the current user's id lives in the same Keychain item as their two tokens,
   or is confirmed with `plex.tv/api/v2/user` before `PlexCredentials` is built; a mismatch means
