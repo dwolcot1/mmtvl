@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress** · 17 / 42 steps done (B3 reopened: Live TV starts more slowly on the new core, under investigation) · Updated 2026-12-10
+**Overall: 🔵 In progress** · 18 / 42 steps done (phases A and B done; B3's speed is compared on the mini at C5) · Updated 2026-12-10
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -15,7 +15,7 @@
 | A7 | Re-plan checkpoint: frame ids and token names into phases C–E | doc | ✅ Done | – | 2026-12-09; the appendix is [M18-design-reference.md](M18-design-reference.md) |
 | B1 | `mmtvl-mpv`: a path-clean, repeatable libmpv build with its sources | implementer, security | ✅ Done | ✅ PASS (round 4) + round 5 checked | `2bf2d25` (dev.2; dev.1 `b075442` didn't link: Libdovi); approvals 5–9, 12 given |
 | B2 | Create the public repo and publish the first release | human, release | ✅ Done | ✅ read back | `github.com/dwolcot1/mmtvl-mpv`: `v0.43.0-dev.2` published 2026-12-10 (40 assets; downloaded, 39 checksums OK, `Package.swift` at the tag matches); `v0.43.0-dev.1` marked superseded in its notes (approvals 12, 13) |
-| B3 | MMTVL links the published libmpv; Live TV keeps the old renderer | implementer, security | 🔵 Reopened | ✅ PASS; 👤 the user's check: plays, but slower | `ed4c120` on `m18-plex` (pinned to `0.43.0-dev.2`); channel starts are slower than production's and frames drop (see *Deviations*, 2026-12-10): `qa-deep` is finding the cause; pending approval 19 (for F5) |
+| B3 | MMTVL links the published libmpv; Live TV keeps the old renderer | implementer, security | ✅ Done | ✅ PASS; `qa-deep`: the slower starts are not the core | `ed4c120` on `m18-plex` (pinned to `0.43.0-dev.2`); 👤 at C5: zap the same 10 channels in Dev and production on the mini and compare "Playing after"; pending approval 19 (for F5) |
 | B4 | `PlexKit` package: skeleton, network, the moved `PlexAPI` | implementer, security | ✅ Done | ✅ PASS (round 2, the security lows) | `d64509f` on `m18-plex`; tests in `MMTVLTests/PlexKit/` (the plan's fallback) |
 | B5 | `PlexKit`: models and the browse API | implementer | ✅ Done | ✅ PASS | `3033e67` on `m18-plex` |
 | B6 | `PlexKit`: Plex Home (users, switch, server token) | implementer, security | ✅ Done | ✅ PASS (round 2) | `073ffb3` on `m18-plex`; approvals 10, 11 given |
@@ -67,7 +67,7 @@ This table is the source of truth for progress; the step checkboxes below mirror
 > build, in `~/Developer/mmtvl-mpv`) runs beside the `PlexKit` chain B4 → B5 → B7 → B8 → B9 in the
 > worktree `m18-plex`, with B6 in its own worktree beside B5; B2 (create and publish
 > `dwolcot1/mmtvl-mpv`) is approved for this run once B1 passes; B3 follows B2, between chain
-> steps. **Phase B is done (2026-12-10):** B1 / B2 (`github.com/dwolcot1/mmtvl-mpv`, `v0.43.0-dev.2` at `2bf2d25`, published and read back; `dev.1` marked superseded), B4 (`d64509f`), B5 (`3033e67`), B6 (`073ffb3`), B7 (`74052d0`), B8 (`4a91dd0`), B9 (`bf6620d`), the hardening commit (`ca17eea`), B3 (`ed4c120`), all on `m18-plex` (local only; one PR at F5). Approvals 5–18 were given 2026-12-10; 19 is open (for F5). **First: B3's slow channel starts (see the last *Deviations* entry), before phase C builds on the new core. Then phase C, from C1.** Read *Security requirements for phases C–F* (under *Deviations*) first: C3 stores the user's id with the tokens in one Keychain item (approval 18), and E1 builds the transcode relay (approval 17). A stale `build/` from before B3 fails with "cannot find 'MPV_RENDER_PARAM_RENDERER'": delete `build/Build` and the module caches, keep `build/SourcePackages`.** PlexKit's tests live in `MMTVLTests/PlexKit/`, not in the package. `master` was pushed at the run's start; its later plan commits
+> steps. **Phase B is done (2026-12-10):** B1 / B2 (`github.com/dwolcot1/mmtvl-mpv`, `v0.43.0-dev.2` at `2bf2d25`, published and read back; `dev.1` marked superseded), B4 (`d64509f`), B5 (`3033e67`), B6 (`073ffb3`), B7 (`74052d0`), B8 (`4a91dd0`), B9 (`bf6620d`), the hardening commit (`ca17eea`), B3 (`ed4c120`), all on `m18-plex` (local only; one PR at F5). Approvals 5–18 were given 2026-12-10; 19 is open (for F5). **Next: phase C, from C1.** (B3's slow starts on the dev Mac were traced to the network path, not the core: see *Deviations*; the like-for-like check is on the mini at C5.) Read *Security requirements for phases C–F* (under *Deviations*) first: C3 stores the user's id with the tokens in one Keychain item (approval 18), and E1 builds the transcode relay (approval 17). A stale `build/` from before B3 fails with "cannot find 'MPV_RENDER_PARAM_RENDERER'": delete `build/Build` and the module caches, keep `build/SourcePackages`.** PlexKit's tests live in `MMTVLTests/PlexKit/`, not in the package. `master` was pushed at the run's start; its later plan commits
 > are local. Known and outside M18: `TileArtTests/plainIconsGetGlyphArtOnTheirBackground()`
 > fails on a 2x main screen (see *Deviations*). Verify with
 > `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test` (2570 tests at `ed4c120`).
@@ -1802,6 +1802,22 @@ All answered 2026-12-09 unless marked.
   on a 59.94 fps channel; production's last day: 233–768 ms). Not like for like; `qa-deep` is
   measuring both cores on this Mac. **B3 is reopened until that is settled.** Worktree and
   branch `m18-b3` removed (its work is `ed4c120`).
+- **2026-12-10, B3's slow starts (`qa-deep`): not reproduced in the core.** A harness linked once
+  against MPVKit 1.0.0 (mpv 0.41, FFmpeg 8.1.2) and once against dev.2, with Live TV's exact
+  options, the render API (`gpu`), a 120 Hz override and a local live HLS stream: cold load
+  median 72 ms old / 70 ms new; zap 285 / 101; with 150 ms per request, load 534 / 390 and zap
+  752 / 401 (the old core fetched the master playlist twice: mpv's `no_stream` hack became
+  `nested_network`). The 5260 ms start and its 404s reproduce on both cores from a playlist 20
+  segments stale (the Relay log shows the CDN answering 404); "Immediate exit requested" is in
+  both FFmpegs (a cancelled request at a zap). The 1.2–1.5 s starts coincided with 515–554 ms
+  stream resolves, and the frame drops with guide activity (2 minutes of full-screen play had
+  none). **Inferred, not seen:** that those came from network and main-thread load on the dev
+  Mac. **Not verified:** a real display, Release, the mini. So the check moves to C5: zap the
+  same 10 channels in Dev and in production on the mini and compare "Playing after" medians and
+  the Stats lines' drops. Worth adding before then (small, not done): a notice-level Relay line
+  with each upstream fetch's time and status (hosts only), so a slow start can be attributed.
+  Noted: FFmpeg 9.1 logs "Disabling http_persistent due to custom io_open" on every load (no
+  cost behind the relay, which closes each connection anyway).
 - **Security requirements for phases C–F** (from phase B's reviews; each step's brief names its
   own). **C3:** (1) the current user's id lives in the same Keychain item as their two tokens,
   or is confirmed with `plex.tv/api/v2/user` before `PlexCredentials` is built; a mismatch means
