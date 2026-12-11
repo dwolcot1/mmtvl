@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress** · 23 / 42 steps done (phases A, B and C done; *Pending approvals* 20–33 approved 2026-12-11; B3's speed was compared on the mini at C5: Dev is no slower) · Updated 2026-12-11
+**Overall: 🔵 In progress** · 23 / 42 steps done (**phase D's run began 2026-12-11**, decisions 21–24; phases A, B and C done; *Pending approvals* 20–33 approved 2026-12-11; B3's speed was compared on the mini at C5: Dev is no slower) · Updated 2026-12-11
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -57,7 +57,7 @@ QA column: ✅ PASS · ❌ FAIL (round n) · – not run.
 
 This table is the source of truth for progress; the step checkboxes below mirror it.
 
-> **Next session starts here:** **phase A is done** (2026-12-10). A2's answers are in findings E
+> **Next session starts here:** **Phase D's run began 2026-12-11** (decisions 21–24): D1 → D2 in the worktree `m18-plex`, then D3 → D4 there beside D5 → D6 in the worktree `m18-d-library` (merged back after D4), then D7 → D8 → D9 → D10; at the end the run merges `master` and runs gitleaks, and the user runs `release.sh --dev`. The Status table says which step is next. Earlier: **phase A is done** (2026-12-10). A2's answers are in findings E
 > ("A2's answers"): Q44 is answered, the server enforces a managed user's filters, and Home users
 > go ahead with one rule (image requests only from the current user's own metadata). The design
 > is approved (`design/plex.pen` at `e3f12de` on `master`, 122 frames, 133 variables, 17 themes);
@@ -1331,6 +1331,10 @@ All answered 2026-12-09 unless marked.
 | 18 | Run of 2026-12-10 (phase C): what the run does at C5 | **Prepare and deploy:** after C4, the range's QA and security review, the run merges `master` into `m18-plex` and runs the gitleaks scans; the user runs `scripts/release.sh --dev` in Terminal; then the release agent runs `scripts/deploy-mm.sh --dev` (approved for this run only). The TV checks stay the user's; `--switch prod` is asked again |
 | 19 | Run of 2026-12-10 (phase C): where the plan is kept current (the session runs in the worktree `m18-plex`) | On `master`, as before (L1): edited in the main checkout by path and committed there; `master` is merged into `m18-plex` at the run's start and before the Dev build |
 | 20 | Run of 2026-12-10 (phase C): push `master` (9 ahead, plan commits) | Yes, now, after the gitleaks scan; the run's later plan commits stay local until asked. Decision 16 (the one known `TileArtTests` failure) is carried into this run unchanged (the orchestrator's assumption, not asked again) |
+| 21 | Run of 2026-12-11 (phase D): parallel groups | **D1 → D2, then (D3 → D4) ∥ (D5 → D6), then D7 → D8 → D9 → D10.** D1 and D2 (the shell) come first: every other screen sits in it. Home (D3, D4) stays in the worktree `m18-plex`; Library (D5, D6) is built in a worktree cut by hand from `m18-plex` (`m18-d-library`; the Agent tool's own isolation cuts from `master`), with its own `build/`, and merged back after D4 is committed, then rebuilt and re-tested. Detail is opened from both, and Search and Appearance / Settings share `AppDelegate` and Settings: in order |
+| 22 | Run of 2026-12-11 (phase D): push `master` (3 ahead, plan commits) | Yes, now, after the gitleaks scan; the run's later plan commits stay local until asked. Decisions 16 (the one known `TileArtTests` failure on a 2x screen) and 19 (the plan is kept on `master` in the main checkout) are carried into this run unchanged (the orchestrator's assumption, not asked again) |
+| 23 | Run of 2026-12-11 (phase D): a Dev build at the end | **Prepare only:** after D10, the range's QA and security review, the run merges `master` into `m18-plex` and runs the gitleaks scans, then ends with the checklist. The user runs `scripts/release.sh --dev` when they want a build; the deploy to the mini is asked then |
+| 24 | Run of 2026-12-11 (phase D): the Lab-first look at the grid's bounce fix and the larger focus scale (sitting 1) | **Build both, judge later:** D5 changes `GridFocus` and the Lab (scale and scroll as one motion, a larger focus scale), D6 builds the library grid on the same rule; the user judges both at the next Dev build or on the dev Mac. Recorded as a pending approval when D5 is done |
 | 12 | Run of 2026-12-09: parallel groups, and where `design/plex.pen` is committed | A1 (worktree `.claude/worktrees/m18-plex`, branch `m18-plex`) and A3 run in parallel: no shared files, A3 builds nothing. `design/plex.pen` is committed on `master` in the main checkout (one stable copy for Pencil); the branch gets it with each merge of `master`. A5 after A4, A7 after A6, in order |
 
 ## Deviations & questions
