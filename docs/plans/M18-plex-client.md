@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress** · 18 / 42 steps done (phases A and B done; B3's speed is compared on the mini at C5) · Updated 2026-12-10
+**Overall: 🔵 In progress** · 20 / 42 steps done (phases A and B done; C1, C2 done pending approval; B3's speed is compared on the mini at C5) · Updated 2026-12-10
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -22,9 +22,9 @@
 | B7 | `PlexKit`: the SQLite cache and the library repository | implementer, security | ✅ Done | ✅ PASS (round 2) | `74052d0` on `m18-plex` |
 | B8 | `PlexKit`: the art pipeline (disk store, decoded window, warmer) | implementer, security | ✅ Done | ✅ PASS (round 2) + the token follow-up | `4a91dd0` on `m18-plex` |
 | B9 | `PlexKit`: the playback API (decision, streams, timeline, transcode, markers) | implementer, security | ✅ Done | ✅ PASS (round 2) | `bf6620d` on `m18-plex`; approvals 14–17 given |
-| C1 | The Plex screen in the app: router seams, `plexClient`, demo data | implementer | 🔵 In progress | – | worktree `m18-plex` |
-| C2 | Styles and themes: tokens, presets, per-user choices | implementer | 🔵 In progress | – | worktree `m18-c2` (cut by hand from `m18-plex`), beside C1 |
-| C3 | Who's watching: the picker, PINs, the 60 s grace, the session | implementer, security | ⬜ Not started | – | |
+| C1 | The Plex screen in the app: router seams, `plexClient`, demo data | implementer | 🟡 Done, pending approval | ✅ PASS | `7ae724d` on `m18-plex`; pending approvals 23, 24 |
+| C2 | Styles and themes: tokens, presets, per-user choices | implementer | 🟡 Done, pending approval | ✅ PASS (worktree, then merged: 2674 tests) | `15214c6` on `m18-plex`; pending approvals 20–22; worktree `m18-c2` removed |
+| C3 | Who's watching: the picker, PINs, the 60 s grace, the session | implementer, security | 🔵 In progress | – | worktree `m18-plex` |
 | C4 | Grid Lab: the held-key scroll, measured | implementer | ⬜ Not started | – | |
 | C5 | Dev build 1 and TV sitting 1 | human, release | ⬜ Not started | – | |
 | D1 | Shell and navigation: models | implementer | ⬜ Not started | – | |
@@ -67,7 +67,7 @@ This table is the source of truth for progress; the step checkboxes below mirror
 > build, in `~/Developer/mmtvl-mpv`) runs beside the `PlexKit` chain B4 → B5 → B7 → B8 → B9 in the
 > worktree `m18-plex`, with B6 in its own worktree beside B5; B2 (create and publish
 > `dwolcot1/mmtvl-mpv`) is approved for this run once B1 passes; B3 follows B2, between chain
-> steps. **Phase B is done (2026-12-10):** B1 / B2 (`github.com/dwolcot1/mmtvl-mpv`, `v0.43.0-dev.2` at `2bf2d25`, published and read back; `dev.1` marked superseded), B4 (`d64509f`), B5 (`3033e67`), B6 (`073ffb3`), B7 (`74052d0`), B8 (`4a91dd0`), B9 (`bf6620d`), the hardening commit (`ca17eea`), B3 (`ed4c120`), all on `m18-plex` (local only; one PR at F5). Approvals 5–18 were given 2026-12-10; 19 is open (for F5). **Phase C's run began 2026-12-10** (decisions 17–20): C1 in the worktree `m18-plex` beside C2 in the worktree `m18-c2` (merged back after C1 is committed, then rebuilt and re-tested), then C3, then C4, in order; C5 is prepared by the run (merge `master`, gitleaks), the user runs `release.sh --dev` in Terminal, and the deploy to the mini is approved for this run. **In flight: C1, C2.** (B3's slow starts on the dev Mac were traced to the network path, not the core: see *Deviations*; the like-for-like check is on the mini at C5.) Read *Security requirements for phases C–F* (under *Deviations*) first: C3 stores the user's id with the tokens in one Keychain item (approval 18), and E1 builds the transcode relay (approval 17). A stale `build/` from before B3 fails with "cannot find 'MPV_RENDER_PARAM_RENDERER'": delete `build/Build` and the module caches, keep `build/SourcePackages`.** PlexKit's tests live in `MMTVLTests/PlexKit/`, not in the package. `master` was pushed at the run's start; its later plan commits
+> steps. **Phase B is done (2026-12-10):** B1 / B2 (`github.com/dwolcot1/mmtvl-mpv`, `v0.43.0-dev.2` at `2bf2d25`, published and read back; `dev.1` marked superseded), B4 (`d64509f`), B5 (`3033e67`), B6 (`073ffb3`), B7 (`74052d0`), B8 (`4a91dd0`), B9 (`bf6620d`), the hardening commit (`ca17eea`), B3 (`ed4c120`), all on `m18-plex` (local only; one PR at F5). Approvals 5–18 were given 2026-12-10; 19 is open (for F5). **Phase C's run began 2026-12-10** (decisions 17–20): C1 in the worktree `m18-plex` beside C2 in the worktree `m18-c2` (merged back after C1 is committed, then rebuilt and re-tested), then C3, then C4, in order; C5 is prepared by the run (merge `master`, gitleaks), the user runs `release.sh --dev` in Terminal, and the deploy to the mini is approved for this run. C1 (`7ae724d`) and C2 (`15214c6`) are done, pending approvals 20–24; the worktree `m18-c2` is gone. **In flight: C3** (it also wires `\.plexTokens` and `PlexUserPrefsStore` into the root view and the toast window, which C2 left). Suite at `15214c6`: 2674 tests, the one known `TileArtTests` failure. (B3's slow starts on the dev Mac were traced to the network path, not the core: see *Deviations*; the like-for-like check is on the mini at C5.) Read *Security requirements for phases C–F* (under *Deviations*) first: C3 stores the user's id with the tokens in one Keychain item (approval 18), and E1 builds the transcode relay (approval 17). A stale `build/` from before B3 fails with "cannot find 'MPV_RENDER_PARAM_RENDERER'": delete `build/Build` and the module caches, keep `build/SourcePackages`.** PlexKit's tests live in `MMTVLTests/PlexKit/`, not in the package. `master` was pushed at the run's start; its later plan commits
 > are local. Known and outside M18: `TileArtTests/plainIconsGetGlyphArtOnTheirBackground()`
 > fails on a 2x main screen (see *Deviations*). Verify with
 > `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test` (2570 tests at `ed4c120`).
@@ -977,7 +977,7 @@ sittings.
 
 ### Phase C: the app shell, themes, users, Grid Lab
 
-- [ ] **C1. The Plex screen in the app** `[implementer]`: files `MMTVL/Plex/PlexModel.swift`,
+- [x] **C1. The Plex screen in the app** `[implementer]`: files `MMTVL/Plex/PlexModel.swift`,
   `PlexHosting.swift`, `PlexSession.swift` (a stub user until C3), `Plex/Shared/{GridFocus,RowsFocus,MenuModel,PlexStateContent}.swift`,
   `Plex/Demo/PlexDemoServer.swift` (L24), `PlexRootView.swift` (a placeholder page per route);
   changed: `Launcher/AppRouter.swift` (every seam in findings B), `Launcher/ScreenVideoLayout.swift`,
@@ -993,7 +993,7 @@ sittings.
     `launch-items.json` is byte-identical after opening Plex (no new kind written).
   - Done when: the suite passes; Demo with `-plexDemoCommands "select"` from home logs
     `Plex: opened (demo)` in category `Plex` and Home returns.
-- [ ] **C2. Styles and themes** `[implementer]`: files `MMTVL/Plex/Theme/{PlexTokens,PlexStyle,PlexTheme,PlexThemeOptions,PlexUserPrefs}.swift`
+- [x] **C2. Styles and themes** `[implementer]`: files `MMTVL/Plex/Theme/{PlexTokens,PlexStyle,PlexTheme,PlexThemeOptions,PlexUserPrefs}.swift`
   (values from A7's appendix), `plex-users.json` store; tests `PlexTokensTests` (every style ×
   theme defines every token; text on its background meets a contrast ratio of 4.5 in every theme,
   7 in High Contrast), `PlexUserPrefsTests` (defaults, unknown values, corrupt file → `.bak`).
@@ -1822,6 +1822,39 @@ All answered 2026-12-09 unless marked.
   with each upstream fetch's time and status (hosts only), so a slow start can be attributed.
   Noted: FFmpeg 9.1 logs "Disabling http_persistent due to custom io_open" on every load (no
   cost behind the relay, which closes each connection anyway).
+- **2026-12-10, C1 (done, `7ae724d` on `m18-plex`).** QA PASS (2647 tests, the one known failure;
+  Debug, Staging and an unsigned Release build; the Release binary has no demo strings; the demo
+  run logged "Plex: opened (demo)" and "Plex: closed"). Every seam of findings B is covered.
+  Added beyond the step: `ShelfCard.plexRatingKey` (`Launcher/TopShelf.swift`), `router.plexClientOverride`
+  (`-plexDemo` forces `native` for the run, never saved), `AppRouter.isPlayingVideo`. Decided by
+  the code, for the user to see: native opens even when Plex HTPC isn't installed; Back at the
+  root lands on the start tile; a held Back never leaves; phone text from any page opens Search;
+  "Open Plex With" shows in production Settings with "Still being built" (L19: default `htpc`).
+  QA minors, not fixed: `.plex` uses `Theme.backgroundGradient` as its screen background (set
+  from the tokens in C3 / D2); `RowsFocus.setRowCounts` forgets an emptied row's column;
+  `GridFocus.focus(index:)` accepts any index where `MenuModel`'s accepts only shown rows (make D
+  consistent); the byte-identical `launch-items.json` test is weak (the router never writes the
+  file; the real proof is that `LaunchItem` is unchanged). **A shelf card on a PIN-protected Plex
+  tile** opens the client's home after the PIN, not the item (pending approval 23). **Back at the
+  client's root:** the code follows L20 and the step (a fresh Back leaves), but decision 8 (A4)
+  says Back never leaves the client, only Home does: **D1 must follow decision 8** and change
+  `PlexModel.handle(.back)` and its tests (pending approval 24).
+- **2026-12-10, C2 (done, `15214c6` on `m18-plex`; built in the worktree `m18-c2`, merged back
+  after C1: 2674 tests, the one known failure; Staging builds).** QA PASS: all 680 per-mode and
+  68 one-value token values equal the design reference. 122 Swift tokens of 133 pen variables:
+  the reference's rules leave out 10 (annotation, sample, hero-logo, the five glass-step
+  pictures) and the implementer also left out `plexGlassRim` (pending approval 22). Extra files
+  `PlexTokenValues.swift` (generated from the reference) and `PlexColor.swift`. **24 contrast
+  exceptions** (approved pen values under the step's floor, kept as drawn, each pinned in
+  `PlexTokensTests.knownContrastExceptions` with its measured ratio; pending approval 20).
+  Choices the plan didn't state (pending approval 21). Left for C3: nothing sets `\.plexTokens`
+  on the root view or the toast window yet and no `PlexUserPrefsStore` is created. For D10: in
+  the Light themes the bright swatches (lime 1.38:1, mint 1.39:1, teal 1.95:1) are far under 3:1
+  as rings and fills. QA minors, not fixed: text on `plexButtonFill`, `plexTabBarFill` and
+  `plexTextOnArt` isn't in the contrast test; `PlexUserPrefs.theme` set directly isn't validated
+  (`make` falls back). One run in the worktree also failed
+  `ReceiverTCPTransportTests/probeOverLoopbackAnswers()` (passed alone and on rerun, and in the
+  merged run; two suites were running at once).
 - **Security requirements for phases C–F** (from phase B's reviews; each step's brief names its
   own). **C3:** (1) the current user's id lives in the same Keychain item as their two tokens,
   or is confirmed with `plex.tv/api/v2/user` before `PlexCredentials` is built; a mismatch means
@@ -1888,6 +1921,11 @@ All answered 2026-12-09 unless marked.
 | 17 | 2026-12-10 | B9 / E1 | mpv re-fetches transcode playlists itself, so PlexKit's origin check can't bind what mpv loads (security high, a shared server could send mpv, with the token, to another host) | **Recorded as a requirement for E1, not built:** transcodes go through a loopback relay in the style of `HLSRelay`, which holds the token and checks every playlist; mpv gets no token for a transcode | Transcode only on servers the user owns; or accept it for 1.5.0 with the limit written down | E1 gains a relay (about the size of the Live TV one's Plex-specific part); without it the high stays open | Approved 2026-12-10 |
 | 18 | 2026-12-10 | B (review) / C3 | L12 keeps `currentUserID` in `plex.json` and the user's tokens in the Keychain: they can drift apart (the Dev sync copies one and not the other; a crash between the writes) | **Recorded for C3, not built:** the user's id is stored in the same Keychain item as the two tokens (one JSON value); `plex.json` keeps no user id that is trusted | Keep L12 and confirm the id with `plex.tv/api/v2/user` at each launch (a network call before any cached screen) | L12's table and C3's restore change; nothing built yet depends on it | Approved 2026-12-10 |
 | 19 | 2026-12-10 | B3 / F5 | MMTVL becomes Apple silicon only, but the Sparkle feed doesn't say so: an Intel Mac on a public release with automatic updates would install 1.5.0 and fail to launch | **Not built; for F5.** Recommended: `make-appcast.sh` emits Sparkle's arm64 hardware requirement if 2.10.1 supports one (**unverified**: check Sparkle's appcast documentation), with a `test_make_appcast.sh` case; and the 1.5.0 notes and README say Apple silicon only either way | Notes and README only; or keep a last universal release line for Intel | A script change and a test before F5's release | |
+| 20 | 2026-12-10 | C2 | 24 approved pen values fall under C2's contrast floor: the error colour `plexError` (3.26–4.45 against 4.5 on `plexSurface` in Classic Dark, Cobalt, Emerald, Violet and Native Cobalt, Emerald, Violet; 4.27 / 4.29 on `plexBackgroundBottom` in the Light themes; 6.16 against 7 on every background in High Contrast, both styles) and Classic Emerald's `plexTextTertiary` on `plexSurface` (4.07) | Kept as drawn; the test lists each as a known exception pinned to its measured ratio (it fails if a value changes or starts passing) | A designer pass on `design/plex.pen` and the reference to lift them (e.g. a lighter error red per theme; pure-contrast error colour in High Contrast) | A pen and reference change, regenerated `PlexTokenValues.swift`, the exceptions removed | |
+| 21 | 2026-12-10 | C2 | Theme behaviour the plan doesn't state | The font is the system face (SF Pro) in both styles; an Accent swatch sets accent, focus fill, focus ring, progress fill and selected mark (badge, selected tab and selected stroke only where the preset drew them in its accent), with focus text black or white by contrast; High Contrast ignores the swatch; Panels "automatic" is Solid in Classic and MMTVL's `glassStyle` in Native; defaults Background Art Behind, Poster Size Medium (7), Titles Under Focused Item | Bundle Source Sans 3 (the face the Classic frames were drawn in; needs a licence entry); Classic follows `glassStyle` too; Background default Tinted | Small changes in `Plex/Theme/` and their tests | |
+| 22 | 2026-12-10 | C2 | `plexGlassRim` (one value, drawn only on the Options frame's step samples) isn't clearly covered by the reference's "no Swift token" rules | No Swift token (read as part of the glass-step picture); `plexGlassRimTop` / `Middle` / `Bottom` are kept | Add it as a 123rd token | One property and the test's name list | |
+| 23 | 2026-12-10 | C1 | A shelf card on a PIN-protected Plex tile: the PIN flow carries only the tile id, so after the PIN the client opens at its home, not at the card's item | Kept for C1 (the implementer's recommendation); to be revisited at E6, which rewires the shelf | Carry the target through `.pin(.openTile)` now | A small router change and a test | |
+| 24 | 2026-12-10 | C1 / D1 | L20 and C1's tests say Back at the client's root leaves to MMTVL's home; decision 8 (A4) says Back never leaves the client, only Home does | C1 is built as its step says (a fresh Back leaves, a held one doesn't); **D1 follows decision 8** (the later answer) and changes `PlexModel.handle(.back)` and its tests | Change it now in C3 / C4; or keep L20 | Until D1, Back at a placeholder root leaves; at C5's sitting that is what the TV shows | |
 
 ## Closing
 
