@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress** · 23 / 42 steps done (**phase D's run began 2026-12-11**, decisions 21–24; phases A, B and C done; *Pending approvals* 20–33 approved 2026-12-11; B3's speed was compared on the mini at C5: Dev is no slower) · Updated 2026-12-11
+**Overall: 🔵 In progress** · 24 / 42 steps done (**phase D's run began 2026-12-11**, decisions 21–24; phases A, B and C done; *Pending approvals* 20–33 approved 2026-12-11; B3's speed was compared on the mini at C5: Dev is no slower) · Updated 2026-12-11
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -27,8 +27,8 @@
 | C3 | Who's watching: the picker, PINs, the 60 s grace, the session | implementer, designer, security | ✅ Done (approved 2026-12-11) | ✅ PASS (after the security fix round) | `cc7614d` on `m18-plex`; security review: 2 mediums fixed; pending approvals 25–30; 👤 the views against the frames, the real Home at C5 |
 | C4 | Grid Lab: the held-key scroll, measured | implementer | ✅ Done (approved 2026-12-11) | ✅ PASS; the fix round passed the range's final QA | `9ee2a74` on `m18-plex`; pending approvals 31, 32 |
 | C5 | Dev build 1 and TV sitting 1 | human, release | ✅ Done; three checks carried to the next sitting | – | 2026-12-11: Dev builds 57 and 58 on the mini, two sittings (answers and causes in *Deviations*). Verified at the TV: Live TV on the new libmpv, captions off, starts no slower than production (median 411 ms against 472), antenna → playlist 607 ms, Who's watching, three of four avatars, the right PIN, Grid Lab (mode 2 at 4 rows/s). Fixed after sitting 2 and **not in a build** (the user: no hand test needed): a wrong PIN's 403 counts (`f84025b`), the avatar cap and reasons (`6076fca`). **Carried to phase D's first Dev build:** a wrong PIN shakes and counts; the fourth avatar; the launcher-PIN backstop; the resolver's bound on a real stall |
-| D1 | Shell and navigation: models | implementer | 🔵 In progress | – | run of 2026-12-11 |
-| D2 | Shell and navigation: both styles' views | designer | ⬜ Not started | – | |
+| D1 | Shell and navigation: models | implementer | 🟡 Done, pending approval | ✅ PASS | `138dd18` on `m18-plex`; pending approvals 34–36 |
+| D2 | Shell and navigation: both styles' views | designer | 🔵 In progress | – | run of 2026-12-11 |
 | D3 | Home hubs: models | implementer | ⬜ Not started | – | |
 | D4 | Home hubs: both styles' views | designer | ⬜ Not started | – | |
 | D5 | Library grid, sort, filter, jump: models | implementer | ⬜ Not started | – | |
@@ -57,7 +57,7 @@ QA column: ✅ PASS · ❌ FAIL (round n) · – not run.
 
 This table is the source of truth for progress; the step checkboxes below mirror it.
 
-> **Next session starts here:** **Phase D's run began 2026-12-11** (decisions 21–24): D1 → D2 in the worktree `m18-plex`, then D3 → D4 there beside D5 → D6 in the worktree `m18-d-library` (merged back after D4), then D7 → D8 → D9 → D10; at the end the run merges `master` and runs gitleaks, and the user runs `release.sh --dev`. The Status table says which step is next. Earlier: **phase A is done** (2026-12-10). A2's answers are in findings E
+> **Next session starts here:** **Phase D's run began 2026-12-11** (decisions 21–24): D1 → D2 in the worktree `m18-plex`, then D3 → D4 there beside D5 → D6 in the worktree `m18-d-library` (merged back after D4), then D7 → D8 → D9 → D10; at the end the run merges `master` and runs gitleaks, and the user runs `release.sh --dev`. The Status table says which step is next. D1 is done (`138dd18`, 2856 tests, the one known failure; pending approvals 34–36); D2 is next, in the worktree `m18-plex`; no other worktree exists yet. Earlier: **phase A is done** (2026-12-10). A2's answers are in findings E
 > ("A2's answers"): Q44 is answered, the server enforces a managed user's filters, and Home users
 > go ahead with one rule (image requests only from the current user's own metadata). The design
 > is approved (`design/plex.pen` at `e3f12de` on `master`, 122 frames, 133 variables, 17 themes);
@@ -1081,7 +1081,7 @@ each `[designer]` step builds the two views against A7's frames and tokens. A vi
 when the suite passes, Demo opens the named state with the named commands in both styles (set
 with `-plexDemoStyle plex|native`), and the state is added to *Manual verification*.
 
-- [ ] **D1. Shell and navigation: models** `[implementer]`: `Plex/Screens/Shell/`. Routes: home,
+- [x] **D1. Shell and navigation: models** `[implementer]`: `Plex/Screens/Shell/`. Routes: home,
   a library, search, appearance, switch user; the libraries are the server's movie and show
   sections in the server's order (others hidden); the route stack; where focus lands on Back.
   Tests `PlexShellModelTests` (both styles' graphs; a section that disappears; a restricted user
@@ -2176,6 +2176,26 @@ All answered 2026-12-09 unless marked.
   still screen), so production's launch couldn't come to the front ("every rung failed;
   front app now com.apple.loginwindow"): expected under the saver; the first press ends it,
   and Home brings MMTVL forward if the desktop shows. Not seen on the TV.
+- **2026-12-11, D1 (done, `138dd18` on `m18-plex`).** QA PASS (2856 tests twice, only the known
+  `TileArtTests` case; Staging builds), three minors. Built: `Plex/Screens/Shell/` (`ShellContent`,
+  `PlexNavFocus`, `PlexShellModel` owning the route stack, `PlexStyle/ShellPlexModel` for
+  Classic's rail, `NativeStyle/ShellNativeModel` for the sidebar, the tab bar and its profile
+  menu), routes `.library(sectionKey:)` and `.appearance`, and decision 8's Back rule in
+  `PlexModel` (approval 24): the only Back that still leaves is on the picker or an error shown
+  when the client opens. Switch User works in all three forms; its picker's Back returns to the
+  client as the same user. A new user gets a new shell (requirement 10); a 401 on the sections
+  or a count ends the session (11). **Beyond the step:** PlexKit gained
+  `PlexLibrary.sectionSize(section:type:)` (a one-item page per section, uncached; key and count
+  logged only), since nothing could tell an empty section without its whole listing; the stack
+  moved from `PlexModel` into the shell; `PlexRootView` lists the navigation's entries as
+  placeholders until D2; launch arguments `-plexDemoStyle plex|native` and
+  `-plexDemoNavigation side|top` (Debug and Dev, `-plexDemo` only). **Minors, open:** Left at
+  the Search keyboard's left edge doesn't open the rail or sidebar (for D9); an unused tuple
+  element in `PlexModelTests.makeEntered`; `sectionSize` returns `totalSize` unclamped (only
+  compared with 0). **Not verified:** the demo launch's log lines (QA's `log show` found none
+  from the demo run). `MPVCaptionsTests/withoutSidNoALiveStreamWithCaptionsSeeksBackToTheWindowStart`
+  failed once under load in the implementer's first full run and passed in every other run
+  (three alone, three full): watch it.
 - **For the sitting (C5), beyond the step's three checks:** (1) confirm the sync ran: Dev's
   Settings asks for the launcher PIN; (2) the Home's admin profile has a Plex PIN; (3) a
   signed-in `GET https://plex.tv/api/v2/user`: are `home` (bool) and `homeSize` there, and
@@ -2267,6 +2287,9 @@ All answered 2026-12-09 unless marked.
 | 31 | 2026-12-11 | C4 | How a held key's release is inferred in scroll modes 2 and 3 (screens get no key-up) | 2.5 × the longer of the last two repeat intervals, 0.2–1.25 s, and 0.75 s after a single repeat: smooth at any repeat rate, but a remote hold released just after its first repeat glides on for 0.75 s (up to 6.75 rows at 9 rows/s) | A shorter first-repeat wait (favours the remote, one stutter at the start of a slow keyboard's hold); or carry the input source in the command so the remote gets its own wait | Constants in `GridScrollMode`; judged at C5 with the Lab | **Approved 2026-12-11** |
 | 32 | 2026-12-11 | C4 | Grid Lab choices the plan doesn't state | Two record lines per run (one per held key); Menu cycles mode and speed together (7 entries); a held Channel key glides a page per step; the scripted hold wraps to the top at the last row; poster size from the user's Appearance (no key in the Lab) | One line per run; Channel at the same rows/s as Down; a Lab key for poster size | Small changes in `Plex/Lab/` | **Approved 2026-12-11** |
 | 33 | 2026-12-11 | C5 (sitting 1) | The 8.5 s antenna → playlist start is a stalled resolve, in production's code too. Fix it now, on the M18 branch? | **Fixed**: a load waits at most 1.5 s for the resolve, then loads through the relay (QA and security review passed) | Leave it for its own milestone; a fresh URLSession after 30 s idle instead | Revert one commit; the stall stays | **Approved 2026-12-11** |
+| 34 | 2026-12-11 | D1 | The order of Classic's rail (the plan doesn't give it) | Search, Home, the libraries, Appearance, Switch User; D2's designer checks it against frames `h4lyWF` / `Jfo5H` and changes the one list if the frames differ | The user's avatar at the top of the rail standing for Switch User | One list in `PlexShellContent.entries(for:)` and its tests | |
+| 35 | 2026-12-11 | D1 | A section that hasn't been counted yet | It shows in the navigation until its count arrives, so an empty one appears briefly and then goes (focus is kept or moves to Home) | Hide a section until it is counted (a slow server leaves the navigation without libraries meanwhile) | A filter in `PlexShellContent` and a test | |
+| 36 | 2026-12-11 | D1 | Search and Appearance chosen from the navigation | They are root pages: Back on them shows the navigation, as on Home and a library. The Who's-watching picker shown when the client opens keeps its Back to MMTVL's home (decision 8 speaks of the client's own pages) | Back on Search / Appearance returns to the page they were opened from; Back on the opening picker does nothing | Small changes in `PlexShellModel` / `PlexModel` and their tests | |
 
 ## Closing
 
