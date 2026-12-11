@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress** · 21 / 42 steps done (phases A and B done; C1–C3 done pending approval; B3's speed is compared on the mini at C5) · Updated 2026-12-10
+**Overall: 🔵 In progress** · 22 / 42 steps done (phases A and B done; C1–C4 done pending approval; B3's speed is compared on the mini at C5) · Updated 2026-12-10
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -25,7 +25,7 @@
 | C1 | The Plex screen in the app: router seams, `plexClient`, demo data | implementer | 🟡 Done, pending approval | ✅ PASS | `7ae724d` on `m18-plex`; pending approvals 23, 24 |
 | C2 | Styles and themes: tokens, presets, per-user choices | implementer | 🟡 Done, pending approval | ✅ PASS (worktree, then merged: 2674 tests) | `15214c6` on `m18-plex`; pending approvals 20–22; worktree `m18-c2` removed |
 | C3 | Who's watching: the picker, PINs, the 60 s grace, the session | implementer, designer, security | 🟡 Done, pending approval | ✅ PASS (after the security fix round) | `cc7614d` on `m18-plex`; security review: 2 mediums fixed; pending approvals 25–30; 👤 the views against the frames, the real Home at C5 |
-| C4 | Grid Lab: the held-key scroll, measured | implementer | 🔵 In progress | – | worktree `m18-plex` |
+| C4 | Grid Lab: the held-key scroll, measured | implementer | 🟡 Done, pending approval | ✅ PASS; the fix round is checked by the range's final QA | `9ee2a74` on `m18-plex`; pending approvals 31, 32 |
 | C5 | Dev build 1 and TV sitting 1 | human, release | ⬜ Not started | – | |
 | D1 | Shell and navigation: models | implementer | ⬜ Not started | – | |
 | D2 | Shell and navigation: both styles' views | designer | ⬜ Not started | – | |
@@ -67,7 +67,7 @@ This table is the source of truth for progress; the step checkboxes below mirror
 > build, in `~/Developer/mmtvl-mpv`) runs beside the `PlexKit` chain B4 → B5 → B7 → B8 → B9 in the
 > worktree `m18-plex`, with B6 in its own worktree beside B5; B2 (create and publish
 > `dwolcot1/mmtvl-mpv`) is approved for this run once B1 passes; B3 follows B2, between chain
-> steps. **Phase B is done (2026-12-10):** B1 / B2 (`github.com/dwolcot1/mmtvl-mpv`, `v0.43.0-dev.2` at `2bf2d25`, published and read back; `dev.1` marked superseded), B4 (`d64509f`), B5 (`3033e67`), B6 (`073ffb3`), B7 (`74052d0`), B8 (`4a91dd0`), B9 (`bf6620d`), the hardening commit (`ca17eea`), B3 (`ed4c120`), all on `m18-plex` (local only; one PR at F5). Approvals 5–18 were given 2026-12-10; 19 is open (for F5). **Phase C's run began 2026-12-10** (decisions 17–20): C1 in the worktree `m18-plex` beside C2 in the worktree `m18-c2` (merged back after C1 is committed, then rebuilt and re-tested), then C3, then C4, in order; C5 is prepared by the run (merge `master`, gitleaks), the user runs `release.sh --dev` in Terminal, and the deploy to the mini is approved for this run. C1 (`7ae724d`) and C2 (`15214c6`) are done, pending approvals 20–24; the worktree `m18-c2` is gone. C3 (`cc7614d`) is done, pending approvals 25–30. **In flight: C4.** Suite at `cc7614d`: 2749 tests, the one known `TileArtTests` failure. (B3's slow starts on the dev Mac were traced to the network path, not the core: see *Deviations*; the like-for-like check is on the mini at C5.) Read *Security requirements for phases C–F* (under *Deviations*) first: C3 stores the user's id with the tokens in one Keychain item (approval 18), and E1 builds the transcode relay (approval 17). A stale `build/` from before B3 fails with "cannot find 'MPV_RENDER_PARAM_RENDERER'": delete `build/Build` and the module caches, keep `build/SourcePackages`.** PlexKit's tests live in `MMTVLTests/PlexKit/`, not in the package. `master` was pushed at the run's start; its later plan commits
+> steps. **Phase B is done (2026-12-10):** B1 / B2 (`github.com/dwolcot1/mmtvl-mpv`, `v0.43.0-dev.2` at `2bf2d25`, published and read back; `dev.1` marked superseded), B4 (`d64509f`), B5 (`3033e67`), B6 (`073ffb3`), B7 (`74052d0`), B8 (`4a91dd0`), B9 (`bf6620d`), the hardening commit (`ca17eea`), B3 (`ed4c120`), all on `m18-plex` (local only; one PR at F5). Approvals 5–18 were given 2026-12-10; 19 is open (for F5). **Phase C's run began 2026-12-10** (decisions 17–20): C1 in the worktree `m18-plex` beside C2 in the worktree `m18-c2` (merged back after C1 is committed, then rebuilt and re-tested), then C3, then C4, in order; C5 is prepared by the run (merge `master`, gitleaks), the user runs `release.sh --dev` in Terminal, and the deploy to the mini is approved for this run. C1 (`7ae724d`) and C2 (`15214c6`) are done, pending approvals 20–24; the worktree `m18-c2` is gone. C3 (`cc7614d`) is done, pending approvals 25–30. C4 (`9ee2a74`) is done, pending approvals 31, 32. **In flight: the range's final QA and security review (`7893a0c...9ee2a74`), then C5's preparation.** Suite at `9ee2a74`: 2784 tests, all passing (the `TileArtTests` failure doesn't occur on a 1x screen). (B3's slow starts on the dev Mac were traced to the network path, not the core: see *Deviations*; the like-for-like check is on the mini at C5.) Read *Security requirements for phases C–F* (under *Deviations*) first: C3 stores the user's id with the tokens in one Keychain item (approval 18), and E1 builds the transcode relay (approval 17). A stale `build/` from before B3 fails with "cannot find 'MPV_RENDER_PARAM_RENDERER'": delete `build/Build` and the module caches, keep `build/SourcePackages`.** PlexKit's tests live in `MMTVLTests/PlexKit/`, not in the package. `master` was pushed at the run's start; its later plan commits
 > are local. Known and outside M18: `TileArtTests/plainIconsGetGlyphArtOnTheirBackground()`
 > fails on a 2x main screen (see *Deviations*). Verify with
 > `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test` (2570 tests at `ed4c120`).
@@ -1047,7 +1047,7 @@ sittings.
     for both styles** on each (a row of avatars; D20's keypad graph). Tokens: the reference's
     "Who's Watching" and "PIN" lines; the avatar ring is `plexAvatarFocusRing` (never the accent),
     the wrong-PIN mark `plexError`.
-- [ ] **C4. Grid Lab** `[implementer]`: files `Plex/Lab/PlexGridLab*.swift` (`#if DEBUG ||
+- [x] **C4. Grid Lab** `[implementer]`: files `Plex/Lab/PlexGridLab*.swift` (`#if DEBUG ||
   MMTVL_DEV`; `-plexGridLab YES`, a Testing row), the ported `PlexProbeFrameMeter`; tests
   `PlexGridLabTests`.
   - The real pipeline (B7, B8) and grid B with the real library, in the *Plex* style's approved
@@ -1917,6 +1917,35 @@ All answered 2026-12-09 unless marked.
     generation isn't pinned apart from task cancellation; the toast window's Plex tokens don't
     follow a Reduce Transparency change made while running; the stored item's tokens have no
     reader (approval 18 keeps them; they could go once D/E are built).
+- **2026-12-11, C4 (done, `9ee2a74` on `m18-plex`).** QA PASS (2778 tests, none failing; Debug,
+  Staging and an unsigned Release build with no Lab string in it; two demo runs wrote records
+  of numbers only), then a fix round (2784 tests), checked by the range's final QA.
+  `Plex/Shared/GridFocus.swift` now holds what D5 uses unchanged: `GridScrollMode`
+  (`.springPerRow`, `.constantSpeed(rowsPerSecond:)`, `.constantSpeedNoZoom(…)`; speeds 4 / 6 /
+  9; **`standard = .springPerRow` is the default C5 sets**) and `GridScroller`. The Lab
+  (`Plex/Lab/`, Debug and Dev only) gets its library and art only from the current session,
+  after Who's watching. **Starting it on the mini:** Settings → System → Testing → Plex Grid
+  Lab, then pick a user. **Buttons:** Menu cycles 7 entries (mode 1; mode 2 at 4, 6, 9 rows/s;
+  mode 3 at 4, 6, 9); Play/Pause margin 1 → 2 → 4; Select the scripted run (30 s of Down, then
+  30 s of Channel Down); Back stops a run or leaves; Home leaves. **Records:**
+  `~/Library/Application Support/MMTVL Dev/plex-grid-lab.jsonl` on the mini, **two lines per
+  run, one per held key** (the plan said one), 18 numeric / enum fields, 0600, never synced.
+  Poster size is the user's Appearance value (default Medium, 7 columns); the Lab has no key
+  for it. `-plexGridLabSeconds <n>` shortens the holds (Debug / Dev).
+  - **The held key (pending approval 31).** Screens get no key-up, so a release is inferred:
+    no repeat for 2.5 × the longer of the hold's last two repeat intervals (at least 0.2 s, at
+    most 1.25 s; 0.75 s after a single repeat). QA found the first rule (a fixed 0.2 s)
+    stuttered for devices repeating slower than that (a keyboard on a slow repeat setting); the
+    remote and controllers repeat every 0.12 s. The cost: the ease-out starts late — at the
+    remote's rate by 0.18–0.3 s (1.2 / 1.8 / 2.7 rows at 4 / 6 / 9 rows/s), and **a hold
+    released just after its first repeat glides 0.75 s** (3 / 4.5 / 6.75 rows). A fresh press
+    in modes 2 and 3 moves one row with the spring; gliding starts at the first repeat. A held
+    Channel key glides a page per step (8 / 12 / 18 rows/s at Medium). To judge at C5.
+  - Fixed in the round: a Lab request left armed after Back at the picker; the Lab not closing
+    when the session ends under it; the run state; the demo's art folder under `$TMPDIR` (new:
+    `PlexDemoServer.storage`) is now removed at each demo launch.
+  - This Mac's numbers (windowed Debug, demo art, 120 Hz) are a smoke test, not the
+    measurement: p50 8.33 ms, p99 about 17 ms, 0 blank cells.
 - **Security requirements for phases C–F** (from phase B's reviews; each step's brief names its
   own). **C3:** (1) the current user's id lives in the same Keychain item as their two tokens,
   or is confirmed with `plex.tv/api/v2/user` before `PlexCredentials` is built; a mismatch means
@@ -1994,6 +2023,8 @@ All answered 2026-12-09 unless marked.
 | 28 | 2026-12-11 | C3 | Plex left open through the screen saver, a wake or display sleep stays on the same user (the grace only governs reopening) | Left as built (L10 speaks of opening Plex) | Show the picker again when the screen saver ends or the displays wake while Plex is open | A hook in `PlexSessionController` and a test; a parent who left Plex open would be asked again after the saver | |
 | 29 | 2026-12-11 | C3 | The picker and PIN views differ from the frames in wording, initials (two letters), the missing artwork-colour layer, 16 literal sizes and the 7+ users row | Kept as built; judged by eye at C5 | A designer round: pen variables for the sizes, the pen's wording (tries left, "Other profiles still work"), one-letter initials | View and model text changes; new pen variables and tokens | |
 | 30 | 2026-12-11 | C3 | Production (`plexClient` = `htpc`) now writes three small default files at launch: `pin-lockout.json`, `plex-pin-lockouts.json`, `plex-users.json` | Left as built (the app's other JSON files are seeded the same way) | Create them only at the first write | A lazy-create path in three stores | |
+| 31 | 2026-12-11 | C4 | How a held key's release is inferred in scroll modes 2 and 3 (screens get no key-up) | 2.5 × the longer of the last two repeat intervals, 0.2–1.25 s, and 0.75 s after a single repeat: smooth at any repeat rate, but a remote hold released just after its first repeat glides on for 0.75 s (up to 6.75 rows at 9 rows/s) | A shorter first-repeat wait (favours the remote, one stutter at the start of a slow keyboard's hold); or carry the input source in the command so the remote gets its own wait | Constants in `GridScrollMode`; judged at C5 with the Lab | |
+| 32 | 2026-12-11 | C4 | Grid Lab choices the plan doesn't state | Two record lines per run (one per held key); Menu cycles mode and speed together (7 entries); a held Channel key glides a page per step; the scripted hold wraps to the top at the last row; poster size from the user's Appearance (no key in the Lab) | One line per run; Channel at the same rows/s as Down; a Lab key for poster size | Small changes in `Plex/Lab/` | |
 
 ## Closing
 
