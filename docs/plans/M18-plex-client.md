@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress** · 26 / 42 steps done (**phase D's run began 2026-12-11**, decisions 21–24; phases A, B and C done; *Pending approvals* 20–33 approved 2026-12-11; B3's speed was compared on the mini at C5: Dev is no slower) · Updated 2026-12-11
+**Overall: 🔵 In progress** · 27 / 42 steps done (**phase D's run began 2026-12-11**, decisions 21–24; phases A, B and C done; *Pending approvals* 20–33 approved 2026-12-11; B3's speed was compared on the mini at C5: Dev is no slower) · Updated 2026-12-11
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -31,8 +31,8 @@
 | D2 | Shell and navigation: both styles' views | designer | ✅ Done | ✅ PASS | `351996e` on `m18-plex`; 👤 the views against the frames |
 | D3 | Home hubs: models | implementer | 🟡 Done, pending approval | ✅ PASS (round 2) | `3941807` on `m18-plex`; pending approval 38 |
 | D4 | Home hubs: both styles' views | designer | 🔵 In progress | – | run of 2026-12-11, worktree `m18-plex` |
-| D5 | Library grid, sort, filter, jump: models | implementer | 🔵 In progress | – | run of 2026-12-11, worktree `m18-d-library` (cut from `351996e`; not merged back) |
-| D6 | Library grid: both styles' views | designer | ⬜ Not started | – | |
+| D5 | Library grid, sort, filter, jump: models | implementer | 🟡 Done, pending approval | ✅ PASS (round 2) | `e20798d` on the worktree branch `m18-d-library` (not merged back); pending approvals 39–41 |
+| D6 | Library grid: both styles' views | designer | 🔵 In progress | – | run of 2026-12-11, worktree `m18-d-library` |
 | D7 | Movie, show, season pages: models | implementer | ⬜ Not started | – | |
 | D8 | Movie, show, season pages: both styles' views | designer | ⬜ Not started | – | |
 | D9 | Search: model and both styles' views | implementer, designer | ⬜ Not started | – | |
@@ -57,7 +57,7 @@ QA column: ✅ PASS · ❌ FAIL (round n) · – not run.
 
 This table is the source of truth for progress; the step checkboxes below mirror it.
 
-> **Next session starts here:** **Phase D's run began 2026-12-11** (decisions 21–24): D1 → D2 in the worktree `m18-plex`, then D3 → D4 there beside D5 → D6 in the worktree `m18-d-library` (merged back after D4), then D7 → D8 → D9 → D10; at the end the run merges `master` and runs gitleaks, and the user runs `release.sh --dev`. The Status table says which step is next. D1 is done (`138dd18`, 2856 tests, the one known failure; pending approvals 34–36); D2 is done (`351996e`). D3 is done (`3941807`). **In flight:** D4 (Home views) in the worktree `m18-plex`, D5 (Library models, QA passed, its fix round running) in the worktree `m18-d-library` (branch `m18-d-library`, cut from `351996e`, uncommitted work there, **not merged back**: after D4 is committed, apply its diff with `git apply --3way`, copy its untracked files, rebuild, re-test). Earlier: **phase A is done** (2026-12-10). A2's answers are in findings E
+> **Next session starts here:** **Phase D's run began 2026-12-11** (decisions 21–24): D1 → D2 in the worktree `m18-plex`, then D3 → D4 there beside D5 → D6 in the worktree `m18-d-library` (merged back after D4), then D7 → D8 → D9 → D10; at the end the run merges `master` and runs gitleaks, and the user runs `release.sh --dev`. The Status table says which step is next. D1 is done (`138dd18`, 2856 tests, the one known failure; pending approvals 34–36); D2 is done (`351996e`). D3 is done (`3941807`). **In flight:** D4 (Home views) in the worktree `m18-plex`, D6 (Library views) in the worktree `m18-d-library`, on D5 (`e20798d` on the branch `m18-d-library`, **not yet merged into `m18-plex`**: merge after D4 is committed, `git merge m18-d-library` or diff + `git apply --3way`, then rebuild, full suite, QA; both branches edit `PlexModel.swift`, `PlexDemoServer.swift`, `PlexRootView.swift` and `PlexUsersTestSupport.swift` and both add the route `.item(ratingKey:)`) in the worktree `m18-d-library` (branch `m18-d-library`, cut from `351996e`, uncommitted work there, **not merged back**: after D4 is committed, apply its diff with `git apply --3way`, copy its untracked files, rebuild, re-test). Earlier: **phase A is done** (2026-12-10). A2's answers are in findings E
 > ("A2's answers"): Q44 is answered, the server enforces a managed user's filters, and Home users
 > go ahead with one rule (image requests only from the current user's own metadata). The design
 > is approved (`design/plex.pen` at `e3f12de` on `master`, 122 frames, 133 variables, 17 themes);
@@ -1114,7 +1114,7 @@ with `-plexDemoStyle plex|native`), and the state is added to *Manual verificati
     top beside its rail; Native has a featured hero with Play / Watchlist and page dots above the
     rows. Classic's posters here are its Medium size (200 × 300); Continue Watching cards are 16:9
     with a progress bar (`plexProgress…`) in both. Tokens: the reference's "Home" lines.
-- [ ] **D5. Library grid, sort, filter, jump: models** `[implementer]`: `Plex/Screens/Library/`.
+- [x] **D5. Library grid, sort, filter, jump: models** `[implementer]`: `Plex/Screens/Library/`.
   `PlexLibraryContent` (the listing from `PlexLibrary`, the chosen sort and filters per user and
   section, kept in `plex-users.json`), `GridFocus` with C5's scroll rule, the jump list (focus
   moves to the first item of a letter), sort (the server's sorts) and filter (Unwatched, Genre,
@@ -2258,6 +2258,33 @@ All answered 2026-12-09 unless marked.
   demo keeps no watch state. **Run note:** a QA agent's `pkill -x MMTVL` in one worktree killed
   the other worktree's test host mid-suite (about 100 unrelated failures, clean on the
   re-run): agents no longer launch or kill the app while two suites run side by side.
+- **2026-12-11, D5 (done, `e20798d` on the worktree branch `m18-d-library`).** QA PASS, two
+  majors and four minors; the fix round passed a second QA (2898 tests in 234 suites, only the
+  known case; Staging builds). Built: `Screens/Library/` (`LibraryContent`, `LibraryLayout`,
+  `LibraryModel`: one focus model for both styles, a header with Sort, Filter and A–Z, overlays
+  on `MenuModel`), `PlexModel.libraryPage`, `PlexUserPrefs.libraries` (sort and filters per
+  section, keys only, read leniently, capped), four uncached `PlexLibrary` reads (`sorts`,
+  `filters`, `filterValues`, `firstCharacters`; refused after a 401, a foreign key refused with
+  no request), the demo server's answers for them. **The grid rule from sitting 1:**
+  `GridScrollMode.standard` is constant speed at 4 rows/s, `standardMargin` 2 (provisional
+  until F1); `GridFocusMotion` makes the focus zoom and the scroll offset one eased,
+  time-based motion read from the model (`drawnRow`, `drawnColumn`, `zoom`), with no SwiftUI
+  animation on either (the Up/Down bounce); `focusScale` 1.15, candidates 1.1 / 1.15 / 1.2 on
+  Fast Forward in the Lab; the Lab opens in the standard mode, its record has 20 fields
+  (`blankCellSeconds`, `focusScale` added) and `springPerRow` now uses the eased step too.
+  **Majors, fixed:** a mouse-wheel notch started a glide of 3–4 rows (now exactly its rows,
+  `GridScroller.move(rows:at:)`); the PlexKit reads had no tests of their own
+  (`PlexLibraryBrowseTests`). Also fixed: a fresh listing no longer cancels a glide; a 401
+  reports once and drops the page at once; `saveChoice` is bound to the session generation.
+  **Left, minor (round 2):** no test of `saveChoice`'s own generation guard on a page still
+  open; `hover`, `click(header:)` and `scroll` aren't guarded by `isClosed` (no request, no
+  write); a fresh listing with a different count still settles a glide; `scroll` caps a call at
+  10 rows, untested. **Not run:** the Demo and Lab launches (a launch that kills a running
+  MMTVL was refused while two suites ran side by side); the Lab's scripted run is covered by
+  `PlexGridLabTests.aScriptedRunWritesOneLinePerHold` only: launch both after the merge-back.
+  **For E2:** the library's Play goes through the same play request as Home's after the merge
+  (one path, `takePlayRequest()`); Mark as Watched scrobbles directly in
+  `PlexLibraryModel.setWatched` until E2 owns it.
 - **For the sitting (C5), beyond the step's three checks:** (1) confirm the sync ran: Dev's
   Settings asks for the launcher PIN; (2) the Home's admin profile has a Plex PIN; (3) a
   signed-in `GET https://plex.tv/api/v2/user`: are `home` (bool) and `homeSize` there, and
@@ -2354,6 +2381,9 @@ All answered 2026-12-09 unless marked.
 | 36 | 2026-12-11 | D1 | Search and Appearance chosen from the navigation | They are root pages: Back on them shows the navigation, as on Home and a library. The Who's-watching picker shown when the client opens keeps its Back to MMTVL's home (decision 8 speaks of the client's own pages) | Back on Search / Appearance returns to the page they were opened from; Back on the opening picker does nothing | Small changes in `PlexShellModel` / `PlexModel` and their tests | |
 | 37 | 2026-12-11 | D2 | The shell's views differ from the frames in icons (SF Symbols, not Lucide; no kids-library glyph), initials (two letters), 18 sizes and shadows that have no pen variable, and Native Top's scrim in place of a dim | Kept as built (as approval 29 for the picker); judged by eye on the dev Mac or at the next Dev build | A designer round: pen variables for the sizes and shadows, a kids-library icon rule, one-letter initials | View constants, new pen variables and tokens | |
 | 38 | 2026-12-11 | D3 | Home's behaviour the plan and frames don't settle | Native's second hero button is **More Info** (opens the item's page) where the frame draws Watchlist (out of scope in M18); the hero features the first 5 items of the first Recently Added row (Continue Watching is already the first row below it); Play from Beginning is offered only for an item with a position; an item in progress offers both Mark as Watched and Mark as Unwatched; a request to focus Play is lost when the client closes, the 60 s grace included | One Play button only, or Play from Beginning as the second; feature Continue Watching in the hero; always offer Play from Beginning | Constants and a few lines in `HomeContent` / `HomeNativeModel` and their tests | |
+| 39 | 2026-12-11 | D5 | Decision 24: the grid rule built before it is judged | The standard scroll is mode 2 at 4 rows/s, margin 2; zoom and scroll are one motion; the focus scale is 1.15 (a Swift constant, `GridFocusMotion.focusScale`, until a grid-only pen variable exists), with 1.1 / 1.15 / 1.2 on Fast Forward in the Lab; D6's grid uses the same rule | Another scale, speed or margin; a pen variable for the scale now | Constants in `GridFocus.swift`; the Lab and the library follow | |
+| 40 | 2026-12-11 | D5 | A library's listing is read whole | At first open the whole listing is read in order, 200 a page (5,000 items: 25 requests, about 5–15 MB decoded, an estimate), shown only when complete, then served from the cache (a one-item probe after 60 s, a full re-read only when the library changed or every 6 h); only art is windowed. Kept: B7's "nothing partial is stored" rule | Pages nearest the focus first, with a sparse listing and placeholders: a change to PlexKit's listing contract (a new plan item); worth it only if a library over about 20,000 items opens slowly on the mini | None now; a later step in PlexKit, the content and the model | |
+| 41 | 2026-12-11 | D5 | Library behaviour the plan doesn't settle | Mark as Watched / Unwatched scrobbles directly from the page until E2; a library reopened within the grace is rebuilt with the focus at the top (its sort and filters are kept); the wheel moves a row a notch, at most 10 a call | Keep the page and its focus through the grace | Small changes in `PlexModel.syncLibraryPage` | |
 
 ## Closing
 
