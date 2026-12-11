@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress** · 20 / 42 steps done (phases A and B done; C1, C2 done pending approval; B3's speed is compared on the mini at C5) · Updated 2026-12-10
+**Overall: 🔵 In progress** · 21 / 42 steps done (phases A and B done; C1–C3 done pending approval; B3's speed is compared on the mini at C5) · Updated 2026-12-10
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -24,8 +24,8 @@
 | B9 | `PlexKit`: the playback API (decision, streams, timeline, transcode, markers) | implementer, security | ✅ Done | ✅ PASS (round 2) | `bf6620d` on `m18-plex`; approvals 14–17 given |
 | C1 | The Plex screen in the app: router seams, `plexClient`, demo data | implementer | 🟡 Done, pending approval | ✅ PASS | `7ae724d` on `m18-plex`; pending approvals 23, 24 |
 | C2 | Styles and themes: tokens, presets, per-user choices | implementer | 🟡 Done, pending approval | ✅ PASS (worktree, then merged: 2674 tests) | `15214c6` on `m18-plex`; pending approvals 20–22; worktree `m18-c2` removed |
-| C3 | Who's watching: the picker, PINs, the 60 s grace, the session | implementer, security | 🔵 In progress | – | worktree `m18-plex` |
-| C4 | Grid Lab: the held-key scroll, measured | implementer | ⬜ Not started | – | |
+| C3 | Who's watching: the picker, PINs, the 60 s grace, the session | implementer, designer, security | 🟡 Done, pending approval | ✅ PASS (after the security fix round) | `cc7614d` on `m18-plex`; security review: 2 mediums fixed; pending approvals 25–30; 👤 the views against the frames, the real Home at C5 |
+| C4 | Grid Lab: the held-key scroll, measured | implementer | 🔵 In progress | – | worktree `m18-plex` |
 | C5 | Dev build 1 and TV sitting 1 | human, release | ⬜ Not started | – | |
 | D1 | Shell and navigation: models | implementer | ⬜ Not started | – | |
 | D2 | Shell and navigation: both styles' views | designer | ⬜ Not started | – | |
@@ -67,7 +67,7 @@ This table is the source of truth for progress; the step checkboxes below mirror
 > build, in `~/Developer/mmtvl-mpv`) runs beside the `PlexKit` chain B4 → B5 → B7 → B8 → B9 in the
 > worktree `m18-plex`, with B6 in its own worktree beside B5; B2 (create and publish
 > `dwolcot1/mmtvl-mpv`) is approved for this run once B1 passes; B3 follows B2, between chain
-> steps. **Phase B is done (2026-12-10):** B1 / B2 (`github.com/dwolcot1/mmtvl-mpv`, `v0.43.0-dev.2` at `2bf2d25`, published and read back; `dev.1` marked superseded), B4 (`d64509f`), B5 (`3033e67`), B6 (`073ffb3`), B7 (`74052d0`), B8 (`4a91dd0`), B9 (`bf6620d`), the hardening commit (`ca17eea`), B3 (`ed4c120`), all on `m18-plex` (local only; one PR at F5). Approvals 5–18 were given 2026-12-10; 19 is open (for F5). **Phase C's run began 2026-12-10** (decisions 17–20): C1 in the worktree `m18-plex` beside C2 in the worktree `m18-c2` (merged back after C1 is committed, then rebuilt and re-tested), then C3, then C4, in order; C5 is prepared by the run (merge `master`, gitleaks), the user runs `release.sh --dev` in Terminal, and the deploy to the mini is approved for this run. C1 (`7ae724d`) and C2 (`15214c6`) are done, pending approvals 20–24; the worktree `m18-c2` is gone. **In flight: C3** (it also wires `\.plexTokens` and `PlexUserPrefsStore` into the root view and the toast window, which C2 left). Suite at `15214c6`: 2674 tests, the one known `TileArtTests` failure. (B3's slow starts on the dev Mac were traced to the network path, not the core: see *Deviations*; the like-for-like check is on the mini at C5.) Read *Security requirements for phases C–F* (under *Deviations*) first: C3 stores the user's id with the tokens in one Keychain item (approval 18), and E1 builds the transcode relay (approval 17). A stale `build/` from before B3 fails with "cannot find 'MPV_RENDER_PARAM_RENDERER'": delete `build/Build` and the module caches, keep `build/SourcePackages`.** PlexKit's tests live in `MMTVLTests/PlexKit/`, not in the package. `master` was pushed at the run's start; its later plan commits
+> steps. **Phase B is done (2026-12-10):** B1 / B2 (`github.com/dwolcot1/mmtvl-mpv`, `v0.43.0-dev.2` at `2bf2d25`, published and read back; `dev.1` marked superseded), B4 (`d64509f`), B5 (`3033e67`), B6 (`073ffb3`), B7 (`74052d0`), B8 (`4a91dd0`), B9 (`bf6620d`), the hardening commit (`ca17eea`), B3 (`ed4c120`), all on `m18-plex` (local only; one PR at F5). Approvals 5–18 were given 2026-12-10; 19 is open (for F5). **Phase C's run began 2026-12-10** (decisions 17–20): C1 in the worktree `m18-plex` beside C2 in the worktree `m18-c2` (merged back after C1 is committed, then rebuilt and re-tested), then C3, then C4, in order; C5 is prepared by the run (merge `master`, gitleaks), the user runs `release.sh --dev` in Terminal, and the deploy to the mini is approved for this run. C1 (`7ae724d`) and C2 (`15214c6`) are done, pending approvals 20–24; the worktree `m18-c2` is gone. C3 (`cc7614d`) is done, pending approvals 25–30. **In flight: C4.** Suite at `cc7614d`: 2749 tests, the one known `TileArtTests` failure. (B3's slow starts on the dev Mac were traced to the network path, not the core: see *Deviations*; the like-for-like check is on the mini at C5.) Read *Security requirements for phases C–F* (under *Deviations*) first: C3 stores the user's id with the tokens in one Keychain item (approval 18), and E1 builds the transcode relay (approval 17). A stale `build/` from before B3 fails with "cannot find 'MPV_RENDER_PARAM_RENDERER'": delete `build/Build` and the module caches, keep `build/SourcePackages`.** PlexKit's tests live in `MMTVLTests/PlexKit/`, not in the package. `master` was pushed at the run's start; its later plan commits
 > are local. Known and outside M18: `TileArtTests/plainIconsGetGlyphArtOnTheirBackground()`
 > fails on a 2x main screen (see *Deviations*). Verify with
 > `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test` (2570 tests at `ed4c120`).
@@ -1011,7 +1011,7 @@ sittings.
     focused), `plexAvatarFocusRing` / `…Width`, `plexError`, `plexMenuFill`, `plexRailFill`,
     `plexProgressFill` / `plexProgressTrack` / `plexProgressBuffered` / `plexProgressSeparatorWidth`.
     One accent-filled (focused) element on screen at a time.
-- [ ] **C3. Who's watching** `[implementer]` `[security]`; views `[designer]` in the same step:
+- [x] **C3. Who's watching** `[implementer]` `[security]`; views `[designer]` in the same step:
   files `Plex/Users/{PlexUserPickerModel,PlexPINEntryModel,PlexSessionController}.swift`,
   `…/PlexStyle/*View.swift`, `…/NativeStyle/*View.swift`; changed `PlexSession.swift`,
   `PlexConfig.swift` (`currentUserID`, a hint only), `PlexTokenStore` (one Keychain account,
@@ -1855,6 +1855,68 @@ All answered 2026-12-09 unless marked.
   (`make` falls back). One run in the worktree also failed
   `ReceiverTCPTransportTests/probeOverLoopbackAnswers()` (passed alone and on rerun, and in the
   merged run; two suites were running at once).
+- **2026-12-11, C3 (done, `cc7614d` on `m18-plex`).** Built in three parts: an implementer
+  (models, the real `PlexSession`, `PlexStoredUser` in the one Keychain account
+  `plex-current-user`, `PlexPINLockouts` in `plex-pin-lockouts.json`, `PlexAvatarLoader`, the
+  wiring of `\.plexTokens` and `PlexUserPrefsStore` C2 left), a designer (both styles' picker
+  and PIN views from the A7 frames, one shared layout in `Plex/Users/PlexWhoView.swift` with a
+  per-style look), then the security review's fix round. QA PASS: 2749 tests, the one known
+  failure; Debug and Staging build; `test_variant.sh` 143, `test_release_checks.sh` 72; the demo
+  logged a wrong PIN refused, "0000" entering as user 2, the kids user entering without a PIN,
+  and a reopen inside the grace without the picker; no real Keychain item or Plex lockout file
+  was touched by the demo. **The step's file list says "`PlexAccount.swift` (Continue Watching
+  with the session's token)": not done, on purpose (L13 as rewritten: the shelf stays the
+  primary user's).**
+  - **Security review (one pass, no critical or high).** Medium 1, fixed: a 403 / 404 on the
+    Home's user list (`PlexHome` reads them as `.notInHome`) entered as the admin with no picker;
+    now that path also needs plex.tv's `/api/v2/user` to say there is no Home (`home == false`,
+    or `homeSize` 0…1 when `home` is absent), else "Can't load who's watching." and no session.
+    **`home` / `homeSize` are unverified field names** (secondary sources): check with a
+    signed-in `GET /api/v2/user` at C5 (pending approval 25). Medium 2, fixed: MMTVL's launcher
+    PIN, now the boundary for leaving a kids account, could be guessed at 5 per 60 s on any
+    launcher PIN screen; there is now **one launcher-PIN lockout for every PIN screen and the
+    backstop** (`MMTVL/PIN/LauncherPINLockout.swift`, `pin-lockout.json`, 0600: 5 wrong → 60 s,
+    doubling per further run of 5, at most 24 h, kept across a relaunch; cleared by a right
+    PIN, by turning the PIN off, and at launch when no PIN item exists) (pending approval 26).
+    Lows fixed: a wrong-PIN or rate-limit answer arriving after Home still counts; a launcher
+    PIN that can't be read refuses the backstop; lockout files are created 0600
+    (`JSONConfigFile.ownerOnly`); save errors log a domain and code only. Lows recorded, not
+    changed: Plex left open through the screen saver or a wake stays on its user (pending
+    approval 28); a child can lock a protected adult's profile here for up to 24 h and nothing
+    at the TV clears it; a restricted user switches to another restricted user without a PIN
+    (L11 as written); tokens stay in memory after `end()` until the next open; the power
+    menu's PIN screen replaces `.plex` without `close()` (fails closed); `PINStore.load()` for
+    the router's own PIN screens still reads a Keychain error as "no PIN" (older than M18).
+  - **Requirements 1–13:** 1–9, 12, 13 hold. **10 partly** (teardown invalidates the art store,
+    closes windows, stops the warmer, drops the library; library stream tasks stop only when the
+    views keyed on `generation` stop reading) and **11 partly** (`PlexSession.sawUnauthorized`
+    has no reader; a 401 reaches the controller only through `report(_:)`): **both carried to
+    phase D's screens** (each D model reports its `PlexLibraryError`s and art 401s).
+  - **Decided by the code** (pending approval 27 unless listed elsewhere): avatars only from
+    `plex.tv` and names under it (a redirect or Gravatar shows initials); a one-user Home skips
+    the picker only when that user is the admin; a no-Home account enters with the account's
+    tokens and an empty title; the picker's first focus is the stored user, else the hint, else
+    the admin (a shelf card: the admin); titles are capped at 24 characters; a 401 ends the
+    session and shows the picker; the page stack comes back inside the grace; a clock that
+    moved backwards refuses the resume; phone text is ignored while the picker or PIN shows;
+    lock lengths 60 s × 2^runs up to 24 h for Plex PINs too. A launcher PIN changed by hand in
+    the Keychain (not deleted, not through MMTVL) doesn't clear the lockout. Dev keeps its own
+    lockout files (not in DevSync's list); `plex.json`'s `currentUserID` hint does sync.
+  - **The views against the frames** (the designer rendered every state offscreen and compared;
+    nobody has seen them on a screen): the messages are the model's sentences, not the pen's
+    ("Wrong PIN" without the tries left; "Locked for 48 s", not "0:48"; no "Other profiles
+    still work"); initials are two letters; the pen's artwork-colour layer isn't drawn behind
+    the picker; SF Symbols stand in for the pen's icons; 16 sizes with no pen variable are
+    named constants in `PlexWhoMetrics` (avatar 220, dial 300, …); from 7 users the row slides
+    to keep the focused user centred (no frame shows it); Native's keypad glass is unchecked
+    (pending approval 29).
+  - **QA minors, not fixed:** production (`htpc`) now seeds `pin-lockout.json`,
+    `plex-pin-lockouts.json` and `plex-users.json` at launch (empty defaults; no plex.tv call
+    until Plex opens) (pending approval 30); `theViewsUseTokensOnly` doesn't catch `Color.white`,
+    `.font(.title)` or `NSColor` (none found by hand; widen it with D2's views); the pick's
+    generation isn't pinned apart from task cancellation; the toast window's Plex tokens don't
+    follow a Reduce Transparency change made while running; the stored item's tokens have no
+    reader (approval 18 keeps them; they could go once D/E are built).
 - **Security requirements for phases C–F** (from phase B's reviews; each step's brief names its
   own). **C3:** (1) the current user's id lives in the same Keychain item as their two tokens,
   or is confirmed with `plex.tv/api/v2/user` before `PlexCredentials` is built; a mismatch means
@@ -1926,6 +1988,12 @@ All answered 2026-12-09 unless marked.
 | 22 | 2026-12-10 | C2 | `plexGlassRim` (one value, drawn only on the Options frame's step samples) isn't clearly covered by the reference's "no Swift token" rules | No Swift token (read as part of the glass-step picture); `plexGlassRimTop` / `Middle` / `Bottom` are kept | Add it as a 123rd token | One property and the test's name list | |
 | 23 | 2026-12-10 | C1 | A shelf card on a PIN-protected Plex tile: the PIN flow carries only the tile id, so after the PIN the client opens at its home, not at the card's item | Kept for C1 (the implementer's recommendation); to be revisited at E6, which rewires the shelf | Carry the target through `.pin(.openTile)` now | A small router change and a test | |
 | 24 | 2026-12-10 | C1 / D1 | L20 and C1's tests say Back at the client's root leaves to MMTVL's home; decision 8 (A4) says Back never leaves the client, only Home does | C1 is built as its step says (a fresh Back leaves, a held one doesn't); **D1 follows decision 8** (the later answer) and changes `PlexModel.handle(.back)` and its tests | Change it now in C3 / C4; or keep L20 | Until D1, Back at a placeholder root leaves; at C5's sitting that is what the TV shows | |
+| 25 | 2026-12-11 | C3 | A 403 / 404 on the Home's user list opened the admin's session with no picker (security medium). The fix needs a positive "no Home" from plex.tv | Fail closed: enter without a picker only when `/api/v2/user` has `home == false`, or `homeSize` 0…1 with `home` absent; anything else shows "Can't load who's watching." **The field names are unverified** (check at C5 with a signed-in `GET /api/v2/user`) | Keep the old behaviour (any 403 / 404 = no Home); or always show a one-card picker | If the names are wrong, an account without a Home can't open the client until fixed; your Home is unaffected (its list answers 200) | |
+| 26 | 2026-12-11 | C3 | MMTVL's launcher PIN is now the boundary for leaving a kids account, but every launcher PIN screen allowed 5 guesses per 60 s, in memory only (security medium) | One escalating lockout for the launcher PIN, shared by every PIN screen (Settings, PIN tiles, Exit to Desktop, the power menu, quit) and the Plex backstop: 5 wrong → 60 s, doubling per further run of 5, at most 24 h, kept in `pin-lockout.json` across a relaunch; a right PIN, turning the PIN off, or deleting the PIN item (at the next launch) clears it | Keep the flat 60 s lockout outside Plex and escalate only at the backstop (leaves the Settings tile as the way in) | Changes how MMTVL's existing PIN screens lock after the 5th wrong try of a second run; one file added | |
+| 27 | 2026-12-11 | C3 | Who's-watching behaviour the plan doesn't state | As listed under C3's entry in *Deviations* ("Decided by the code"): avatars from plex.tv's hosts only; one-user skip only for the admin; first focus; 24-character titles; a 401 shows the picker; pages come back inside the grace; Plex PIN locks escalate to 24 h | Each can change on its own | Small model changes and tests | |
+| 28 | 2026-12-11 | C3 | Plex left open through the screen saver, a wake or display sleep stays on the same user (the grace only governs reopening) | Left as built (L10 speaks of opening Plex) | Show the picker again when the screen saver ends or the displays wake while Plex is open | A hook in `PlexSessionController` and a test; a parent who left Plex open would be asked again after the saver | |
+| 29 | 2026-12-11 | C3 | The picker and PIN views differ from the frames in wording, initials (two letters), the missing artwork-colour layer, 16 literal sizes and the 7+ users row | Kept as built; judged by eye at C5 | A designer round: pen variables for the sizes, the pen's wording (tries left, "Other profiles still work"), one-letter initials | View and model text changes; new pen variables and tokens | |
+| 30 | 2026-12-11 | C3 | Production (`plexClient` = `htpc`) now writes three small default files at launch: `pin-lockout.json`, `plex-pin-lockouts.json`, `plex-users.json` | Left as built (the app's other JSON files are seeded the same way) | Create them only at the first write | A lazy-create path in three stores | |
 
 ## Closing
 
