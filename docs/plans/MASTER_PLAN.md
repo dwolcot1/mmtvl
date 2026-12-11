@@ -16,6 +16,7 @@ This file is the **single source of truth** for vision, decisions, architecture,
 - A **Home** button that returns to the launcher from any app.
 - Always possible to drop to the normal macOS desktop (local keyboard/mouse or Apple Remote Desktop).
 - Phone-based virtual remote (iOS + Android) with text entry.
+- The launcher and every UI element run smoothly at the screen's own refresh rate, **120/144 Hz and higher included**, not only the TV's 60 Hz: motion is driven by the display's clock and computed from time, never from a frame count, and frame budgets are judged against the screen's refresh interval (the user, 2026-12-11).
 - Live TV also as a **standalone Roku app** (sideloaded), with settings migrated once from MMTVL (M12, D54).
 
 ## 2. Non-goals

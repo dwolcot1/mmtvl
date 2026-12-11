@@ -2037,6 +2037,12 @@ All answered 2026-12-09 unless marked.
     larger**: now the enlargement is barely noticeable. For D's grid step: animate the focus
     scale and the scroll offset as one motion (or hold the scale during a glide), and raise
     the focus scale; show it again in the Lab before the real grid is built on it.
+- **2026-12-11, the user: high refresh rates are a target** (master plan §1). The Grid Lab
+  already follows the screen (its display link, a time-based scroller, slow frames judged
+  against the refresh interval), and Live TV gives mpv the screen's rate; **nothing has run at
+  120/144 Hz** (the mini's TV is 60 Hz). Not needed now. For D: no step may assume 60 Hz,
+  and the grid step's dev-Mac check runs the Lab on a 120 Hz screen and reads the same
+  record lines (unverified until then).
 - **For the sitting (C5), beyond the step's three checks:** (1) confirm the sync ran: Dev's
   Settings asks for the launcher PIN; (2) the Home's admin profile has a Plex PIN; (3) a
   signed-in `GET https://plex.tv/api/v2/user`: are `home` (bool) and `homeSize` there, and
