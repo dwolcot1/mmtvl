@@ -2103,6 +2103,20 @@ All answered 2026-12-09 unless marked.
     decode errors and software MPEG-2 decoding, and starts antenna channels slower (3.7–4.0 s
     against Dev's median 2.1 s). The "Invalid frame dimensions" lines were on two loads
     zapped past before they played.
+- **2026-12-11, the resolver's stall fixed on `m18-plex`** (`b9479d4`; implementer, `qa` PASS twice,
+  the security review found nothing at medium or above): a load waits at most 1.5 s
+  (`StreamResolver.loadBound`) for the resolve, then loads the entry through the relay,
+  whose own guard judges the redirect; the slow answer is still checked and remembered; a
+  stream error also drops a fetch in flight; a cancelled load stops waiting at once.
+  `6e930c1` adds the regression test for (A): a real core on a captioned live playlist asks
+  for segments 7–9 with `sid=no` and re-reads the window without it. Full suite: "Test run
+  with 2809 tests in 230 suites passed" (three runs). **Taken without asking (pending
+  approval 33):** this changes production's Live TV path (1.5.0), not only Dev's.
+  **Unverified until a Dev build is on the mini:** an antenna channel for over a minute,
+  then a playlist channel: the log says "Resolve of <host> is slow: loading unresolved"
+  and "Playing after" is under about 2 s. Left as they are (minors): `droppedThrough`
+  is never pruned (one number per stream URL), the test `Gate` shares one `AsyncStream`
+  among several waiters, a stalled fetch runs on to URLSession's 10 s timeout.
 - **For the sitting (C5), beyond the step's three checks:** (1) confirm the sync ran: Dev's
   Settings asks for the launcher PIN; (2) the Home's admin profile has a Plex PIN; (3) a
   signed-in `GET https://plex.tv/api/v2/user`: are `home` (bool) and `homeSize` there, and
@@ -2193,6 +2207,7 @@ All answered 2026-12-09 unless marked.
 | 30 | 2026-12-11 | C3 | Production (`plexClient` = `htpc`) now writes three small default files at launch: `pin-lockout.json`, `plex-pin-lockouts.json`, `plex-users.json` | Left as built (the app's other JSON files are seeded the same way) | Create them only at the first write | A lazy-create path in three stores | |
 | 31 | 2026-12-11 | C4 | How a held key's release is inferred in scroll modes 2 and 3 (screens get no key-up) | 2.5 × the longer of the last two repeat intervals, 0.2–1.25 s, and 0.75 s after a single repeat: smooth at any repeat rate, but a remote hold released just after its first repeat glides on for 0.75 s (up to 6.75 rows at 9 rows/s) | A shorter first-repeat wait (favours the remote, one stutter at the start of a slow keyboard's hold); or carry the input source in the command so the remote gets its own wait | Constants in `GridScrollMode`; judged at C5 with the Lab | |
 | 32 | 2026-12-11 | C4 | Grid Lab choices the plan doesn't state | Two record lines per run (one per held key); Menu cycles mode and speed together (7 entries); a held Channel key glides a page per step; the scripted hold wraps to the top at the last row; poster size from the user's Appearance (no key in the Lab) | One line per run; Channel at the same rows/s as Down; a Lab key for poster size | Small changes in `Plex/Lab/` | |
+| 33 | 2026-12-11 | C5 (sitting 1) | The 8.5 s antenna → playlist start is a stalled resolve, in production's code too. Fix it now, on the M18 branch? | **Fixed**: a load waits at most 1.5 s for the resolve, then loads through the relay (QA and security review passed) | Leave it for its own milestone; a fresh URLSession after 30 s idle instead | Revert one commit; the stall stays | Pending |
 
 ## Closing
 
