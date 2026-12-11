@@ -2075,6 +2075,34 @@ All answered 2026-12-09 unless marked.
   (antenna and a playlist news channel), avatars show, and the log's "avatar redirected
   to" lines name plex.tv hosts only. The mini is back on production (build 52) since
   `--switch prod` (the user's request); Dev 57 stays installed.
+- **2026-12-11, the slow starts (`qa-deep`): reproduced, and it is the captions again.**
+  - **(A) Ordinary zaps.** On the mini, production fetches the playlist and one segment
+    through the relay, then plays 23–78 ms after the first data; Dev 57 fetches 8–10
+    segments one after another first (350–1800 ms after the first data). Chain, each step
+    seen in a harness with Live TV's options and a local live HLS stream with captions:
+    the new mpv selects the caption track by itself → selecting a track runs a refresh seek
+    → FFmpeg 9.1 reports a live playlist as seekable (8.1 marked it unseekable, so mpv 0.41
+    never sought) → the seek aborts the read in flight (the log's "Immediate exit
+    requested") and restarts at the start of the playlist window, reading forward segment
+    by segment. Harness, first load: old core 475–608 ms (2 segments), new core
+    2109–2154 ms (10–11 segments), **new core with `sid=no` 307–394 ms (2 segments)**. B3's
+    earlier investigation used a stream without captions, which is why it saw nothing.
+    **So `af8e49e` is the fix; unverified on the mini** until a Dev build has it: zap the same
+    10 channels in Dev and production and compare "Playing after". That the provider's
+    video carries captions is inferred from the matching pattern.
+  - **Still open in the core (minor, unverified):** any other track selected after demuxing
+    began would seek a live playlist the same way; a guard in mmtvl-mpv (no refresh seek on
+    an unfinished HLS playlist) would cover it. For the next mmtvl-mpv build, not now.
+  - **(B) Antenna → playlist channel, 8.5 s: not the core.** The resolver's HTTP/3
+    connection to the provider's redirect host had been idle 64 s (the antenna needs no
+    resolve); the next resolves stalled on it ("data_stall", "attempting fallback") for
+    about 6.2 s until URLSession fell back to a new TCP connection; the other 2.2 s was
+    (A). `StreamResolver`'s session is the same in production, so 1.4.1 can hit it too
+    (inferred, not seen). Fix: bound the resolve.
+  - **(C) The antenna's error lines aren't a regression**: production logs the same audio
+    decode errors and software MPEG-2 decoding, and starts antenna channels slower (3.7–4.0 s
+    against Dev's median 2.1 s). The "Invalid frame dimensions" lines were on two loads
+    zapped past before they played.
 - **For the sitting (C5), beyond the step's three checks:** (1) confirm the sync ran: Dev's
   Settings asks for the launcher PIN; (2) the Home's admin profile has a Plex PIN; (3) a
   signed-in `GET https://plex.tv/api/v2/user`: are `home` (bool) and `homeSize` there, and
