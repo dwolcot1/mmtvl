@@ -2128,6 +2128,22 @@ All answered 2026-12-09 unless marked.
   minute, then a playlist channel (about 2 s, and the "Resolve of … is slow" line);
   avatars show ("avatar redirected to" names plex.tv hosts only); back to Who's watching
   after 60 s for the main account's PIN, a wrong PIN and the launcher-PIN backstop.
+- **2026-12-11, TV sitting 2 (Dev build 58), the user's answers and the mini's log.**
+  - **Captions: good. Speed: good** (Dev playlist starts n=11, median 411 ms, p90 454, max
+    1117; production's 36 h before: median 472). **Antenna → playlist: good** (607 ms; the
+    antenna itself about 2.1 s as before). So `sid=no` is verified on the mini. The
+    resolver's bound didn't have to act (no "is slow" line): still unverified on a real stall.
+  - **Avatars: three of four show.** All four redirect to `assets.plex.tv` (a plex.tv host:
+    the rule holds). The fourth fails about 280 ms later with no reason line, so the
+    transport threw (the loader's `try?`): most likely the 1 MiB cap on an uploaded picture,
+    unverified. Fix: log the reason (too large / no answer), then decide the cap.
+  - **PIN: the right PIN enters. A wrong PIN is refused, but it isn't counted:** plex.tv
+    answers a wrong PIN with **403** ("Home switch: HTTP 403"), and `PlexHome.switchTo`
+    treats only 401 as `.wrongPIN`; 403 became `.notInHome` → "switch failed", no shake, **no
+    count toward the lockout** (plex.tv's own rate limit still applies). A security bug in
+    C3 (requirement: wrong PINs count): 403 on a switch that carries a PIN, or for a
+    protected user, must be `.wrongPIN`. The fake Home in the tests answered 401.
+  - Not tried yet: the launcher-PIN backstop; the picker after 60 s was reached.
 - **For the sitting (C5), beyond the step's three checks:** (1) confirm the sync ran: Dev's
   Settings asks for the launcher PIN; (2) the Home's admin profile has a Plex PIN; (3) a
   signed-in `GET https://plex.tv/api/v2/user`: are `home` (bool) and `homeSize` there, and
