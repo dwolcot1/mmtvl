@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress** · 24 / 42 steps done (**phase D's run began 2026-12-11**, decisions 21–24; phases A, B and C done; *Pending approvals* 20–33 approved 2026-12-11; B3's speed was compared on the mini at C5: Dev is no slower) · Updated 2026-12-11
+**Overall: 🔵 In progress** · 25 / 42 steps done (**phase D's run began 2026-12-11**, decisions 21–24; phases A, B and C done; *Pending approvals* 20–33 approved 2026-12-11; B3's speed was compared on the mini at C5: Dev is no slower) · Updated 2026-12-11
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -28,10 +28,10 @@
 | C4 | Grid Lab: the held-key scroll, measured | implementer | ✅ Done (approved 2026-12-11) | ✅ PASS; the fix round passed the range's final QA | `9ee2a74` on `m18-plex`; pending approvals 31, 32 |
 | C5 | Dev build 1 and TV sitting 1 | human, release | ✅ Done; three checks carried to the next sitting | – | 2026-12-11: Dev builds 57 and 58 on the mini, two sittings (answers and causes in *Deviations*). Verified at the TV: Live TV on the new libmpv, captions off, starts no slower than production (median 411 ms against 472), antenna → playlist 607 ms, Who's watching, three of four avatars, the right PIN, Grid Lab (mode 2 at 4 rows/s). Fixed after sitting 2 and **not in a build** (the user: no hand test needed): a wrong PIN's 403 counts (`f84025b`), the avatar cap and reasons (`6076fca`). **Carried to phase D's first Dev build:** a wrong PIN shakes and counts; the fourth avatar; the launcher-PIN backstop; the resolver's bound on a real stall |
 | D1 | Shell and navigation: models | implementer | 🟡 Done, pending approval | ✅ PASS | `138dd18` on `m18-plex`; pending approvals 34–36 |
-| D2 | Shell and navigation: both styles' views | designer | 🔵 In progress | – | run of 2026-12-11 |
-| D3 | Home hubs: models | implementer | ⬜ Not started | – | |
+| D2 | Shell and navigation: both styles' views | designer | ✅ Done | ✅ PASS | `351996e` on `m18-plex`; 👤 the views against the frames |
+| D3 | Home hubs: models | implementer | 🔵 In progress | – | run of 2026-12-11, worktree `m18-plex` |
 | D4 | Home hubs: both styles' views | designer | ⬜ Not started | – | |
-| D5 | Library grid, sort, filter, jump: models | implementer | ⬜ Not started | – | |
+| D5 | Library grid, sort, filter, jump: models | implementer | 🔵 In progress | – | run of 2026-12-11, worktree `m18-d-library` (cut from `351996e`; not merged back) |
 | D6 | Library grid: both styles' views | designer | ⬜ Not started | – | |
 | D7 | Movie, show, season pages: models | implementer | ⬜ Not started | – | |
 | D8 | Movie, show, season pages: both styles' views | designer | ⬜ Not started | – | |
@@ -57,7 +57,7 @@ QA column: ✅ PASS · ❌ FAIL (round n) · – not run.
 
 This table is the source of truth for progress; the step checkboxes below mirror it.
 
-> **Next session starts here:** **Phase D's run began 2026-12-11** (decisions 21–24): D1 → D2 in the worktree `m18-plex`, then D3 → D4 there beside D5 → D6 in the worktree `m18-d-library` (merged back after D4), then D7 → D8 → D9 → D10; at the end the run merges `master` and runs gitleaks, and the user runs `release.sh --dev`. The Status table says which step is next. D1 is done (`138dd18`, 2856 tests, the one known failure; pending approvals 34–36); D2 is next, in the worktree `m18-plex`; no other worktree exists yet. Earlier: **phase A is done** (2026-12-10). A2's answers are in findings E
+> **Next session starts here:** **Phase D's run began 2026-12-11** (decisions 21–24): D1 → D2 in the worktree `m18-plex`, then D3 → D4 there beside D5 → D6 in the worktree `m18-d-library` (merged back after D4), then D7 → D8 → D9 → D10; at the end the run merges `master` and runs gitleaks, and the user runs `release.sh --dev`. The Status table says which step is next. D1 is done (`138dd18`, 2856 tests, the one known failure; pending approvals 34–36); D2 is done (`351996e`). **In flight:** D3 (Home models) in the worktree `m18-plex`, D5 (Library models) in the worktree `m18-d-library` (branch `m18-d-library`, cut from `351996e`, uncommitted work there, **not merged back**: after D4 is committed, apply its diff with `git apply --3way`, copy its untracked files, rebuild, re-test). Earlier: **phase A is done** (2026-12-10). A2's answers are in findings E
 > ("A2's answers"): Q44 is answered, the server enforces a managed user's filters, and Home users
 > go ahead with one rule (image requests only from the current user's own metadata). The design
 > is approved (`design/plex.pen` at `e3f12de` on `master`, 122 frames, 133 variables, 17 themes);
@@ -1086,7 +1086,7 @@ with `-plexDemoStyle plex|native`), and the state is added to *Manual verificati
   sections in the server's order (others hidden); the route stack; where focus lands on Back.
   Tests `PlexShellModelTests` (both styles' graphs; a section that disappears; a restricted user
   with one library).
-- [ ] **D2. Shell and navigation: views** `[designer]`.
+- [x] **D2. Shell and navigation: views** `[designer]`.
   - **A7. Frames.** Classic: rail collapsed `QHEFF`, Back with the rail expanded over a deep grid
     `bWsMX`, Back on Home `xcXWC`, Switch User focused `h4lyWF`, a kids profile with one library
     `Jfo5H`. Native: closed `V0XEK8`; Side: `qlgHJ` (over Home), `e6Kcv` (over a deep grid), kids
@@ -1282,6 +1282,16 @@ made-up titles, `.example` hosts and no real ids. Commands: the suite and Stagin
 
 ## Manual verification
 
+- **D2, the shell (dev Mac, then the TV), with the Demo command lists in D2's entry under
+  *Deviations*:** Classic: rail collapsed (`QHEFF`), Back over a library (`bWsMX`), Back on Home
+  (`xcXWC`), Switch User focused (`h4lyWF`), a kids profile (`Jfo5H`). Native Side: closed
+  (`V0XEK8`), over Home (`qlgHJ`), over a library (`e6Kcv`), kids (`XNMa7`). Native Top: over
+  Home (`qA7tp`), over a library (`NIbwY`), the profile menu (`mZrSQ`). Also: the glass blur
+  and rim on the sidebar, tab bar and menu; solid panels with Reduce Transparency; no
+  animation with Reduce Motion; the slide-in at 60 Hz and above; the mouse (hover focuses,
+  a click opens, hovering the collapsed rail expands it); the real user's avatar in the rail,
+  sidebar and tab bar; Switch User from each form and its picker's Back; Back never leaves
+  Plex, only Home does; an empty show section isn't listed.
 - **Dev Mac (the user, when a step asks):** A2 (Plex Check); B3's Live TV line when the screen was
   locked for the agent; every `[designer]` step's Demo states against its frames, in both styles
   (one pass at the end of phases C, D and E is enough: three short sessions).
@@ -2196,6 +2206,32 @@ All answered 2026-12-09 unless marked.
   from the demo run). `MPVCaptionsTests/withoutSidNoALiveStreamWithCaptionsSeeksBackToTheWindowStart`
   failed once under load in the implementer's first full run and passed in every other run
   (three alone, three full): watch it.
+- **2026-12-11, D2 (done, `351996e` on `m18-plex`).** QA PASS (2857 tests, only the known
+  case; Staging builds; nine Demo command lists ran to "demo: done"), two minors. Built:
+  `Shell/PlexStyle/ShellPlexView.swift` (the rail, 120 collapsed, 420 expanded over
+  `plexNavDim`), `Shell/NativeStyle/ShellNativeView.swift` (glass sidebar, capsule tab bar, the
+  profile menu), `Shell/ShellViewParts.swift`; the profile menu takes the mouse (a model
+  addition, tested). **The frames confirm D1's rail order** (pending approval 34: nothing to
+  change; the avatar is the Switch User entry, last). Compared by rendering `PlexRootView`
+  off screen against the 12 Pencil renders (no screen capture is possible from an agent's
+  shell; glass blur can't be rendered that way). **Differences left in:** SF Symbols for the
+  frames' Lucide icons (no "baby" icon on a kids library); two-letter initials (the picker's
+  rule; frames show one); Native Side's focused profile row is 8 pt taller than drawn; Native
+  Top shows the frames' 220-high scrim on every root but Home, not `plexNavDim`; slide-ins use
+  `plexFocusDuration` (no token of their own); `plexSidebarItemHeight` (72) also sizes Classic's
+  rail entries and the menu rows. **Sizes with no token** are collected in `PlexShellMetrics` /
+  `PlexShellShadow` (icon boxes 36 / 32 / 28 / 30, avatars 60 and 72, the Switch User entry 84,
+  the menu 440 wide and 26 below the bar, the scrim 220, the shadows): pen variables for them
+  would be a designer pass (pending approval 37). **QA's minors, given to D3:** hover on the
+  shell isn't gated while the Switch User picker shows; the Top scrim's condition is in the
+  view. Also for D3: the demo's kids user gets one library, so `Jfo5H` / `XNMa7` open in Demo.
+  **Demo command lists** (after `-windowed YES -plexDemo YES`; each begins `select,select`):
+  Classic (`-plexDemoStyle plex`): `QHEFF` `…,back,down,select`; `bWsMX` `…,back,down,select,back`;
+  `xcXWC` `…,back`; `h4lyWF` `…,back,down,select,back,down,down,down`. Native Side
+  (`-plexDemoStyle native -plexDemoNavigation side`): `V0XEK8` `…,back,down,select`; `qlgHJ`
+  `…,back,down`; `e6Kcv` `…,back,down,select,back`. Native Top (`… -plexDemoNavigation top`):
+  `qA7tp` `…,back,right`; `NIbwY` `…,back,right,select,back`; `mZrSQ`
+  `…,back,right,select,back,left,left,left,select`. Kids: `select,right,right,select,back`.
 - **For the sitting (C5), beyond the step's three checks:** (1) confirm the sync ran: Dev's
   Settings asks for the launcher PIN; (2) the Home's admin profile has a Plex PIN; (3) a
   signed-in `GET https://plex.tv/api/v2/user`: are `home` (bool) and `homeSize` there, and
@@ -2290,6 +2326,7 @@ All answered 2026-12-09 unless marked.
 | 34 | 2026-12-11 | D1 | The order of Classic's rail (the plan doesn't give it) | Search, Home, the libraries, Appearance, Switch User; D2's designer checks it against frames `h4lyWF` / `Jfo5H` and changes the one list if the frames differ | The user's avatar at the top of the rail standing for Switch User | One list in `PlexShellContent.entries(for:)` and its tests | |
 | 35 | 2026-12-11 | D1 | A section that hasn't been counted yet | It shows in the navigation until its count arrives, so an empty one appears briefly and then goes (focus is kept or moves to Home) | Hide a section until it is counted (a slow server leaves the navigation without libraries meanwhile) | A filter in `PlexShellContent` and a test | |
 | 36 | 2026-12-11 | D1 | Search and Appearance chosen from the navigation | They are root pages: Back on them shows the navigation, as on Home and a library. The Who's-watching picker shown when the client opens keeps its Back to MMTVL's home (decision 8 speaks of the client's own pages) | Back on Search / Appearance returns to the page they were opened from; Back on the opening picker does nothing | Small changes in `PlexShellModel` / `PlexModel` and their tests | |
+| 37 | 2026-12-11 | D2 | The shell's views differ from the frames in icons (SF Symbols, not Lucide; no kids-library glyph), initials (two letters), 18 sizes and shadows that have no pen variable, and Native Top's scrim in place of a dim | Kept as built (as approval 29 for the picker); judged by eye on the dev Mac or at the next Dev build | A designer round: pen variables for the sizes and shadows, a kids-library icon rule, one-letter initials | View constants, new pen variables and tokens | |
 
 ## Closing
 
