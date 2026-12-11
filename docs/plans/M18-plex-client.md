@@ -1977,6 +1977,15 @@ All answered 2026-12-09 unless marked.
   L13's item check (D: check whenever the session's user isn't the primary); L8 the Lab
   doesn't report library or art 401s (requirement 11); L9 `PlexUserPrefsStore.set` logs
   `localizedDescription`.
+- **2026-12-11, C5 prepared.** `master` merged into `m18-plex` (`c7f1f21`, then once more for
+  this note); the build number is 55 on the branch, `master` and `origin/master`; the tree is
+  clean. gitleaks: the files as they are (`MMTVL`, `MMTVLTests`, `docs`, `scripts`, `Packages`)
+  are clean; the branch's history (`origin/master..m18-plex`, 19 commits) has **one finding,
+  a false positive**: rule `plex-token` on `MMTVLTests/PlexKit/PlexAPITests.swift:206` in B4's
+  commit `d64509f`, the made-up fixture value `accessToken: "resource-secret-token"` (the
+  line has since changed, so the directory scan doesn't see it). Nothing is pushed in this
+  run; **F5's push will meet it**: allow-list that commit's finding in `scripts/gitleaks.toml`
+  (by fingerprint) then, after the user has looked at it.
 - **For the sitting (C5), beyond the step's three checks:** (1) confirm the sync ran: Dev's
   Settings asks for the launcher PIN; (2) the Home's admin profile has a Plex PIN; (3) a
   signed-in `GET https://plex.tv/api/v2/user`: are `home` (bool) and `homeSize` there, and
