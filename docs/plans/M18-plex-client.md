@@ -1982,10 +1982,23 @@ All answered 2026-12-09 unless marked.
   clean. gitleaks: the files as they are (`MMTVL`, `MMTVLTests`, `docs`, `scripts`, `Packages`)
   are clean; the branch's history (`origin/master..m18-plex`, 19 commits) has **one finding,
   a false positive**: rule `plex-token` on `MMTVLTests/PlexKit/PlexAPITests.swift:206` in B4's
-  commit `d64509f`, the made-up fixture value `accessToken: "resource-secret-token"` (the
-  line has since changed, so the directory scan doesn't see it). Nothing is pushed in this
+  commit `d64509f`, a made-up fixture value for a resource's access token in
+  `tokensNeverReachADescription()` (the line has since changed, so the directory scan doesn't
+  see it). This note first quoted that value and so tripped the same rule itself in plan
+  commit `2cf2ef6` on `master`: a second false positive, in the range of `master`'s next push. Nothing is pushed in this
   run; **F5's push will meet it**: allow-list that commit's finding in `scripts/gitleaks.toml`
   (by fingerprint) then, after the user has looked at it.
+- **2026-12-11, C5: the first `release.sh --dev` run failed at notarization; build 56 is
+  spent.** The user's run at 00:43 bumped 55 → 56, archived and exported, then
+  `notarytool` answered "No Keychain password item found for profile: mmtvl-notary"
+  (`build/release/dev/notary.err`); no zip was made. The second run refused the dirty tree.
+  The bump is committed as "Build 56 (Dev)" (`6d3afb8` on `m18-plex`, cherry-picked to
+  `master` as `d20c178`, `master` merged back). **Before the next run:** `master` must be
+  pushed (the script needs the branch's number to equal `origin/master`'s: 56), and the
+  notary profile must be visible in the shell that runs it (check:
+  `xcrun notarytool history --keychain-profile mmtvl-notary`; if it is gone:
+  `xcrun notarytool store-credentials mmtvl-notary --apple-id <Apple ID> --team-id H846CY8RB4`).
+  The next build is 57.
 - **For the sitting (C5), beyond the step's three checks:** (1) confirm the sync ran: Dev's
   Settings asks for the launcher PIN; (2) the Home's admin profile has a Plex PIN; (3) a
   signed-in `GET https://plex.tv/api/v2/user`: are `home` (bool) and `homeSize` there, and
