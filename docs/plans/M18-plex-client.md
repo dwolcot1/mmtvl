@@ -2043,6 +2043,28 @@ All answered 2026-12-09 unless marked.
   120/144 Hz** (the mini's TV is 60 Hz). Not needed now. For D: no step may assume 60 Hz,
   and the grid step's dev-Mac check runs the Lab on a 120 Hz screen and reads the same
   record lines (unverified until then).
+- **2026-12-11, sitting 1's causes (`qa-deep`), captions and avatars.**
+  - **Captions: reproduced in a libmpv harness, new core against old.** mpv makes a CC track
+    when the first A53 caption packet leaves the video decoder, flagged default, in 0.41 too.
+    New in the pinned master: mpv commit `816eca1fef` ("auto-select default tracks added
+    after initial open", refined by `74a125a496`) selects a track that appears after playback
+    started when its slot is empty, so the CC track turns itself on. Live TV never set `sid`.
+    Every Live TV core is affected (full screen, Multiview, the home preview), antenna and
+    very likely playlist channels with caption SEI (same decoder path; not run on HLS).
+    **Fix: `sid=no` in `MPVOptions.all`** (mpv's new pass skips a slot set to no), pinned by an
+    option test, a real-core read-back and a small caption fixture. Not `sub-visibility=no`
+    (the track would still be selected and decoded). **For the Plex player (L25, phase E):**
+    `sub-auto=no` doesn't cover this: start the core with `sid=no`, select subtitles only by
+    explicit id, set `sid=no` again for None; a late CC track has no `ff-index` (L28).
+  - **Avatars: plex.tv answers a user's `thumb` with a 302** to another plex.tv path (seen
+    without credentials on a made-up id: 302, then 200 `image/png`, no token needed), and
+    PlexKit's transport refuses every redirect, so `PlexAvatarLoader.fetch` got a non-200 for
+    all four users (the mini logged four "an avatar didn't load", none "not on plex.tv"). The
+    test's fake answered 200 directly. **Fix:** the response carries `Location` on a 3xx and
+    the loader follows at most 2 hops, each through the same rule (https, `plex.tv` or
+    `*.plex.tv`, port 443, no token or Plex header), with host-and-status-only log lines.
+    **Unverified:** where an uploaded picture redirects; if the log shows a host outside
+    plex.tv, allowing it is a separate security decision, asked, never widened silently.
 - **For the sitting (C5), beyond the step's three checks:** (1) confirm the sync ran: Dev's
   Settings asks for the launcher PIN; (2) the Home's admin profile has a Plex PIN; (3) a
   signed-in `GET https://plex.tv/api/v2/user`: are `home` (bool) and `homeSize` there, and
