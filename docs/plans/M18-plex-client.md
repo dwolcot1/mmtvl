@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress** · 32 / 42 steps done (**phase D's run began 2026-12-11**, decisions 21–24; phases A, B and C done; *Pending approvals* 20–33 approved 2026-12-11; B3's speed was compared on the mini at C5: Dev is no slower) · Updated 2026-12-11
+**Overall: 🔵 In progress** · 33 / 42 steps done (**phase D's run began 2026-12-11**, decisions 21–24; phases A, B and C done; *Pending approvals* 20–33 approved 2026-12-11; B3's speed was compared on the mini at C5: Dev is no slower) · Updated 2026-12-11
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -36,7 +36,7 @@
 | D7 | Movie, show, season pages: models | implementer | 🟡 Done, pending approval | ✅ PASS (round 2) | `9e549e4` on `m18-plex`; pending approval 44 |
 | D8 | Movie, show, season pages: both styles' views | designer | 🟡 Done, pending approval | ✅ PASS (round 2) | `6d764b5` on `m18-plex`; pending approval 45 |
 | D9 | Search: model and both styles' views | implementer, designer | 🟡 Done, pending approval | ✅ PASS (model round 2, views round 1) | `8d4fe72` on `m18-plex`; pending approvals 46, 47 |
-| D10 | Appearance (in Plex) and Settings → Plex | implementer, designer | 🔵 In progress | – | run of 2026-12-11 |
+| D10 | Appearance (in Plex) and Settings → Plex | implementer, designer | 🟡 Done, pending approval | ✅ PASS (model round 2, views round 1) | `7703410` on `m18-plex`; pending approvals 48, 49 |
 | E1 | `PlexPlayer`: the VOD core on `MPVHandle` | implementer, security | ⬜ Not started | – | |
 | E2 | The playback session: decision, resume, timeline, app wiring | implementer, security | ⬜ Not started | – | |
 | E3 | Player controls: seeking, menus, recovery | implementer | ⬜ Not started | – | |
@@ -57,7 +57,7 @@ QA column: ✅ PASS · ❌ FAIL (round n) · – not run.
 
 This table is the source of truth for progress; the step checkboxes below mirror it.
 
-> **Next session starts here:** **Phase D's run began 2026-12-11** (decisions 21–24): D1 → D2 in the worktree `m18-plex`, then D3 → D4 there beside D5 → D6 in the worktree `m18-d-library` (merged back after D4), then D7 → D8 → D9 → D10; at the end the run merges `master` and runs gitleaks, and the user runs `release.sh --dev`. The Status table says which step is next. D1 is done (`138dd18`, 2856 tests, the one known failure; pending approvals 34–36); D2 is done (`351996e`). D1–D6 are done and on `m18-plex` (the Library chain merged as `4386db6`; the worktree `m18-d-library` and its branch are removed). D7, D8 and D9 are done (`9e549e4`, `6d764b5`, `8d4fe72`). **In flight:** D10 (Appearance and Settings → Plex: model, then views) in the worktree `m18-plex`; then the range QA, the security review and the end-of-run steps in the worktree `m18-d-library` (branch `m18-d-library`, cut from `351996e`, uncommitted work there, **not merged back**: after D4 is committed, apply its diff with `git apply --3way`, copy its untracked files, rebuild, re-test). Earlier: **phase A is done** (2026-12-10). A2's answers are in findings E
+> **Next session starts here:** **Phase D's run began 2026-12-11** (decisions 21–24): D1 → D2 in the worktree `m18-plex`, then D3 → D4 there beside D5 → D6 in the worktree `m18-d-library` (merged back after D4), then D7 → D8 → D9 → D10; at the end the run merges `master` and runs gitleaks, and the user runs `release.sh --dev`. The Status table says which step is next. D1 is done (`138dd18`, 2856 tests, the one known failure; pending approvals 34–36); D2 is done (`351996e`). D1–D6 are done and on `m18-plex` (the Library chain merged as `4386db6`; the worktree `m18-d-library` and its branch are removed). D7, D8 and D9 are done (`9e549e4`, `6d764b5`, `8d4fe72`). D10 is done (`7703410`): **all of phase D is built.** **In flight:** the range QA and the security review over `60f378f...m18-plex`, then the end-of-run steps (merge `master`, gitleaks; no build, no deploy) in the worktree `m18-d-library` (branch `m18-d-library`, cut from `351996e`, uncommitted work there, **not merged back**: after D4 is committed, apply its diff with `git apply --3way`, copy its untracked files, rebuild, re-test). Earlier: **phase A is done** (2026-12-10). A2's answers are in findings E
 > ("A2's answers"): Q44 is answered, the server enforces a managed user's filters, and Home users
 > go ahead with one rule (image requests only from the current user's own metadata). The design
 > is approved (`design/plex.pen` at `e3f12de` on `master`, 122 frames, 133 variables, 17 themes);
@@ -1155,7 +1155,7 @@ with `-plexDemoStyle plex|native`), and the state is added to *Manual verificati
   - **A7. Frames** (Classic / Native): keyboard `DwO0Q` / `oLHFJ`, results `chMan` / `JSAYy`, no
     results `SxQjU` / `J70QT1`. **One focus model for both styles** (the 7-column keyboard, then
     results on the right). Tokens: the reference's "Search" lines.
-- [ ] **D10. Appearance and Settings → Plex** `[implementer]` `[designer]`: `Plex/Screens/Appearance/`
+- [x] **D10. Appearance and Settings → Plex** `[implementer]` `[designer]`: `Plex/Screens/Appearance/`
   (style, theme, the options of L16, applied live, saved per user); `Settings/SettingsModel+Pages.swift`
   and friends: Open Plex With, Home (N users; the current user's position, not name), Audio Output,
   Advanced Picture, Clear Plex Cache (a confirm page; shows the cache's size), the footer text.
@@ -1350,6 +1350,25 @@ made-up titles, `.example` hosts and no real ids. Commands: the suite and Stagin
   40-character query; from a real phone on the mini: text types on Search, opens Search from
   Home, and does nothing on a library or an item page; Return opens the first result; a
   real server's results fall into Movies, Shows and Episodes.
+- **D10, Appearance and Settings → Plex (dev Mac, then the TV).** Demo lists, Classic
+  (`-plexDemoStyle plex`), prefix C = `select,select,back,down,down,down,select`: the list
+  `C,down,menu` (`Pj8ud`); the theme grid `C,down,select,down,right,right,menu` (`lTsny`); the
+  accent grid `C,down,down,select,right,right,menu` (`QdhN3`). Native Side (`-plexDemoStyle
+  native -plexDemoNavigation side`), prefix N =
+  `select,select,back,down,down,down,down,down,down,select`: `N,down,menu` (`T1u4d`);
+  `N,down,select,down,down,menu` (`LJPjf`); `N,down,down,select,right,select,select,right,menu`
+  (`vPt9s`); `N,channelDown,select,menu` (`X7rBKE`). Native Top (`-plexDemoNavigation top`;
+  Appearance is in the profile menu), prefix T =
+  `select,select,back,right,select,back,left,left,left,select,down,select`, then the same
+  tails. Also: walk all 17 presets with Panels → Solid and Reduce Transparency: no glass,
+  every text readable, also over real art with Background → Art Behind; the preview's tint
+  strength; Reduce Motion: focus jumps; with a grid open, rows take no mouse and a click
+  outside closes it; two Home users keep their own Appearance across Switch User; Poster
+  Size Small / Large in a real library (`LOFd9` / `ipv5r`, `RZw5c` / `PO7It`). Settings →
+  Plex: every row reads right; Home shows a count and a position, no name; **Clear Plex
+  Cache on the dev Mac first**: the size is plausible, Cancel is focused first, after the
+  clear the client asks who's watching, art loads again, the sign-in and each user's
+  Appearance are kept, and `~/Library/Caches/<bundle id>/Plex/` holds no old files.
 - **Dev Mac (the user, when a step asks):** A2 (Plex Check); B3's Live TV line when the screen was
   locked for the agent; every `[designer]` step's Demo states against its frames, in both styles
   (one pass at the end of phases C, D and E is enough: three short sessions).
@@ -2467,6 +2486,38 @@ All answered 2026-12-09 unless marked.
   the results' focus back on the first card. **Unverified:** a real server's hub types
   (assumed movie / show / episode by `type` or `hubIdentifier`); phone text from a real
   phone; Native's glass keys and field in a live window (`ImageRenderer` draws no material).
+- **2026-12-11, D10 (done, `7703410` on `m18-plex`).** The model and Settings halves' QA:
+  PASS with one major (Clear Plex Cache untested), fixed; the views and the fix round: PASS,
+  three last minors fixed after it (the suite then: "Test run with 3154 tests in 249 suites
+  passed", Staging builds; those three are re-checked by the range QA). Built:
+  `Screens/Appearance/` (`AppearanceContent`, `PlexAppearanceModel`, `AppearanceViewParts`,
+  the two style views): one list model (Style, Theme, Accent, Background, Panels, Poster
+  Size, Titles; Native adds Navigation); **Theme and Accent preview while their grid has
+  focus and save on Select** (Back, a click outside, Switch User or the page closing revert);
+  the stepping rows apply and save on each fresh Select; Navigation applies on Select; saves
+  go to the user and session generation the page was built for; the picker and PIN screens
+  draw saved prefs only. A style change stays on Appearance and rebuilds the shell, Home and
+  the pages (Search re-lays out; D9's minor). **Settings → Plex:** Open Plex With, Home
+  ("N users", the current user's position, never a name), Audio Output (`plexAudioOutput`
+  `hdmi` | `system`), Advanced Picture (`plexRenderer` `gpu-next` | `gpu`, `plexTargetPeak`
+  `auto` | `100` | `203`, `plexToneMapping` `auto` or an mpv name from a closed list), Clear
+  Plex Cache (a confirm page, Cancel first, the size or "Unknown"); the four keys are stored
+  only: **phase E reads them**; the tone-mapping list is **unverified** against mmtvl-mpv
+  (E1: `--tone-mapping=help`). The server's name in Settings goes through `screenText`.
+  **Clear Plex Cache** closes the client, drops every page, ends the grace, tears the
+  session down, then removes only `<Caches>/<AppVariant folder>/Plex/{Art, Subtitles,
+  library.sqlite, -wal, -shm, -journal}` by one rule (`PlexKit/PlexCacheFolder.swift`: the
+  folder opened once with `O_NOFOLLOW`, owner checked, `fstatat` / `unlinkat`; only the
+  user's regular files and links under cache names; links unlinked, never followed;
+  directories and other names left); the account, the Keychain items, `plex.json`,
+  `plex-users.json` and the hint are kept; the next open asks who's watching. **Sign-out
+  uses the same rule now**: it no longer deletes stray directories or other users' files
+  under cache names, and it now also removes `-journal`. Tests use temporary folders only.
+  Poster sizes Small and Large match `LOFd9` / `ipv5r` / `RZw5c` / `PO7It` in columns and
+  cell sizes (8 / 6 columns); rows start at 200 against the frames' 190 (D6's deviation 43).
+  **Left, minor:** the contrast tests measure against the page background, not over art or
+  material; CLAUDE.md doesn't document M18's settings or `plex-users.json` yet (close-out
+  of the milestone, F-phase doc step).
 - **For the sitting (C5), beyond the step's three checks:** (1) confirm the sync ran: Dev's
   Settings asks for the launcher PIN; (2) the Home's admin profile has a Plex PIN; (3) a
   signed-in `GET https://plex.tv/api/v2/user`: are `home` (bool) and `homeSize` there, and
@@ -2572,6 +2623,8 @@ All answered 2026-12-09 unless marked.
 | 45 | 2026-12-11 | D8 | Item pages' views where they differ from the frames | Native's title is text in the token font where the frames draw a clear logo (it narrows while a popover is open); cast circles show initials with the name over the role (the frames: a coloured circle and the role only); the card menu's title keeps Home's wording ("S1 E1 · …", the frame `rFNa9`: "E7 · …"); the version picker's footer says the choice is used when it plays from this page (the frame: "the next time it plays"), since the version isn't remembered; show pages draw the position bar; ~45 sizes without a pen variable are in `PlexDetailMetrics` with frame ids | Fetch and draw the clear logo (a new art kind); role only; the frame's wording; remember the version per user; pen variables for the metrics | Views and metrics only, except the logo (PlexKit art) and the remembered version (prefs) | |
 | 46 | 2026-12-11 | D9 | Where the phone's text goes in the Plex client (L22 says only "while the Plex screen is open") | It types into Search when Search is the page on top; from Home with nothing over it, it opens Search and types; on a library, an item page, a covered Search, or with a menu or the navigation showing it is dropped and the phone says there is nothing to type into: phone text never costs the user's place. Return opens the first result | Phone text opens Search from anywhere, stacked over the current page so Back returns to it; or also from a library root | `PlexModel.acceptsText` / `typeText` and their tests | |
 | 47 | 2026-12-11 | D9 | Search where the plan or frames leave it open or differ | The no-results heading is "No Results" (the frame `SxQjU`: "No results for “qzx”"); Menu on a result does nothing; Search isn't kept through the close grace; a new answer resets the results' focus; the query field has no inner padding (as the pen draws it; it looks unintended); the no-results icon is a plain magnifying glass (no SF Symbol for the frame's); a focused card's caption sits under the grown card; Native's art tint shows only while a result is focused (the frames tint every state); Native posters at rest have no glass rim; Plex has its own keyboard view (Live TV's uses MMTVL's `Theme`); key 96×80 and field height 84 have no pen variable | The frame's heading with the query; Home's item menu on results; keep the page through the grace; padding `plexSpace24` and an updated frame; a tint from the last focused result | Views, metrics and a few model lines | |
+| 48 | 2026-12-11 | D10 | How Appearance applies and where it differs from L17 and the frames | A style change stays on Appearance and rebuilds the client under it (L17: "rebuilds the client at its home"); Theme and Accent preview on focus and save on Select, the other rows save on each press; re-selecting the chosen accent returns to the theme's own; the description band stays while a grid is open; a check marks the saved preset and a ring the saved accent; the focused preset's ring and every preset's swatch bar use the current accent (the frames: cyan, and each preset's own accent); a theme change switches at once (no fade); the preview block shows a 0.35 art tint and the focused sample card's title; ~60 sizes without a pen variable are in `PlexAppearanceMetrics` | Go Home after a style change; save on focus; a 13th "Theme's Own" accent cell; the frames' band, ring and swatch colours; a cross-fade | Views and a few model lines | |
+| 49 | 2026-12-11 | D10 | Settings → Plex and Clear Plex Cache | Clear Plex Cache also closes the Plex client and ends the session (the next open asks who's watching), keeping the account and every user's Appearance; Audio Output, Advanced Picture and Clear Plex Cache show when signed out too; Home shows only when signed in; Advanced Picture's values are stored for the player (phase E) and do nothing yet; sign-out now leaves stray directories and other users' files under cache names alone | Clear only the art and subtitles and keep the session; hide the rows when signed out; hide Advanced Picture until phase E | `PlexSessionController.clearCache`, Settings rows | |
 
 ## Closing
 
