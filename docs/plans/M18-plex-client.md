@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🟡 Phase D done, awaiting approval (approvals 34–50)** · 40 / 51 steps done (**phase D's run began 2026-12-11**, decisions 21–24; phases A, B and C done; *Pending approvals* 20–33 approved 2026-12-11; B3's speed was compared on the mini at C5: Dev is no slower) · Updated 2026-12-11
+**Overall: 🟡 Phase D done, awaiting approval (approvals 34–50)** · 41 / 51 steps done (**phase D's run began 2026-12-11**, decisions 21–24; phases A, B and C done; *Pending approvals* 20–33 approved 2026-12-11; B3's speed was compared on the mini at C5: Dev is no slower) · Updated 2026-12-11
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -45,7 +45,7 @@
 | D16 | Approval 43: grid focus zoom 1.2; each library has Recommended (Continue Watching, Recently Added and New Releases of that library) beside its grid | implementer | 🔵 In progress (worktree `m18-d16`) | | |
 | D17 | Approval 45: clear logos for titles; cast pictures through the server, if it can fetch them | implementer, security | 🟡 Done, pending approval | ✅ PASS | `2cf79fb` on `m18-plex`; security: one medium (host rule) fixed with a host list; pending approval 59; 👤 the real server (transcoder fetch, PNG transparency, picture hosts) |
 | D18 | Approval 47: Search takes a real keyboard's typing | implementer | 🟡 Done, pending approval | ✅ PASS | `06ec843` on `m18-plex`; pending approval 58; 👤 a real keyboard, dead keys |
-| D19 | Approval 48: Appearance's preview shows the user's own library when connected, plain views when not | implementer | 🔵 In progress (worktree `m18-d19`) | | |
+| D19 | Approval 48: Appearance's preview shows the user's own library when connected, plain views when not | implementer | 🟡 Done, pending approval | ✅ PASS | `400b9f6` on `m18-plex`; pending approval 60; minors left: the preview goes plain for ~40 ms on a style change; 👤 the preview by eye |
 | E1 | `PlexPlayer`: the VOD core on `MPVHandle` | implementer, security | ⬜ Not started | – | |
 | E2 | The playback session: decision, resume, timeline, app wiring | implementer, security | ⬜ Not started | – | |
 | E3 | Player controls: seeking, menus, recovery | implementer | ⬜ Not started | – | |
@@ -2807,6 +2807,7 @@ All answered 2026-12-09 unless marked.
 | 57 | 2026-12-12 | D14 | Art details | A page opened from Home's hero keeps that picture for the visit (an episode shows its show's art); fetch-ahead after 400 ms on Home, library and Search cards only; Search's focused card gets no drawn-size art; an oversize background is scaled to 4096 px | The episode's own art after a swap; fetch-ahead on item pages' rows too; drawn-size art in Search | `PlexDetailModel`, `PlexItemPrefetcher` constants | |
 | 58 | 2026-12-12 | D18 | Keyboard typing in Plex Search | Only on Search itself (keys never open Search from Home); Delete deletes while the query has text, else Back; Space types while the query has text and focus is on the keyboard side, else its binding; Delete with a result focused still deletes; a key on a dimmed screen only wakes it; Live TV's search not included | Space always types; Delete only on the keyboard side; the same typing in Live TV's search (about 30 lines and tests) | `KeyTyping.decide`, `PlexModel.spaceTypesInQuery` | |
 | 59 | 2026-12-12 | D17 | Logos and cast pictures | Logos on Native movie, show and season pages only (Classic and episode pages keep text; Home's hero not yet); cast pictures only from `metadata-static.plex.tv`, `image.tmdb.org`, `artworks.thetvdb.com`, others show initials and are counted in the log; **unverified** on a real server: that the transcoder fetches an absolute `url=`, that `format=png` keeps transparency, and whether the server forwards the token to the picture host | Logos in Classic, on Home's hero, the show's logo over an episode title; more hosts (named from the log's count on the real server); no cast pictures at all | `PlexKeys.remoteImageHosts`, `PlexDetailContent.logoPath` | |
+| 60 | 2026-12-12 | D19 | Appearance's preview | The first 4 distinct items of Home's rows, the second focused; fewer held items show fewer cards; plain views draw faint bars for words; Tinted by Art uses the item's blur colours at full art opacity when live (0.35 when plain); a style change shows plain for a moment while Home rebuilds | Neutral words ("Title") in plain views; pad to 4 cards; 0.35 in both; hold the items through a rebuild | `PlexAppearancePreviewSource`, the preview views | |
 
 ## Closing
 
