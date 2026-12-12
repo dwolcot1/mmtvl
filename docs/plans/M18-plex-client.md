@@ -2690,6 +2690,21 @@ All answered 2026-12-09 unless marked.
   **47** "search must work with keyboard entry as well" (D18); **48** Appearance shows an
   actual preview from the library if it's connected, plain views if not (D19). 52–57 are still
   open. D15–D19 run in parallel, one worktree each, cut from `m18-plex` by hand.
+- **2026-12-12, D15–D19 built and merged on `m18-plex` (HEAD `db77626`).** Each in its own
+  worktree, QA'd alone, merged in the order D15, D18, D17, D19, D16 with the full suite after
+  each merge; final QA on the combined tree: PASS, "Test run with 3312 tests in 259 suites
+  passed" twice; Debug, Staging and an unsigned Release build (no demo strings in Release);
+  `gitleaks dir` (`MMTVL`, `MMTVLTests`, `Packages/PlexKit/Sources`, `design`) and
+  `gitleaks git` over `4ca13c0..HEAD`: no leaks. Security review of D17: one medium (the cast
+  picture guard judged a host by its spelling), fixed with an exact host list; lows: the
+  server's-own-host check sees one connection (moot with the list), **unverified** whether
+  the server forwards the token to a picture host. Minors left: Appearance's preview can lag
+  a mark made in a library until Home is next visited, and goes plain for ~40 ms on a style
+  change; the collapsed rail's avatar hit target is 60 pt (others 72); the plan's D2 demo
+  command for `h4lyWF` is now `select,select,back,down,select,back,up,up,up`;
+  `docs/plans/M18-design-reference.md` still lists 133 pen variables (now 154). Not built:
+  keyboard typing in Live TV's search; logos in Classic, on episode pages and Home's hero.
+  Worktrees `m18-d15`…`m18-d19` removed. Pending approvals 52–61 are open. **Nothing pushed.**
 - **For the sitting (C5), beyond the step's three checks:** (1) confirm the sync ran: Dev's
   Settings asks for the launcher PIN; (2) the Home's admin profile has a Plex PIN; (3) a
   signed-in `GET https://plex.tv/api/v2/user`: are `home` (bool) and `homeSize` there, and
