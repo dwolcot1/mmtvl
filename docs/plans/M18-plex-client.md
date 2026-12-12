@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🟡 Phase D done, awaiting approval (approvals 34–50)** · 38 / 51 steps done (**phase D's run began 2026-12-11**, decisions 21–24; phases A, B and C done; *Pending approvals* 20–33 approved 2026-12-11; B3's speed was compared on the mini at C5: Dev is no slower) · Updated 2026-12-11
+**Overall: 🟡 Phase D done, awaiting approval (approvals 34–50)** · 39 / 51 steps done (**phase D's run began 2026-12-11**, decisions 21–24; phases A, B and C done; *Pending approvals* 20–33 approved 2026-12-11; B3's speed was compared on the mini at C5: Dev is no slower) · Updated 2026-12-11
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -44,7 +44,7 @@
 | D15 | Approvals 34, 37: Classic's rail has the user's avatar at the top for Switch User; the shell follows the frames (icons, initials, pen variables for its sizes and shadows; a kids library uses the movie glyph) | designer | ✅ Done | ✅ PASS | `40e6673` on `m18-plex`; 21 new pen variables (154); SF Symbols chosen against the frames' icons; 👤 icons and avatar by eye |
 | D16 | Approval 43: grid focus zoom 1.2; each library has Recommended (Continue Watching, Recently Added and New Releases of that library) beside its grid | implementer | 🔵 In progress (worktree `m18-d16`) | | |
 | D17 | Approval 45: clear logos for titles; cast pictures through the server, if it can fetch them | implementer, security | 🔵 In progress (worktree `m18-d17`) | | |
-| D18 | Approval 47: Search takes a real keyboard's typing | implementer | 🔵 In progress (worktree `m18-d18`) | | |
+| D18 | Approval 47: Search takes a real keyboard's typing | implementer | 🟡 Done, pending approval | ✅ PASS | `06ec843` on `m18-plex`; pending approval 58; 👤 a real keyboard, dead keys |
 | D19 | Approval 48: Appearance's preview shows the user's own library when connected, plain views when not | implementer | 🔵 In progress (worktree `m18-d19`) | | |
 | E1 | `PlexPlayer`: the VOD core on `MPVHandle` | implementer, security | ⬜ Not started | – | |
 | E2 | The playback session: decision, resume, timeline, app wiring | implementer, security | ⬜ Not started | – | |
@@ -2805,6 +2805,7 @@ All answered 2026-12-09 unless marked.
 | 55 | 2026-12-12 | D11 | Home details | Classic's backdrop also waits the 250 ms rest (its text follows at once); two in-progress episodes of one show give one card; the slide, rest and hero art width are code constants until the pen file has variables for them | Classic unchanged; both episodes shown; a designer step adds the tokens | `PlexHomeModel`, `HomeContent`, `design/plex.pen` | |
 | 56 | 2026-12-12 | D12 | Grid details | A jump-list jump puts the letter's row at the top; Channel Up/Down move a page with the focus keeping its place; a settle is capped at 0.6 s | Least-scroll jump; the literal edge rule after paging; no cap (up to ~1.1 s at 4 rows/s) | `GridFocus.swift` constants | |
 | 57 | 2026-12-12 | D14 | Art details | A page opened from Home's hero keeps that picture for the visit (an episode shows its show's art); fetch-ahead after 400 ms on Home, library and Search cards only; Search's focused card gets no drawn-size art; an oversize background is scaled to 4096 px | The episode's own art after a swap; fetch-ahead on item pages' rows too; drawn-size art in Search | `PlexDetailModel`, `PlexItemPrefetcher` constants | |
+| 58 | 2026-12-12 | D18 | Keyboard typing in Plex Search | Only on Search itself (keys never open Search from Home); Delete deletes while the query has text, else Back; Space types while the query has text and focus is on the keyboard side, else its binding; Delete with a result focused still deletes; a key on a dimmed screen only wakes it; Live TV's search not included | Space always types; Delete only on the keyboard side; the same typing in Live TV's search (about 30 lines and tests) | `KeyTyping.decide`, `PlexModel.spaceTypesInQuery` | |
 
 ## Closing
 
