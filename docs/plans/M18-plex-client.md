@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🟡 Phase D done, awaiting approval (approvals 34–50)** · 36 / 46 steps done (**phase D's run began 2026-12-11**, decisions 21–24; phases A, B and C done; *Pending approvals* 20–33 approved 2026-12-11; B3's speed was compared on the mini at C5: Dev is no slower) · Updated 2026-12-11
+**Overall: 🟡 Phase D done, awaiting approval (approvals 34–50)** · 37 / 46 steps done (**phase D's run began 2026-12-11**, decisions 21–24; phases A, B and C done; *Pending approvals* 20–33 approved 2026-12-11; B3's speed was compared on the mini at C5: Dev is no slower) · Updated 2026-12-11
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -40,7 +40,7 @@
 | D11 | Feedback: Home (the hero follows the focused card, one page slide, captions, one Continue Watching row) | implementer | 🟡 Done, pending approval | ✅ PASS (round 3) | `8805b57` on `m18-plex`; pending approvals 51–53, 55; 👤 on screen |
 | D12 | Feedback: the library grid's motion (edge scrolling, an eased stop) | implementer | 🟡 Done, pending approval | ✅ PASS (round 2, on the merged tree) | `3ea9026` on `m18-plex`; pending approvals 54, 56; 👤 on screen and in the Lab |
 | D13 | Feedback: Cast & Crew takes focus | implementer | 🟡 Done, pending approval | ✅ PASS | `fc3692a` on `m18-plex`; pending approval 54; 👤 on screen |
-| D14 | Feedback: art ready when an item opens, and sharp (seed from the card, dwell prefetch, scale from the view, focused-size art) | implementer | 🔵 In progress | – | items 1, 9 |
+| D14 | Feedback: art ready when an item opens, and sharp (seed from the card, dwell prefetch, scale from the view, focused-size art) | implementer, security | 🟡 Done, pending approval | ✅ PASS (round 2 + the final pass) | `4ca13c0` on `m18-plex`; pending approval 57; security review of D11–D14: nothing medium or above; 👤 on screen |
 | E1 | `PlexPlayer`: the VOD core on `MPVHandle` | implementer, security | ⬜ Not started | – | |
 | E2 | The playback session: decision, resume, timeline, app wiring | implementer, security | ⬜ Not started | – | |
 | E3 | Player controls: seeking, menus, recovery | implementer | ⬜ Not started | – | |
@@ -2651,6 +2651,30 @@ All answered 2026-12-09 unless marked.
   `content.blockLines`; the cast row is no longer clipped (like card rows). **Unverified
   (👤):** everything on screen (no agent can capture the screen); the demo log has no
   per-step focus line, so the cast stop on an item page was checked by tests only.
+- **2026-12-12, D14 built; the feedback steps are done.** Final pass over D11–D14: "Test run
+  with 3251 tests in 255 suites passed" twice; Debug, Staging and an unsigned Release build
+  (no demo or Lab strings in Release); `gitleaks dir` over `MMTVL`, `MMTVLTests` and
+  `Packages/PlexKit/Sources`: no leaks. **D14:** `PlexItemSeed` rides `PlexItemOpen` from
+  Home, a library, Search and item pages' rows; a seeded page knows its background (and
+  Classic's poster) key at `open()`, draws title and backdrop only, and takes no command
+  until the metadata arrives; a refused or mismatched item clears the seed. A page opened
+  from Home's hero **keeps the hero's picture as its backdrop for the visit** (an episode
+  from Continue Watching shows its show's art, as Home did). Placeholders (the opener's
+  decoded image) are taken only for what the style draws and released when the exact image
+  decodes, under a cover, on close and after 10 s. `PlexItemPrefetcher`: after 400 ms of
+  rest on a card it warms `library.metadata(id:)` and puts the page's art on disk at the
+  warmer's priority, undecoded; one at a time; cancelled by a move, a cover, a close, the
+  gate and teardown; opening an item cancels it first. `PlexPixelScale` comes from the
+  hosting view (`AppRouter` sets `plexCanvasScale`; `PlexRootView` reads `displayScale`);
+  changes after the first are coalesced for 200 ms; no Plex code reads `NSApp.keyWindow`
+  (a source test). Focused art is requested at its drawn size once the focus has rested
+  (Home, the library's focused poster, item pages' rows; not Search). **PlexKit:**
+  `PlexArtSize(points:canvasScale:backingScale:)` scales a request past 4096 px down to fit
+  instead of returning nil (a 5K display got no background). **Security review of D11–D14:**
+  nothing medium or above; lows fixed (placeholders outside the budget, the prefetcher's
+  scope check). **Left:** a joined fetch keeps the first caller's priority in
+  `PlexArtStore` (the open cancels the prefetch first instead). **Unverified (👤):** that
+  opening an item feels instant on the real server and the TV; text sharpness at scale 1.
 - **For the sitting (C5), beyond the step's three checks:** (1) confirm the sync ran: Dev's
   Settings asks for the launcher PIN; (2) the Home's admin profile has a Plex PIN; (3) a
   signed-in `GET https://plex.tv/api/v2/user`: are `home` (bool) and `homeSize` there, and
@@ -2765,6 +2789,7 @@ All answered 2026-12-09 unless marked.
 | 54 | 2026-12-12 | D12–D14 | Grid and art details | Edge scrolling replaces the pinned row as the standard (the old rule stays in the Lab); settle ≥ 0.25 s; Select on a cast member does nothing yet; item pages are seeded by the card (no shared PlexKit cache until F1 measures) | Shorter or longer eases; a filmography search; a shared decoded cache | Constants; D14's seed | |
 | 55 | 2026-12-12 | D11 | Home details | Classic's backdrop also waits the 250 ms rest (its text follows at once); two in-progress episodes of one show give one card; the slide, rest and hero art width are code constants until the pen file has variables for them | Classic unchanged; both episodes shown; a designer step adds the tokens | `PlexHomeModel`, `HomeContent`, `design/plex.pen` | |
 | 56 | 2026-12-12 | D12 | Grid details | A jump-list jump puts the letter's row at the top; Channel Up/Down move a page with the focus keeping its place; a settle is capped at 0.6 s | Least-scroll jump; the literal edge rule after paging; no cap (up to ~1.1 s at 4 rows/s) | `GridFocus.swift` constants | |
+| 57 | 2026-12-12 | D14 | Art details | A page opened from Home's hero keeps that picture for the visit (an episode shows its show's art); fetch-ahead after 400 ms on Home, library and Search cards only; Search's focused card gets no drawn-size art; an oversize background is scaled to 4096 px | The episode's own art after a swap; fetch-ahead on item pages' rows too; drawn-size art in Search | `PlexDetailModel`, `PlexItemPrefetcher` constants | |
 
 ## Closing
 
