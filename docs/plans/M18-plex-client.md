@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress** · 30 / 42 steps done (**phase D's run began 2026-12-11**, decisions 21–24; phases A, B and C done; *Pending approvals* 20–33 approved 2026-12-11; B3's speed was compared on the mini at C5: Dev is no slower) · Updated 2026-12-11
+**Overall: 🔵 In progress** · 31 / 42 steps done (**phase D's run began 2026-12-11**, decisions 21–24; phases A, B and C done; *Pending approvals* 20–33 approved 2026-12-11; B3's speed was compared on the mini at C5: Dev is no slower) · Updated 2026-12-11
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -34,8 +34,8 @@
 | D5 | Library grid, sort, filter, jump: models | implementer | 🟡 Done, pending approval | ✅ PASS (round 2) | `e20798d`, merged into `m18-plex` as `4386db6`; pending approvals 39–41 |
 | D6 | Library grid: both styles' views | designer | 🟡 Done, pending approval | ✅ PASS (round 2; the merge ✅ PASS) | `06100fe`, merged into `m18-plex` as `4386db6`; pending approval 43; 👤 the views against the frames |
 | D7 | Movie, show, season pages: models | implementer | 🟡 Done, pending approval | ✅ PASS (round 2) | `9e549e4` on `m18-plex`; pending approval 44 |
-| D8 | Movie, show, season pages: both styles' views | designer | 🔵 In progress | – | run of 2026-12-11 |
-| D9 | Search: model and both styles' views | implementer, designer | ⬜ Not started | – | |
+| D8 | Movie, show, season pages: both styles' views | designer | 🟡 Done, pending approval | ✅ PASS (round 2) | `6d764b5` on `m18-plex`; pending approval 45 |
+| D9 | Search: model and both styles' views | implementer, designer | 🔵 In progress | – | run of 2026-12-11 |
 | D10 | Appearance (in Plex) and Settings → Plex | implementer, designer | ⬜ Not started | – | |
 | E1 | `PlexPlayer`: the VOD core on `MPVHandle` | implementer, security | ⬜ Not started | – | |
 | E2 | The playback session: decision, resume, timeline, app wiring | implementer, security | ⬜ Not started | – | |
@@ -57,7 +57,7 @@ QA column: ✅ PASS · ❌ FAIL (round n) · – not run.
 
 This table is the source of truth for progress; the step checkboxes below mirror it.
 
-> **Next session starts here:** **Phase D's run began 2026-12-11** (decisions 21–24): D1 → D2 in the worktree `m18-plex`, then D3 → D4 there beside D5 → D6 in the worktree `m18-d-library` (merged back after D4), then D7 → D8 → D9 → D10; at the end the run merges `master` and runs gitleaks, and the user runs `release.sh --dev`. The Status table says which step is next. D1 is done (`138dd18`, 2856 tests, the one known failure; pending approvals 34–36); D2 is done (`351996e`). D1–D6 are done and on `m18-plex` (the Library chain merged as `4386db6`; the worktree `m18-d-library` and its branch are removed). D7 is done (`9e549e4`). **In flight:** D8 (item pages' views) in the worktree `m18-plex`; then D9, D10 in order in the worktree `m18-d-library` (branch `m18-d-library`, cut from `351996e`, uncommitted work there, **not merged back**: after D4 is committed, apply its diff with `git apply --3way`, copy its untracked files, rebuild, re-test). Earlier: **phase A is done** (2026-12-10). A2's answers are in findings E
+> **Next session starts here:** **Phase D's run began 2026-12-11** (decisions 21–24): D1 → D2 in the worktree `m18-plex`, then D3 → D4 there beside D5 → D6 in the worktree `m18-d-library` (merged back after D4), then D7 → D8 → D9 → D10; at the end the run merges `master` and runs gitleaks, and the user runs `release.sh --dev`. The Status table says which step is next. D1 is done (`138dd18`, 2856 tests, the one known failure; pending approvals 34–36); D2 is done (`351996e`). D1–D6 are done and on `m18-plex` (the Library chain merged as `4386db6`; the worktree `m18-d-library` and its branch are removed). D7 and D8 are done (`9e549e4`, `6d764b5`). **In flight:** D9 (Search: model, then views) in the worktree `m18-plex`; then D10 in the worktree `m18-d-library` (branch `m18-d-library`, cut from `351996e`, uncommitted work there, **not merged back**: after D4 is committed, apply its diff with `git apply --3way`, copy its untracked files, rebuild, re-test). Earlier: **phase A is done** (2026-12-10). A2's answers are in findings E
 > ("A2's answers"): Q44 is answered, the server enforces a managed user's filters, and Home users
 > go ahead with one rule (image requests only from the current user's own metadata). The design
 > is approved (`design/plex.pen` at `e3f12de` on `master`, 122 frames, 133 variables, 17 themes);
@@ -1137,7 +1137,7 @@ with `-plexDemoStyle plex|native`), and the state is added to *Manual verificati
   Play (the on-deck episode), seasons, related. Season: episodes with marks; Menu on an episode.
   The page's background is the item's art, requested at 1920 wide. Tests
   `PlexDetailContentTests`, `PlexDetailModelTests`.
-- [ ] **D8. Movie, show, season pages: views** `[designer]`.
+- [x] **D8. Movie, show, season pages: views** `[designer]`.
   - **A7. Frames** (Classic / Native): movie `H35m9` / `P2Q9t`, scrolled to extras and related
     `X6BxIe` / `GRu7n`, audio picker `ww1XQ` / `Hy1AP`, subtitles picker `aswXX` / `q2wpr`, version
     picker `NxuzF` / `P7dfM`; show `A1MirB` / `ERH0g`; season `MKDKT` / `ENu6H`; episode `B0Tk8` /
@@ -1317,6 +1317,27 @@ made-up titles, `.example` hosts and no real ids. Commands: the suite and Stagin
   buttons and menu rows; Try Again with the network down; Native's header buttons with Reduce
   Transparency in Light and the dark themes; the chevrons on a long values menu; the jump
   list's hint isn't clipped; real art over the placeholders.
+- **D8, the item pages (dev Mac, then the TV).** Demo command lists, Classic
+  (`-plexDemoStyle plex`): audio picker `select,select,select,down,right,select` (`ww1XQ`);
+  subtitles `select,select,select,down,right,right,select,up` (`aswXX`); version
+  `select,select,select,down,select,up` (`NxuzF`); scrolled `select,select,select,down,down,right`
+  (`X6BxIe`); show `select,select,down,down,down,select,down` (`A1MirB`); season with an
+  episode's menu `select,select,down,down,down,select,down,down,select,menu` (`MKDKT`, `rFNa9`);
+  episode `select,select,down,down,down,select,down,down,select,down,select,right` (`B0Tk8`).
+  Native (`-plexDemoStyle native`): audio `select,select,down,select,down,right,select` (`Hy1AP`);
+  subtitles `select,select,down,select,down,right,right,select,up` (`q2wpr`); version
+  `select,select,down,select,down,select,up` (`P7dfM`); scrolled
+  `select,select,down,select,down,down,right` (`GRu7n`); show
+  `select,select,down,down,down,down,select,down` (`ERH0g`); season after a tab
+  `select,select,down,down,down,down,select,down,down,select,up,up,right,select,down` (`ENu6H`);
+  episode menu `select,select,down,down,down,down,select,down,down,select,down,menu` (`rRNNq`);
+  episode `select,select,down,down,down,down,select,down,down,select,down,select,right` (`HLi5N`).
+  Also: glass and Native's popover over real art; the scroll and backdrop cross-fade, and both
+  stopping with Reduce Motion; legibility with Panels → Solid and Reduce Transparency in each
+  Native theme; hover and click on buttons, pickers, tabs, cards and picker rows, and that a
+  scrolled page's hidden controls take no mouse; a click on the navigation with a picker open
+  only closes it; real posters, art and a long title on a real server; an audio or subtitle
+  choice is still there after leaving and reopening the item (the server PUT, unverified).
 - **Dev Mac (the user, when a step asks):** A2 (Plex Check); B3's Live TV line when the screen was
   locked for the agent; every `[designer]` step's Demo states against its frames, in both styles
   (one pass at the end of phases C, D and E is enough: three short sessions).
@@ -2390,6 +2411,25 @@ All answered 2026-12-09 unless marked.
   so the player reads them from fresh metadata; from Home and library cards a show or season
   is still E2's to resolve. **For D9:** open an item with `openItem(PlexItemOpen(…))`.
   **Unverified:** the stream-selection PUT and the Specials order against a real server.
+- **2026-12-11, D8 (done, `6d764b5` on `m18-plex`).** First QA pass FAIL on one major, fixed,
+  second pass PASS: "Test run with 3042 tests in 243 suites passed", Staging builds, the Demo
+  reached every frame's state in both styles, no SwiftUI faults in the log. Built:
+  `Screens/Detail/DetailViewParts.swift` (`PlexDetailMetrics`, `PlexDetailText`,
+  `PlexDetailLayout`, `PlexDetailMotion`, the controls, cast row, card rows on Home's
+  `PlexHomeCardView`, `PlexDetailPickerPanel`, sheet / popover / menu overlays, states),
+  `PlexStyle/DetailPlexView.swift`, `NativeStyle/DetailNativeView.swift`,
+  `Screens/Shared/PlexCardMark.swift`; the picker has its own panel (two-line rows, a mark, a
+  footer), not `PlexMenuView`. Compared: off-screen renders against all 18 frames; after the
+  fix round Classic sits within 1–4 pt of `H35m9` and `X6BxIe` (the frames' 1.42 line boxes,
+  `classicLine`), Native's popover bottom is on the picker row (`q2wpr`). **Major, fixed:**
+  blocks a scrolled page fades out still took hover and clicks (Play could run unseen): one
+  pure visibility rule in `DetailFocus.swift` now feeds the layout, `allowsHitTesting` and
+  `PlexDetailModel.hover` / `click`. Also: `PlexModel.isPageOverlayOpen`: while Home's menu,
+  a library menu or an item page's menu or picker is open, a navigation click only closes
+  it and navigation hover does nothing. **Left, minor:** the Home case of the navigation
+  gate's test can skip silently and the library case has no test (handed to D9); a
+  three-line Classic summary puts the progress row ~6 pt high (SF's line spacing). **Not
+  comparable off-screen:** glass, animation, hover, real art, real font rendering on the TV.
 - **For the sitting (C5), beyond the step's three checks:** (1) confirm the sync ran: Dev's
   Settings asks for the launcher PIN; (2) the Home's admin profile has a Plex PIN; (3) a
   signed-in `GET https://plex.tv/api/v2/user`: are `home` (bool) and `homeSize` there, and
@@ -2492,6 +2532,7 @@ All answered 2026-12-09 unless marked.
 | 42 | 2026-12-11 | D4 | Home's views differ from the frames | More Info sits in the Watchlist button's place; the item menu is centred on the screen (the frame puts its top at y 300); Native's Home posters are its Medium size, 217 × 326 (the frame draws Large, 260 × 390); the hero's title is the item's title in the system face (no clear logo yet); rows leave room for a caption under every card (the next row starts about 15 points higher); text blocks sit about 25 points tighter (system face line heights); no clock; SF Symbols for Mark as Unwatched, Go to Show and Try Again; about 30 sizes and shadows without a pen variable are constants in `PlexHomeMetrics` / `PlexMenuMetrics` | Native's Home posters follow Poster Size or the frame's Large (a model geometry change); the menu anchored by the card; a clock in the shell; pen variables for the constants | View constants; the poster size needs the model's art geometry too | |
 | 43 | 2026-12-11 | D6 | The library's views differ from the frames | The focus zoom is 1.15 (the Lab answer; the frames draw 1.05 / 1.1) and the grid's top is 200 (frames: 190); menu words are the model's ("All", "Ascending" / "Descending"; frames: "Any", "A to Z"); the empty state has no Clear Filters / Change Filters buttons (the header's Filter keeps the focus); the item menu is centred; Classic's rail isn't dimmed under a menu; an open header button's label uses the selected-tab text colour; Art Behind shows blur colours, not art; about 35 sizes without a pen variable are constants in `PlexLibraryMetrics` | Follow the frames' zoom and top (against the Lab answer); add the empty state's buttons (a model area); request background art for Art Behind; pen variables for the constants | View constants; the buttons and the art need small model changes | |
 | 44 | 2026-12-11 | D7 | Item pages' behaviour the plan and frames don't settle | Play Trailer is a row in the More menu (the frames draw no Trailer button); cast and crew are shown with initials, never focusable, and their pictures are never requested (they are on another host, L6); a season page opens on its on-deck episode's card (the frames `MKDKT`, `ENu6H`), other pages on Play; Native's season tabs switch on Select (replacing the page); the chosen version lives on the page and in the play request only; a card's menu is Home's, extras have none; opening an item from MMTVL's home-screen card doesn't force Play | A Trailer button; cast pictures through the server's own transcoder if it can fetch them (unverified); every page opens on Play; tabs switch on focus; remember the version per user | Constants and a few lines in `DetailContent` / `PlexDetailModel` and their tests | |
+| 45 | 2026-12-11 | D8 | Item pages' views where they differ from the frames | Native's title is text in the token font where the frames draw a clear logo (it narrows while a popover is open); cast circles show initials with the name over the role (the frames: a coloured circle and the role only); the card menu's title keeps Home's wording ("S1 E1 · …", the frame `rFNa9`: "E7 · …"); the version picker's footer says the choice is used when it plays from this page (the frame: "the next time it plays"), since the version isn't remembered; show pages draw the position bar; ~45 sizes without a pen variable are in `PlexDetailMetrics` with frame ids | Fetch and draw the clear logo (a new art kind); role only; the frame's wording; remember the version per user; pen variables for the metrics | Views and metrics only, except the logo (PlexKit art) and the remembered version (prefs) | |
 
 ## Closing
 
