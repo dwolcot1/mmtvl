@@ -57,7 +57,7 @@ QA column: ✅ PASS · ❌ FAIL (round n) · – not run.
 
 This table is the source of truth for progress; the step checkboxes below mirror it.
 
-> **Next session starts here:** **Phase D's run began 2026-12-11** (decisions 21–24): D1 → D2 in the worktree `m18-plex`, then D3 → D4 there beside D5 → D6 in the worktree `m18-d-library` (merged back after D4), then D7 → D8 → D9 → D10; at the end the run merges `master` and runs gitleaks, and the user runs `release.sh --dev`. The Status table says which step is next. D1 is done (`138dd18`, 2856 tests, the one known failure; pending approvals 34–36); D2 is done (`351996e`). D1–D6 are done and on `m18-plex` (the Library chain merged as `4386db6`; the worktree `m18-d-library` and its branch are removed). D7, D8 and D9 are done (`9e549e4`, `6d764b5`, `8d4fe72`). D10 is done (`7703410`): **all of phase D is built.** The range QA and the security review passed (fixes in `bc10bcf`); `master` is merged into `m18-plex` and the gitleaks scans are clean (see the 2026-12-12 entry). **Nothing is in flight. Next:** the user answers pending approvals 34–50 and does the phase's dev-Mac checks (*Manual verification*, D2–D10); a Dev build (`scripts/release.sh --dev` in Terminal, then `scripts/deploy-mm.sh --dev`) is the user's to run or approve; then `/build-plan` phase E (E1 first) in a fresh session in the worktree `m18-d-library` (branch `m18-d-library`, cut from `351996e`, uncommitted work there, **not merged back**: after D4 is committed, apply its diff with `git apply --3way`, copy its untracked files, rebuild, re-test). Earlier: **phase A is done** (2026-12-10). A2's answers are in findings E
+> **Next session starts here:** **Phase D's run began 2026-12-11** (decisions 21–24): D1 → D2 in the worktree `m18-plex`, then D3 → D4 there beside D5 → D6 in the worktree `m18-d-library` (merged back after D4), then D7 → D8 → D9 → D10; at the end the run merges `master` and runs gitleaks, and the user runs `release.sh --dev`. The Status table says which step is next. D1 is done (`138dd18`, 2856 tests, the one known failure; pending approvals 34–36); D2 is done (`351996e`). D1–D6 are done and on `m18-plex` (the Library chain merged as `4386db6`; the worktree `m18-d-library` and its branch are removed). D7, D8 and D9 are done (`9e549e4`, `6d764b5`, `8d4fe72`). D10 is done (`7703410`): **all of phase D is built.** The range QA and the security review passed (fixes in `bc10bcf`); `master` is merged into `m18-plex` (`e55bcda`, local, not pushed) and the gitleaks scans show only one false positive in an old commit (see the 2026-12-12 entries). **Nothing is in flight. Next:** the user answers pending approvals 34–50 and does the phase's dev-Mac checks (*Manual verification*, D2–D10); a Dev build (`scripts/release.sh --dev` in Terminal, then `scripts/deploy-mm.sh --dev`) is the user's to run or approve; then `/build-plan` phase E (E1 first) in a fresh session in the worktree `m18-d-library` (branch `m18-d-library`, cut from `351996e`, uncommitted work there, **not merged back**: after D4 is committed, apply its diff with `git apply --3way`, copy its untracked files, rebuild, re-test). Earlier: **phase A is done** (2026-12-10). A2's answers are in findings E
 > ("A2's answers"): Q44 is answered, the server enforces a managed user's filters, and Home users
 > go ahead with one rule (image requests only from the current user's own metadata). The design
 > is approved (`design/plex.pen` at `e3f12de` on `master`, 122 frames, 133 variables, 17 themes);
@@ -2559,6 +2559,20 @@ All answered 2026-12-09 unless marked.
   server's LAN address and a machine hash: within the rule (URI host only), the user's
   call whether to shorten it. **F2** (the branch's security review before release) still
   runs after phase E.
+- **2026-12-12, end of phase D's run (prepare only; nothing pushed, built or deployed).**
+  `master` (`de391b6`) merged into `m18-plex` as `e55bcda`: only this plan changed. gitleaks
+  (`scripts/gitleaks.toml`): `gitleaks dir` over `MMTVL`, `MMTVLTests`,
+  `Packages/PlexKit/Sources`, `scripts` and `docs`: no leaks (3.92 MB, 3.12 MB, 370 KB,
+  221 KB, 2.71 MB scanned). `gitleaks git` over `origin/master..m18-plex` (47 commits): **one
+  finding, a false positive**: rule `plex-token` on `MMTVLTests/PlexKit/PlexAPITests.swift`
+  line 206 in B4's commit `d64509f`, the made-up test fixture
+  `accessToken: "resource-secret-token"` (checked by reading the line in that commit; the
+  file as it is now scans clean). Before a push the user may want an allow-list entry for
+  test fixtures in `scripts/gitleaks.toml`, or to accept the one finding. Build numbers:
+  58 on `m18-plex` and on `origin/master`, so `scripts/release.sh --dev` is not blocked by
+  the counter. `master` is ahead of `origin/master` by plan commits only (not pushed; this
+  entry is one commit newer than the copy merged into the branch). Worktrees left:
+  `m16-calls`, `m17-probe` (earlier work, untouched), `m18-plex`.
 - **For the sitting (C5), beyond the step's three checks:** (1) confirm the sync ran: Dev's
   Settings asks for the launcher PIN; (2) the Home's admin profile has a Plex PIN; (3) a
   signed-in `GET https://plex.tv/api/v2/user`: are `home` (bool) and `homeSize` there, and
