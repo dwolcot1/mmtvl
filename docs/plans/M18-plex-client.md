@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress** · 31 / 42 steps done (**phase D's run began 2026-12-11**, decisions 21–24; phases A, B and C done; *Pending approvals* 20–33 approved 2026-12-11; B3's speed was compared on the mini at C5: Dev is no slower) · Updated 2026-12-11
+**Overall: 🔵 In progress** · 32 / 42 steps done (**phase D's run began 2026-12-11**, decisions 21–24; phases A, B and C done; *Pending approvals* 20–33 approved 2026-12-11; B3's speed was compared on the mini at C5: Dev is no slower) · Updated 2026-12-11
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -35,8 +35,8 @@
 | D6 | Library grid: both styles' views | designer | 🟡 Done, pending approval | ✅ PASS (round 2; the merge ✅ PASS) | `06100fe`, merged into `m18-plex` as `4386db6`; pending approval 43; 👤 the views against the frames |
 | D7 | Movie, show, season pages: models | implementer | 🟡 Done, pending approval | ✅ PASS (round 2) | `9e549e4` on `m18-plex`; pending approval 44 |
 | D8 | Movie, show, season pages: both styles' views | designer | 🟡 Done, pending approval | ✅ PASS (round 2) | `6d764b5` on `m18-plex`; pending approval 45 |
-| D9 | Search: model and both styles' views | implementer, designer | 🔵 In progress | – | run of 2026-12-11 |
-| D10 | Appearance (in Plex) and Settings → Plex | implementer, designer | ⬜ Not started | – | |
+| D9 | Search: model and both styles' views | implementer, designer | 🟡 Done, pending approval | ✅ PASS (model round 2, views round 1) | `8d4fe72` on `m18-plex`; pending approvals 46, 47 |
+| D10 | Appearance (in Plex) and Settings → Plex | implementer, designer | 🔵 In progress | – | run of 2026-12-11 |
 | E1 | `PlexPlayer`: the VOD core on `MPVHandle` | implementer, security | ⬜ Not started | – | |
 | E2 | The playback session: decision, resume, timeline, app wiring | implementer, security | ⬜ Not started | – | |
 | E3 | Player controls: seeking, menus, recovery | implementer | ⬜ Not started | – | |
@@ -57,7 +57,7 @@ QA column: ✅ PASS · ❌ FAIL (round n) · – not run.
 
 This table is the source of truth for progress; the step checkboxes below mirror it.
 
-> **Next session starts here:** **Phase D's run began 2026-12-11** (decisions 21–24): D1 → D2 in the worktree `m18-plex`, then D3 → D4 there beside D5 → D6 in the worktree `m18-d-library` (merged back after D4), then D7 → D8 → D9 → D10; at the end the run merges `master` and runs gitleaks, and the user runs `release.sh --dev`. The Status table says which step is next. D1 is done (`138dd18`, 2856 tests, the one known failure; pending approvals 34–36); D2 is done (`351996e`). D1–D6 are done and on `m18-plex` (the Library chain merged as `4386db6`; the worktree `m18-d-library` and its branch are removed). D7 and D8 are done (`9e549e4`, `6d764b5`). **In flight:** D9 (Search: model, then views) in the worktree `m18-plex`; then D10 in the worktree `m18-d-library` (branch `m18-d-library`, cut from `351996e`, uncommitted work there, **not merged back**: after D4 is committed, apply its diff with `git apply --3way`, copy its untracked files, rebuild, re-test). Earlier: **phase A is done** (2026-12-10). A2's answers are in findings E
+> **Next session starts here:** **Phase D's run began 2026-12-11** (decisions 21–24): D1 → D2 in the worktree `m18-plex`, then D3 → D4 there beside D5 → D6 in the worktree `m18-d-library` (merged back after D4), then D7 → D8 → D9 → D10; at the end the run merges `master` and runs gitleaks, and the user runs `release.sh --dev`. The Status table says which step is next. D1 is done (`138dd18`, 2856 tests, the one known failure; pending approvals 34–36); D2 is done (`351996e`). D1–D6 are done and on `m18-plex` (the Library chain merged as `4386db6`; the worktree `m18-d-library` and its branch are removed). D7, D8 and D9 are done (`9e549e4`, `6d764b5`, `8d4fe72`). **In flight:** D10 (Appearance and Settings → Plex: model, then views) in the worktree `m18-plex`; then the range QA, the security review and the end-of-run steps in the worktree `m18-d-library` (branch `m18-d-library`, cut from `351996e`, uncommitted work there, **not merged back**: after D4 is committed, apply its diff with `git apply --3way`, copy its untracked files, rebuild, re-test). Earlier: **phase A is done** (2026-12-10). A2's answers are in findings E
 > ("A2's answers"): Q44 is answered, the server enforces a managed user's filters, and Home users
 > go ahead with one rule (image requests only from the current user's own metadata). The design
 > is approved (`design/plex.pen` at `e3f12de` on `master`, 122 frames, 133 variables, 17 themes);
@@ -1148,7 +1148,7 @@ with `-plexDemoStyle plex|native`), and the state is added to *Manual verificati
     picker row; the season page has a Resume row and no stream pickers (the show page carries
     them for its on-deck episode); Native's season page has season tabs. Tokens: the reference's
     "Movie page", "Show page", "Season page", "Episode page" and "Item menu" lines.
-- [ ] **D9. Search** `[implementer]` `[designer]`: `Plex/Screens/Search/`. The keyboard (L22), a
+- [x] **D9. Search** `[implementer]` `[designer]`: `Plex/Screens/Search/`. The keyboard (L22), a
   300 ms debounce, `/hubs/search` with `limit=12`, results grouped Movies, Shows, Episodes; phone
   text and Return (opens the first result). Tests `PlexSearchModelTests`; `AppDelegate`'s three
   phone closures covered in `AppRouterPlexTests`.
@@ -1338,6 +1338,18 @@ made-up titles, `.example` hosts and no real ids. Commands: the suite and Stagin
   scrolled page's hidden controls take no mouse; a click on the navigation with a picker open
   only closes it; real posters, art and a long title on a real server; an audio or subtitle
   choice is still there after leaving and reopening the item (the server PUT, unverified).
+- **D9, Search (dev Mac, then the TV).** Demo lists: `pre` is `select,select,back,up,select`
+  (Classic, Native Side) or `select,select,up,left,select` (Native Top,
+  `-plexDemoNavigation top`); keyboard: `pre,down,down,right,right,right,right,menu`
+  (`DwO0Q` / `oLHFJ`); results: `pre,down,down,right,right,right,right,select,right,right,right,menu`
+  (`chMan` / `JSAYy`); no results:
+  `pre,down,down,right,right,select,down,right,right,select,left,left,select,down,right,menu`
+  (`SxQjU` / `J70QT1`). Also: Native's glass keys and field over art, and their legibility
+  with Panels → Solid and Reduce Transparency; no animation with Reduce Motion; hover and
+  click on keys, cards and Try Again, and a card cut off at the edge takes no mouse; a
+  40-character query; from a real phone on the mini: text types on Search, opens Search from
+  Home, and does nothing on a library or an item page; Return opens the first result; a
+  real server's results fall into Movies, Shows and Episodes.
 - **Dev Mac (the user, when a step asks):** A2 (Plex Check); B3's Live TV line when the screen was
   locked for the agent; every `[designer]` step's Demo states against its frames, in both styles
   (one pass at the end of phases C, D and E is enough: three short sessions).
@@ -2430,6 +2442,31 @@ All answered 2026-12-09 unless marked.
   gate's test can skip silently and the library case has no test (handed to D9); a
   three-line Classic summary puts the progress row ~6 pt high (SF's line spacing). **Not
   comparable off-screen:** glass, animation, hover, real art, real font rendering on the TV.
+- **2026-12-11, D9 (done, `8d4fe72` on `m18-plex`).** The model's QA: PASS with one major,
+  fixed; the views and the fix round: PASS: "Test run with 3107 tests in 245 suites passed",
+  Staging builds, the Demo reached the keyboard, results and no-results states in Classic,
+  Native Side and Native Top; the typed letters appear in the log only as counts. Built:
+  `Screens/Search/` (`SearchContent`, `PlexSearchModel`, `SearchLayout`, `SearchViewParts`,
+  the two style views), `PlexLibrary.search(text:limit:)` (uncached, latches on a 401; the
+  query trimmed, cut to 40 characters by the keyboard and 100 by PlexKit, percent-encoded by
+  the kit), the demo's `/hubs/search`, `OnScreenKeyboard.focus/click(row:key:)` for the
+  mouse, `PlexHosting.acceptsText`, `AppRouter`'s `plexAcceptsPhoneText` /
+  `typePlexPhoneText` / `submitPlexPhoneText`. **Search is a root page** (stack `[.search]`),
+  part of `dropUserPages()`; an item page stacks over it and Back restores query, results
+  and focus with no request; it isn't kept through the close grace (reopening shows an empty
+  Search). **Results are bands, as the frames draw them** (`chMan`, `JSAYy`): groups that
+  fit sit side by side (Movies, Shows), a wider group gets its own band and scrolls; focus
+  runs over bands; only wholly visible cards take the mouse (one rule for model and views).
+  **Major, fixed (pending approval 46):** phone text anywhere but Search replaced the whole
+  stack with an empty Search; now it types on Search, opens Search from a bare Home, and is
+  dropped elsewhere (the phone says there is nothing to type into; never synthetic keys at
+  MMTVL). Play/Pause on a result plays it; Menu on a result does nothing (no item menu on
+  Search); Back: results → keyboard → clears the text → the navigation. **Left, minor
+  (handed to D10):** the Shows heading says "Shows" (frames: "TV Shows"); the page keeps its
+  layout if the style changes while it is open (not reachable until D10); a new answer puts
+  the results' focus back on the first card. **Unverified:** a real server's hub types
+  (assumed movie / show / episode by `type` or `hubIdentifier`); phone text from a real
+  phone; Native's glass keys and field in a live window (`ImageRenderer` draws no material).
 - **For the sitting (C5), beyond the step's three checks:** (1) confirm the sync ran: Dev's
   Settings asks for the launcher PIN; (2) the Home's admin profile has a Plex PIN; (3) a
   signed-in `GET https://plex.tv/api/v2/user`: are `home` (bool) and `homeSize` there, and
@@ -2533,6 +2570,8 @@ All answered 2026-12-09 unless marked.
 | 43 | 2026-12-11 | D6 | The library's views differ from the frames | The focus zoom is 1.15 (the Lab answer; the frames draw 1.05 / 1.1) and the grid's top is 200 (frames: 190); menu words are the model's ("All", "Ascending" / "Descending"; frames: "Any", "A to Z"); the empty state has no Clear Filters / Change Filters buttons (the header's Filter keeps the focus); the item menu is centred; Classic's rail isn't dimmed under a menu; an open header button's label uses the selected-tab text colour; Art Behind shows blur colours, not art; about 35 sizes without a pen variable are constants in `PlexLibraryMetrics` | Follow the frames' zoom and top (against the Lab answer); add the empty state's buttons (a model area); request background art for Art Behind; pen variables for the constants | View constants; the buttons and the art need small model changes | |
 | 44 | 2026-12-11 | D7 | Item pages' behaviour the plan and frames don't settle | Play Trailer is a row in the More menu (the frames draw no Trailer button); cast and crew are shown with initials, never focusable, and their pictures are never requested (they are on another host, L6); a season page opens on its on-deck episode's card (the frames `MKDKT`, `ENu6H`), other pages on Play; Native's season tabs switch on Select (replacing the page); the chosen version lives on the page and in the play request only; a card's menu is Home's, extras have none; opening an item from MMTVL's home-screen card doesn't force Play | A Trailer button; cast pictures through the server's own transcoder if it can fetch them (unverified); every page opens on Play; tabs switch on focus; remember the version per user | Constants and a few lines in `DetailContent` / `PlexDetailModel` and their tests | |
 | 45 | 2026-12-11 | D8 | Item pages' views where they differ from the frames | Native's title is text in the token font where the frames draw a clear logo (it narrows while a popover is open); cast circles show initials with the name over the role (the frames: a coloured circle and the role only); the card menu's title keeps Home's wording ("S1 E1 · …", the frame `rFNa9`: "E7 · …"); the version picker's footer says the choice is used when it plays from this page (the frame: "the next time it plays"), since the version isn't remembered; show pages draw the position bar; ~45 sizes without a pen variable are in `PlexDetailMetrics` with frame ids | Fetch and draw the clear logo (a new art kind); role only; the frame's wording; remember the version per user; pen variables for the metrics | Views and metrics only, except the logo (PlexKit art) and the remembered version (prefs) | |
+| 46 | 2026-12-11 | D9 | Where the phone's text goes in the Plex client (L22 says only "while the Plex screen is open") | It types into Search when Search is the page on top; from Home with nothing over it, it opens Search and types; on a library, an item page, a covered Search, or with a menu or the navigation showing it is dropped and the phone says there is nothing to type into: phone text never costs the user's place. Return opens the first result | Phone text opens Search from anywhere, stacked over the current page so Back returns to it; or also from a library root | `PlexModel.acceptsText` / `typeText` and their tests | |
+| 47 | 2026-12-11 | D9 | Search where the plan or frames leave it open or differ | The no-results heading is "No Results" (the frame `SxQjU`: "No results for “qzx”"); Menu on a result does nothing; Search isn't kept through the close grace; a new answer resets the results' focus; the query field has no inner padding (as the pen draws it; it looks unintended); the no-results icon is a plain magnifying glass (no SF Symbol for the frame's); a focused card's caption sits under the grown card; Native's art tint shows only while a result is focused (the frames tint every state); Native posters at rest have no glass rim; Plex has its own keyboard view (Live TV's uses MMTVL's `Theme`); key 96×80 and field height 84 have no pen variable | The frame's heading with the query; Home's item menu on results; keep the page through the grace; padding `plexSpace24` and an updated frame; a tint from the last focused result | Views, metrics and a few model lines | |
 
 ## Closing
 
