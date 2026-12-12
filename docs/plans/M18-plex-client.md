@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🟡 Phase D done, awaiting approval (approvals 34–50)** · 33 / 42 steps done (**phase D's run began 2026-12-11**, decisions 21–24; phases A, B and C done; *Pending approvals* 20–33 approved 2026-12-11; B3's speed was compared on the mini at C5: Dev is no slower) · Updated 2026-12-11
+**Overall: 🟡 Phase D done, awaiting approval (approvals 34–50)** · 33 / 46 steps done (**phase D's run began 2026-12-11**, decisions 21–24; phases A, B and C done; *Pending approvals* 20–33 approved 2026-12-11; B3's speed was compared on the mini at C5: Dev is no slower) · Updated 2026-12-11
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -37,6 +37,10 @@
 | D8 | Movie, show, season pages: both styles' views | designer | 🟡 Done, pending approval | ✅ PASS (round 2) | `6d764b5` on `m18-plex`; pending approval 45 |
 | D9 | Search: model and both styles' views | implementer, designer | 🟡 Done, pending approval | ✅ PASS (model round 2, views round 1) | `8d4fe72` on `m18-plex`; pending approvals 46, 47 |
 | D10 | Appearance (in Plex) and Settings → Plex | implementer, designer | 🟡 Done, pending approval | ✅ PASS (model round 2, views round 1) | `7703410` on `m18-plex`; pending approvals 48, 49 |
+| D11 | Feedback: Home (the hero follows the focused card, one page slide, captions, one Continue Watching row) | implementer | 🔵 In progress | – | user feedback 2026-12-12, items 2, 3, 4, 6 |
+| D12 | Feedback: the library grid's motion (edge scrolling, an eased stop) | implementer | 🔵 In progress (worktree) | – | items 7, 8 |
+| D13 | Feedback: Cast & Crew takes focus | implementer | 🔵 In progress (worktree) | – | item 5 |
+| D14 | Feedback: art ready when an item opens, and sharp (seed from the card, dwell prefetch, scale from the view, focused-size art) | implementer | ⬜ Not started | – | items 1, 9; after D11–D13 |
 | E1 | `PlexPlayer`: the VOD core on `MPVHandle` | implementer, security | ⬜ Not started | – | |
 | E2 | The playback session: decision, resume, timeline, app wiring | implementer, security | ⬜ Not started | – | |
 | E3 | Player controls: seeking, menus, recovery | implementer | ⬜ Not started | – | |
@@ -2573,6 +2577,56 @@ All answered 2026-12-09 unless marked.
   the counter. `master` is ahead of `origin/master` by plan commits only (not pushed; this
   entry is one commit newer than the copy merged into the branch). Worktrees left:
   `m16-calls`, `m17-probe` (earlier work, untouched), `m18-plex`.
+- **2026-12-12, the user's dev-Mac pass over phase D (Debug build, windowed, mostly Native).**
+  "All tests seem to work fine and can be marked as so for now": the dev-Mac checks of D2–D10
+  count as passed for now (the TV checks stay open). Nine change requests, researched in
+  the code by `qa-deep` (read from code, nothing watched on screen), built as **D11–D14**.
+  They answer pending approvals **38** (the hero's content), **39** (the grid rule) and
+  **44** (cast never focusable): overridden as below.
+  1. **Text a little fuzzy; native resolution.** Every screen is laid out at 1920 × 1080 and
+     drawn with one `scaleEffect` (`Launcher/AppRouter.swift` ~1912; `Theme.scale`); the
+     `-windowed` window is 1280 × 720 (`App/KioskWindowController.swift:36`), a scale of
+     0.667, so glyphs and hairlines fall between pixels: the dev-Mac window is the worst
+     case, the TV (scale 1, 2x) the target. No Plex code rasterises text (every
+     `compositingGroup` is on a glass background or art). Real softness found: the focused
+     card's art is drawn 10 % (Home) or 15 % (library) larger than the bitmap asked for
+     (`PlexHomeModel.swift` ~540, `GridFocus.swift:285`); the library's focused title sits on
+     a half point (`LibraryViewParts.swift:456`); the pixel scale is read from
+     `NSApp.keyWindow ?? mainWindow` (nil while MMTVL is inactive, then the main screen's).
+     **D14:** scale from the hosting view, focused art at its drawn size, the title on whole
+     points. **Unverified:** text on the TV at scale 1 (👤 compare with Settings there).
+  2. **Native's hero** shows the first Recently Added row's items (`HomeContent.swift`
+     155–162, approval 38) whatever card is focused; Down from row 0 moves ~950 pt in 0.2 s
+     and rows enter and leave a 4-row window in place (`HomeNativeView.swift` 177–205).
+     **D11:** the hero's art and words are the focused card's, the hero stays put, the rows
+     are one column with one offset and one curve (~0.4 s, no bounce), sliding up over it.
+  3. **Continue Watching cards have no words** in Native unless focused
+     (`HomeViewParts.swift` 430–435; the frames' stand-in art has titles painted in).
+     **D11:** landscape cards always show the title and "S2 · E4 · Episode Title" or the
+     time left.
+  4. **One row:** `home.continue` and `home.ondeck` are two rows (`HomeContent.swift`
+     172–226). **D11:** merged as Continue Watching (in-progress first, then next up,
+     de-duplicated by key and by show). **Unverified:** whether the user's server already
+     merges them (count the overlap in `/hubs/promoted`).
+  5. **Cast & Crew** is no focus line (`DetailNativeModel.swift` 20–28, `DetailPlexModel`
+     19–25; approval 44); a movie draws it above the rows, so Down scrolls past it.
+     **D13:** a line built from `content.blocks`; Left/Right move; Select does nothing yet.
+  6. **Home's up/down motion:** same cause as 2; Classic gets the single offset too.
+  7. **The grid** pins the focus second from the top (`LibraryLayout.swift` 51–53), so Up
+     scrolls at once. **D12:** edge scrolling (the highlight travels to the last full row,
+     or the top row, before the page moves); the Lab gets the mode. Home keeps its fixed
+     anchor.
+  8. **The stop is abrupt:** a glide's settle can be 25 ms, the grid's ends clip from 4
+     rows/s to 0, a single step is a 0.2 s quadratic (`GridFocus.swift` 195–293). **D12:** a
+     settle of at least 0.25 s with a cubic ease-out, an eased arrival at the ends, steps of
+     ~0.28 s; time-based.
+  9. **An item's art arrives late:** the page gets a new, empty art window, its background
+     key exists only after the metadata, the backdrop draws nothing until then, and opening
+     drops the covered page's decoded art (`PlexModel.swift` ~594, ~784;
+     `PlexArtWindow.swift:122`); nothing is prefetched. **D14:** the page is seeded from the
+     card (art paths, blur colours, the decoded image), art and metadata load together, a
+     ~400 ms dwell on a card warms its metadata and puts its background on disk.
+  Recommended answers taken (pending approvals 51–54).
 - **For the sitting (C5), beyond the step's three checks:** (1) confirm the sync ran: Dev's
   Settings asks for the launcher PIN; (2) the Home's admin profile has a Plex PIN; (3) a
   signed-in `GET https://plex.tv/api/v2/user`: are `home` (bool) and `homeSize` there, and
@@ -2681,6 +2735,10 @@ All answered 2026-12-09 unless marked.
 | 48 | 2026-12-11 | D10 | How Appearance applies and where it differs from L17 and the frames | A style change stays on Appearance and rebuilds the client under it (L17: "rebuilds the client at its home"); Theme and Accent preview on focus and save on Select, the other rows save on each press; re-selecting the chosen accent returns to the theme's own; the description band stays while a grid is open; a check marks the saved preset and a ring the saved accent; the focused preset's ring and every preset's swatch bar use the current accent (the frames: cyan, and each preset's own accent); a theme change switches at once (no fade); the preview block shows a 0.35 art tint and the focused sample card's title; ~60 sizes without a pen variable are in `PlexAppearanceMetrics` | Go Home after a style change; save on focus; a 13th "Theme's Own" accent cell; the frames' band, ring and swatch colours; a cross-fade | Views and a few model lines | |
 | 49 | 2026-12-11 | D10 | Settings → Plex and Clear Plex Cache | Clear Plex Cache also closes the Plex client and ends the session (the next open asks who's watching), keeping the account and every user's Appearance; Audio Output, Advanced Picture and Clear Plex Cache show when signed out too; Home shows only when signed in; Advanced Picture's values are stored for the player (phase E) and do nothing yet; sign-out now leaves stray directories and other users' files under cache names alone | Clear only the art and subtitles and keep the session; hide the rows when signed out; hide Advanced Picture until phase E | `PlexSessionController.clearCache`, Settings rows | |
 | 50 | 2026-12-12 | D (security fix) | Bounds on numbers the server supplies | Counts clamp to 0…10,000,000; durations and offsets to 0…7 days; file sizes to 1 PiB; dimensions to 100,000; a year outside 1…9999, an episode or season number over 100,000, more than 64 channels and marker times outside 0…7 days read as none; a jump list keeps 64 entries of at most 8 UTF-16 units | Other limits (e.g. a larger count for a very large library: the listing itself is already capped by `maxListingItems`) | Constants in `PlexFields.swift` and their tests | |
+| 51 | 2026-12-12 | D11 | Native Home without hero buttons | The hero has no Play / More Info and no pages: Home opens on the first card; Select opens, Play/Pause plays, Menu has the rest | Keep the two buttons as a focus stop above the rows | `HomeNativeModel`, the hero view | |
+| 52 | 2026-12-12 | D11 | Where the focused row sits, and the hero art's size | The focused row sits under the hero's words (fixed anchor); the hero art is asked for at 1920 px wide (it is drawn dimmed under scrims; a 4K one is 33 MB of the 96 MiB window) | Row at the safe top; art at the screen's pixels | One constant each | |
+| 53 | 2026-12-12 | D11 | The merged Continue Watching row | In-progress items in the server's order, then next-up episodes; one entry per show (the in-progress one wins); at most 30; episode cards show the still with a caption | Order by last viewed; show art on episode cards | `HomeContent.rows` | |
+| 54 | 2026-12-12 | D12–D14 | Grid and art details | Edge scrolling replaces the pinned row as the standard (the old rule stays in the Lab); settle ≥ 0.25 s; Select on a cast member does nothing yet; item pages are seeded by the card (no shared PlexKit cache until F1 measures) | Shorter or longer eases; a filmography search; a shared decoded cache | Constants; D14's seed | |
 
 ## Closing
 
