@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🟡 Phase D done, awaiting approval (approvals 34–50)** · 33 / 46 steps done (**phase D's run began 2026-12-11**, decisions 21–24; phases A, B and C done; *Pending approvals* 20–33 approved 2026-12-11; B3's speed was compared on the mini at C5: Dev is no slower) · Updated 2026-12-11
+**Overall: 🟡 Phase D done, awaiting approval (approvals 34–50)** · 36 / 46 steps done (**phase D's run began 2026-12-11**, decisions 21–24; phases A, B and C done; *Pending approvals* 20–33 approved 2026-12-11; B3's speed was compared on the mini at C5: Dev is no slower) · Updated 2026-12-11
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -37,10 +37,10 @@
 | D8 | Movie, show, season pages: both styles' views | designer | 🟡 Done, pending approval | ✅ PASS (round 2) | `6d764b5` on `m18-plex`; pending approval 45 |
 | D9 | Search: model and both styles' views | implementer, designer | 🟡 Done, pending approval | ✅ PASS (model round 2, views round 1) | `8d4fe72` on `m18-plex`; pending approvals 46, 47 |
 | D10 | Appearance (in Plex) and Settings → Plex | implementer, designer | 🟡 Done, pending approval | ✅ PASS (model round 2, views round 1) | `7703410` on `m18-plex`; pending approvals 48, 49 |
-| D11 | Feedback: Home (the hero follows the focused card, one page slide, captions, one Continue Watching row) | implementer | 🔵 In progress | – | user feedback 2026-12-12, items 2, 3, 4, 6 |
-| D12 | Feedback: the library grid's motion (edge scrolling, an eased stop) | implementer | 🔵 In progress (worktree) | – | items 7, 8 |
-| D13 | Feedback: Cast & Crew takes focus | implementer | 🔵 In progress (worktree) | – | item 5 |
-| D14 | Feedback: art ready when an item opens, and sharp (seed from the card, dwell prefetch, scale from the view, focused-size art) | implementer | ⬜ Not started | – | items 1, 9; after D11–D13 |
+| D11 | Feedback: Home (the hero follows the focused card, one page slide, captions, one Continue Watching row) | implementer | 🟡 Done, pending approval | ✅ PASS (round 3) | `8805b57` on `m18-plex`; pending approvals 51–53, 55; 👤 on screen |
+| D12 | Feedback: the library grid's motion (edge scrolling, an eased stop) | implementer | 🟡 Done, pending approval | ✅ PASS (round 2, on the merged tree) | `3ea9026` on `m18-plex`; pending approvals 54, 56; 👤 on screen and in the Lab |
+| D13 | Feedback: Cast & Crew takes focus | implementer | 🟡 Done, pending approval | ✅ PASS | `fc3692a` on `m18-plex`; pending approval 54; 👤 on screen |
+| D14 | Feedback: art ready when an item opens, and sharp (seed from the card, dwell prefetch, scale from the view, focused-size art) | implementer | 🔵 In progress | – | items 1, 9 |
 | E1 | `PlexPlayer`: the VOD core on `MPVHandle` | implementer, security | ⬜ Not started | – | |
 | E2 | The playback session: decision, resume, timeline, app wiring | implementer, security | ⬜ Not started | – | |
 | E3 | Player controls: seeking, menus, recovery | implementer | ⬜ Not started | – | |
@@ -2627,6 +2627,30 @@ All answered 2026-12-09 unless marked.
      card (art paths, blur colours, the decoded image), art and metadata load together, a
      ~400 ms dwell on a card warms its metadata and puts its background on disk.
   Recommended answers taken (pending approvals 51–54).
+- **2026-12-12, D11–D13 built (worktrees `m18-d12`, `m18-d13` merged and removed).** The
+  merged tree: "Test run with 3217 tests in 250 suites passed" twice; Debug, Staging and an
+  unsigned Release build. **D11** (`8805b57`, QA round 3): as the entry above, plus: the
+  hero's words wait the 250 ms rest too; Classic's backdrop waits it as well (its details
+  text follows at once); art fades in over the blur colours; a covered or suspended Home
+  changes no hero and keeps no image. QA found that **the pointer rule (`pointerMoved`) was
+  wired only in Debug and Dev builds** (since D6) though the client runs in Release: now
+  wired in `AppRouter.init` through `PlexHosting.followPointer`, with a source test; and a
+  **parked-pointer cascade** (a hover scrolls, the next row slides under the still pointer):
+  a hover that changed the focus now settles the pointer until it really moves (Home, item
+  pages, the grid, Search's results). The slide (0.4 s), the rest (250 ms) and the hero art
+  width (1920) are named constants, not tokens: a token needs a pen variable (approval 55).
+  **D12** (`3ea9026`, QA round 2): `GridPageRule.edge` is the standard, `.pinned` stays in
+  the Lab (Rewind switches; the record has a 21st field `pageRule`); `GridGlidePath`: settle
+  on the first whole row ≥ 0.5 row ahead, 0.25–0.6 s, speed-continuous, never overshooting
+  (a cubic Hermite when the pure cubic would exceed 0.6 s); eased arrival at both ends; a
+  step is 0.28 s cubic; a jump puts its row at the top; Channel keys page with the focus
+  keeping its place; QA's numeric sweep (29,568 cases, irregular frames) held; fixed from
+  QA: Reduce Motion kept the top still during a held glide (focus off screen), the drawn
+  top could leave the page after a shrinking count, a glide onto a short last row snapped
+  the column. **D13** (`fc3692a`): `PlexDetailLine.cast`, lines built from
+  `content.blockLines`; the cast row is no longer clipped (like card rows). **Unverified
+  (👤):** everything on screen (no agent can capture the screen); the demo log has no
+  per-step focus line, so the cast stop on an item page was checked by tests only.
 - **For the sitting (C5), beyond the step's three checks:** (1) confirm the sync ran: Dev's
   Settings asks for the launcher PIN; (2) the Home's admin profile has a Plex PIN; (3) a
   signed-in `GET https://plex.tv/api/v2/user`: are `home` (bool) and `homeSize` there, and
@@ -2739,6 +2763,8 @@ All answered 2026-12-09 unless marked.
 | 52 | 2026-12-12 | D11 | Where the focused row sits, and the hero art's size | The focused row sits under the hero's words (fixed anchor); the hero art is asked for at 1920 px wide (it is drawn dimmed under scrims; a 4K one is 33 MB of the 96 MiB window) | Row at the safe top; art at the screen's pixels | One constant each | |
 | 53 | 2026-12-12 | D11 | The merged Continue Watching row | In-progress items in the server's order, then next-up episodes; one entry per show (the in-progress one wins); at most 30; episode cards show the still with a caption | Order by last viewed; show art on episode cards | `HomeContent.rows` | |
 | 54 | 2026-12-12 | D12–D14 | Grid and art details | Edge scrolling replaces the pinned row as the standard (the old rule stays in the Lab); settle ≥ 0.25 s; Select on a cast member does nothing yet; item pages are seeded by the card (no shared PlexKit cache until F1 measures) | Shorter or longer eases; a filmography search; a shared decoded cache | Constants; D14's seed | |
+| 55 | 2026-12-12 | D11 | Home details | Classic's backdrop also waits the 250 ms rest (its text follows at once); two in-progress episodes of one show give one card; the slide, rest and hero art width are code constants until the pen file has variables for them | Classic unchanged; both episodes shown; a designer step adds the tokens | `PlexHomeModel`, `HomeContent`, `design/plex.pen` | |
+| 56 | 2026-12-12 | D12 | Grid details | A jump-list jump puts the letter's row at the top; Channel Up/Down move a page with the focus keeping its place; a settle is capped at 0.6 s | Least-scroll jump; the literal edge rule after paging; no cap (up to ~1.1 s at 4 rows/s) | `GridFocus.swift` constants | |
 
 ## Closing
 
