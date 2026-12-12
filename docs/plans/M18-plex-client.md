@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🟡 Phase D done, awaiting approval (approvals 34–50)** · 37 / 51 steps done (**phase D's run began 2026-12-11**, decisions 21–24; phases A, B and C done; *Pending approvals* 20–33 approved 2026-12-11; B3's speed was compared on the mini at C5: Dev is no slower) · Updated 2026-12-11
+**Overall: 🟡 Phase D done, awaiting approval (approvals 34–50)** · 38 / 51 steps done (**phase D's run began 2026-12-11**, decisions 21–24; phases A, B and C done; *Pending approvals* 20–33 approved 2026-12-11; B3's speed was compared on the mini at C5: Dev is no slower) · Updated 2026-12-11
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -41,7 +41,7 @@
 | D12 | Feedback: the library grid's motion (edge scrolling, an eased stop) | implementer | 🟡 Done, pending approval | ✅ PASS (round 2, on the merged tree) | `3ea9026` on `m18-plex`; pending approvals 54, 56; 👤 on screen and in the Lab |
 | D13 | Feedback: Cast & Crew takes focus | implementer | 🟡 Done, pending approval | ✅ PASS | `fc3692a` on `m18-plex`; pending approval 54; 👤 on screen |
 | D14 | Feedback: art ready when an item opens, and sharp (seed from the card, dwell prefetch, scale from the view, focused-size art) | implementer, security | 🟡 Done, pending approval | ✅ PASS (round 2 + the final pass) | `4ca13c0` on `m18-plex`; pending approval 57; security review of D11–D14: nothing medium or above; 👤 on screen |
-| D15 | Approvals 34, 37: Classic's rail has the user's avatar at the top for Switch User; the shell follows the frames (icons, initials, pen variables for its sizes and shadows; a kids library uses the movie glyph) | designer | 🔵 In progress (worktree `m18-d15`) | | |
+| D15 | Approvals 34, 37: Classic's rail has the user's avatar at the top for Switch User; the shell follows the frames (icons, initials, pen variables for its sizes and shadows; a kids library uses the movie glyph) | designer | ✅ Done | ✅ PASS | `40e6673` on `m18-plex`; 21 new pen variables (154); SF Symbols chosen against the frames' icons; 👤 icons and avatar by eye |
 | D16 | Approval 43: grid focus zoom 1.2; each library has Recommended (Continue Watching, Recently Added and New Releases of that library) beside its grid | implementer | 🔵 In progress (worktree `m18-d16`) | | |
 | D17 | Approval 45: clear logos for titles; cast pictures through the server, if it can fetch them | implementer, security | 🔵 In progress (worktree `m18-d17`) | | |
 | D18 | Approval 47: Search takes a real keyboard's typing | implementer | 🔵 In progress (worktree `m18-d18`) | | |
