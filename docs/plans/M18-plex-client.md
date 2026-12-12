@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress** · 33 / 42 steps done (**phase D's run began 2026-12-11**, decisions 21–24; phases A, B and C done; *Pending approvals* 20–33 approved 2026-12-11; B3's speed was compared on the mini at C5: Dev is no slower) · Updated 2026-12-11
+**Overall: 🟡 Phase D done, awaiting approval (approvals 34–50)** · 33 / 42 steps done (**phase D's run began 2026-12-11**, decisions 21–24; phases A, B and C done; *Pending approvals* 20–33 approved 2026-12-11; B3's speed was compared on the mini at C5: Dev is no slower) · Updated 2026-12-11
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -48,7 +48,7 @@
 | F3 | Dev build 2 and TV sitting 2 (fixes and Dev build 3 if needed) | human, release | ⬜ Not started | – | |
 | F4 | Docs | doc | ⬜ Not started | – | |
 | F5 | PR, merge, release 1.5.0, the tile switches over | human, release | ⬜ Not started | – | |
-| – | Final QA | qa | 🔵 Sections B and C passed | ✅ PASS (B4–B9, `accde52...bf6620d`); ✅ PASS (C1–C4, `7893a0c...9ee2a74`) | 2026-12-11, phase C: 2784 tests × 3, all passing, nothing flaky; Debug, Staging, unsigned Release (no demo / Lab / Plex Check strings); `test_variant.sh` 143, `test_release_checks.sh` 72, `test_make_appcast.sh` 50; security review of the range: nothing at medium or above. Phase B: 2551 × 3, hardening `ca17eea` 2567 × 3, `ed4c120` 2570. The whole-branch pass comes at F |
+| – | Final QA | qa | 🔵 Sections B, C and D passed | ✅ PASS (B4–B9, `accde52...bf6620d`); ✅ PASS (C1–C4, `7893a0c...9ee2a74`); ✅ PASS (D1–D10, `60f378f...bc10bcf`) | 2026-12-11, phase C: 2784 tests × 3, all passing, nothing flaky; Debug, Staging, unsigned Release (no demo / Lab / Plex Check strings); `test_variant.sh` 143, `test_release_checks.sh` 72, `test_make_appcast.sh` 50; security review of the range: nothing at medium or above. Phase B: 2551 × 3, hardening `ca17eea` 2567 × 3, `ed4c120` 2570. The whole-branch pass comes at F 2026-12-12, phase D: range QA PASS and security review (1 medium, fixed in `bc10bcf`; no high or critical); after the fix round 3168 tests × 2, all passing; Staging and unsigned Release build; Release has no demo, lab or placeholder strings |
 | – | Close-out & archive | orchestrator | ⬜ Not started | – | |
 
 Legend: ⬜ Not started · 🔵 In progress · ✅ Done · 🟡 Done, pending approval · 🔴 Blocked ·
@@ -57,7 +57,7 @@ QA column: ✅ PASS · ❌ FAIL (round n) · – not run.
 
 This table is the source of truth for progress; the step checkboxes below mirror it.
 
-> **Next session starts here:** **Phase D's run began 2026-12-11** (decisions 21–24): D1 → D2 in the worktree `m18-plex`, then D3 → D4 there beside D5 → D6 in the worktree `m18-d-library` (merged back after D4), then D7 → D8 → D9 → D10; at the end the run merges `master` and runs gitleaks, and the user runs `release.sh --dev`. The Status table says which step is next. D1 is done (`138dd18`, 2856 tests, the one known failure; pending approvals 34–36); D2 is done (`351996e`). D1–D6 are done and on `m18-plex` (the Library chain merged as `4386db6`; the worktree `m18-d-library` and its branch are removed). D7, D8 and D9 are done (`9e549e4`, `6d764b5`, `8d4fe72`). D10 is done (`7703410`): **all of phase D is built.** **In flight:** the range QA and the security review over `60f378f...m18-plex`, then the end-of-run steps (merge `master`, gitleaks; no build, no deploy) in the worktree `m18-d-library` (branch `m18-d-library`, cut from `351996e`, uncommitted work there, **not merged back**: after D4 is committed, apply its diff with `git apply --3way`, copy its untracked files, rebuild, re-test). Earlier: **phase A is done** (2026-12-10). A2's answers are in findings E
+> **Next session starts here:** **Phase D's run began 2026-12-11** (decisions 21–24): D1 → D2 in the worktree `m18-plex`, then D3 → D4 there beside D5 → D6 in the worktree `m18-d-library` (merged back after D4), then D7 → D8 → D9 → D10; at the end the run merges `master` and runs gitleaks, and the user runs `release.sh --dev`. The Status table says which step is next. D1 is done (`138dd18`, 2856 tests, the one known failure; pending approvals 34–36); D2 is done (`351996e`). D1–D6 are done and on `m18-plex` (the Library chain merged as `4386db6`; the worktree `m18-d-library` and its branch are removed). D7, D8 and D9 are done (`9e549e4`, `6d764b5`, `8d4fe72`). D10 is done (`7703410`): **all of phase D is built.** The range QA and the security review passed (fixes in `bc10bcf`); `master` is merged into `m18-plex` and the gitleaks scans are clean (see the 2026-12-12 entry). **Nothing is in flight. Next:** the user answers pending approvals 34–50 and does the phase's dev-Mac checks (*Manual verification*, D2–D10); a Dev build (`scripts/release.sh --dev` in Terminal, then `scripts/deploy-mm.sh --dev`) is the user's to run or approve; then `/build-plan` phase E (E1 first) in a fresh session in the worktree `m18-d-library` (branch `m18-d-library`, cut from `351996e`, uncommitted work there, **not merged back**: after D4 is committed, apply its diff with `git apply --3way`, copy its untracked files, rebuild, re-test). Earlier: **phase A is done** (2026-12-10). A2's answers are in findings E
 > ("A2's answers"): Q44 is answered, the server enforces a managed user's filters, and Home users
 > go ahead with one rule (image requests only from the current user's own metadata). The design
 > is approved (`design/plex.pen` at `e3f12de` on `master`, 122 frames, 133 variables, 17 themes);
@@ -2518,6 +2518,47 @@ All answered 2026-12-09 unless marked.
   **Left, minor:** the contrast tests measure against the page background, not over art or
   material; CLAUDE.md doesn't document M18's settings or `plex-users.json` yet (close-out
   of the milestone, F-phase doc step).
+- **2026-12-12, phase D's range QA and security review (fixes: `bc10bcf` on `m18-plex`).**
+  **Range QA** (`60f378f...7703410`): PASS; Staging and an unsigned Release build; `strings`
+  finds no demo, lab or demo-command code in Release; one end-to-end Demo run per style
+  (Classic, Native Side, Native Top: Home → item → library → Sort → Search → Appearance →
+  Home) with no SwiftUI fault and no title, name or query in the log. The full suite ran
+  three times: 3154 passed twice, and once `PlexArtWarmerTests/
+  stopsOnActivityAndCarriesOnAtTheNextIdleSpell()` (B8's, wall-clock waits) failed in a run
+  that took 69 s. **Security review** (medium and above, one pass): **one medium**: a
+  hostile server could crash MMTVL through a library's jump list (`jumpEntries` summed the
+  server's `firstCharacter` sizes; `[Int.max, 1]` traps, in Release too, on every try), and
+  the jump key had no length cap; lows: `LibraryModel.click(index:)` didn't refuse under an
+  open menu (the view's dim layer did), the shown total was unclamped, Search's text now
+  rides the 60 s grace with the user's other pages (the approved grace design). Found
+  sound: every new PlexKit call's request building (fixed paths, plain-key ids, allow-listed
+  field names, values encoded by the kit, host / scheme / port re-checked, the token only
+  in headers, the 401 latch), scrobble / stream selection (own server only, a fresh press
+  only), per-user isolation, Clear Plex Cache, phone text, server text (no Markdown or
+  links: every `Text` takes a `String`), art (the transcoder only), the demo (never the real
+  account, prefs or caches), the new settings (closed enums), logging. **Fixed in
+  `bc10bcf`, QA PASS** ("Test run with 3168 tests in 250 suites passed", twice; the warmer
+  test 30 runs in a loop, 30 passes): server numbers are bounded at decode
+  (`PlexFields.maxCount` 10,000,000, `maxIndex` 100,000, `maxMilliseconds` 7 days,
+  `maxFileBytes` 1 PiB, `maxBitrate`, `maxDimension` 100,000, channels 64; a year outside
+  1…9999, an index over 100,000 and marker times outside 0…7 days read as none; a negative
+  `viewOffset` as 0; pending approval 50), jump keys cut to 8 UTF-16 units and at most 64
+  entries, `jumpEntries` adds with an overflow check and falls back to the items' own
+  letters, a version's part-size sum saturates; the two lows; `PlexArtWarmer.idleWait` is
+  injected (default `Task.sleep`) so its test is gate-driven; `dropUserPages()` also resets
+  the shell's content (the last user's library names stayed in memory until the next
+  open); **the C1 placeholder page is removed** (a route without its page shows the loading
+  skeleton; `homeButtonFocused` and its Select-opens-Search are gone); Home's menu and the
+  navigation's hover take their siblings' gates; three log tests can't pass on an empty
+  log; held Select / Play-Pause repeating on Search's keyboard is pinned as intended.
+  **Left as decided:** a held Back with no menu open may pop several pages (D1's rule).
+  **Left, minor:** the legacy `PlexAPI.Metadata` (the home shelf) reads its numbers
+  unbounded (its one sum clamps first); `-test-iterations` does nothing for Swift Testing
+  (loop `test-without-building` instead). **Noted, outside the phase:** `PlexAccount.swift`
+  ~261 logs "Connected to Plex server at <host>" where a `plex.direct` host embeds the
+  server's LAN address and a machine hash: within the rule (URI host only), the user's
+  call whether to shorten it. **F2** (the branch's security review before release) still
+  runs after phase E.
 - **For the sitting (C5), beyond the step's three checks:** (1) confirm the sync ran: Dev's
   Settings asks for the launcher PIN; (2) the Home's admin profile has a Plex PIN; (3) a
   signed-in `GET https://plex.tv/api/v2/user`: are `home` (bool) and `homeSize` there, and
@@ -2625,6 +2666,7 @@ All answered 2026-12-09 unless marked.
 | 47 | 2026-12-11 | D9 | Search where the plan or frames leave it open or differ | The no-results heading is "No Results" (the frame `SxQjU`: "No results for “qzx”"); Menu on a result does nothing; Search isn't kept through the close grace; a new answer resets the results' focus; the query field has no inner padding (as the pen draws it; it looks unintended); the no-results icon is a plain magnifying glass (no SF Symbol for the frame's); a focused card's caption sits under the grown card; Native's art tint shows only while a result is focused (the frames tint every state); Native posters at rest have no glass rim; Plex has its own keyboard view (Live TV's uses MMTVL's `Theme`); key 96×80 and field height 84 have no pen variable | The frame's heading with the query; Home's item menu on results; keep the page through the grace; padding `plexSpace24` and an updated frame; a tint from the last focused result | Views, metrics and a few model lines | |
 | 48 | 2026-12-11 | D10 | How Appearance applies and where it differs from L17 and the frames | A style change stays on Appearance and rebuilds the client under it (L17: "rebuilds the client at its home"); Theme and Accent preview on focus and save on Select, the other rows save on each press; re-selecting the chosen accent returns to the theme's own; the description band stays while a grid is open; a check marks the saved preset and a ring the saved accent; the focused preset's ring and every preset's swatch bar use the current accent (the frames: cyan, and each preset's own accent); a theme change switches at once (no fade); the preview block shows a 0.35 art tint and the focused sample card's title; ~60 sizes without a pen variable are in `PlexAppearanceMetrics` | Go Home after a style change; save on focus; a 13th "Theme's Own" accent cell; the frames' band, ring and swatch colours; a cross-fade | Views and a few model lines | |
 | 49 | 2026-12-11 | D10 | Settings → Plex and Clear Plex Cache | Clear Plex Cache also closes the Plex client and ends the session (the next open asks who's watching), keeping the account and every user's Appearance; Audio Output, Advanced Picture and Clear Plex Cache show when signed out too; Home shows only when signed in; Advanced Picture's values are stored for the player (phase E) and do nothing yet; sign-out now leaves stray directories and other users' files under cache names alone | Clear only the art and subtitles and keep the session; hide the rows when signed out; hide Advanced Picture until phase E | `PlexSessionController.clearCache`, Settings rows | |
+| 50 | 2026-12-12 | D (security fix) | Bounds on numbers the server supplies | Counts clamp to 0…10,000,000; durations and offsets to 0…7 days; file sizes to 1 PiB; dimensions to 100,000; a year outside 1…9999, an episode or season number over 100,000, more than 64 channels and marker times outside 0…7 days read as none; a jump list keeps 64 entries of at most 8 UTF-16 units | Other limits (e.g. a larger count for a very large library: the listing itself is already capped by `maxListingItems`) | Constants in `PlexFields.swift` and their tests | |
 
 ## Closing
 
