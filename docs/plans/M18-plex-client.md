@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 Phase D: feedback round 3 and real-size layout (D25–D44 planned 2026-12-14; D25–D30 done; D31, the pilot, in flight); approvals 52–66 open** · 53 / 76 steps done (**phase D's run began 2026-12-11**, decisions 21–24; phases A, B and C done; *Pending approvals* 20–33 approved 2026-12-11; B3's speed was compared on the mini at C5: Dev is no slower) · Updated 2026-12-14
+**Overall: 🔵 Phase D: feedback round 3 and real-size layout (D25–D44 planned 2026-12-14; D25–D31 built; D32 next); approvals 52–67 open** · 54 / 76 steps done (**phase D's run began 2026-12-11**, decisions 21–24; phases A, B and C done; *Pending approvals* 20–33 approved 2026-12-11; B3's speed was compared on the mini at C5: Dev is no slower) · Updated 2026-12-14
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -57,7 +57,7 @@
 | D28 | Real-size layout: `CanvasUnit`, `CanvasHost` at the five scale sites, the switch | implementer | ✅ Done | ✅ PASS | `c7cda74`; 3387 tests; byte-equal to the old scaling at 1920 and 3840; minors carried to D29 (the source test is line-based; no render at a non-16:9 window); 👤 a glance at the menus, a toast and Live TV's video placement |
 | D29 | Real-size layout: font specs (`CanvasFont`, `.canvasFont`) | implementer | ✅ Done | ✅ PASS | `1096eaf`; 3396 tests; the 120 `Theme` font sites already use `.canvasFont`; two text styles kept at unit 1 (see *Deviations*) |
 | D30 | Real-size layout: DesignSystem and every font site | implementer | ✅ Done | ✅ PASS | `d9989a8`; 3402 tests, three runs; no `.font(` outside `CanvasUnit.swift` (a source test pins it); minor: a stale token name in a comment at `roku/components/theme/Theme.bs:143` |
-| D31 | Real-size layout, pilot: power menu, tile menu, PIN; the three mechanical tests | implementer | 🔵 In progress | – | 👤 compare on the dev Mac; stop if the layout test isn't reliable |
+| D31 | Real-size layout, pilot: power menu, tile menu, PIN; the three mechanical tests | implementer | 🟡 Built, awaiting approval (67) | ✅ PASS (fix rounds: QA running) | `bb7b6f1`, tests `657fdc9`; 3416 tests, five runs; the stop rule did not trigger; 👤 the three screens on the dev Mac, with and without `-canvasRealSize NO` |
 | D32 | Real-size layout: Settings | implementer | ⬜ Not started | – | |
 | D33 | Real-size layout: the toast panel and the YouTube overlay | implementer | ⬜ Not started | – | |
 | D34 | Real-size layout: Launcher (home, top shelf, carousel, onboarding) | implementer | ⬜ Not started | – | |
@@ -91,7 +91,7 @@ QA column: ✅ PASS · ❌ FAIL (round n) · – not run.
 
 This table is the source of truth for progress; the step checkboxes below mirror it.
 
-> **Next session starts here:** **Feedback round 3 and real-size layout (2026-12-14, decisions 31–33): D25–D27 are done (`1c9b554`, `7a0c1de`, `cdb9d0f` on `m18-plex`; QA of D26's fix round and D27 was running when this was written). D28 and D29 are done too (`c7cda74`, `1096eaf`). D30 is done (`d9989a8`). **D31** (the pilot: power menu, tile menu, PIN at real size, and the three mechanical tests; it has the plan's stop rule) was in flight, uncommitted in `m18-plex`, when this was written; then D32 → D42 (real-size layout, before phase E), D43 (art audit), D44 (gated). Read the "feedback round 3" entry under *Deviations* and the steps at the end of *Phase D*.** Before that: **Feedback round 2 is built (2026-12-14): D20 `dc562a4`, D21 `07881cc`, D23 `9e1b79c`, D22 `22f862c`, D24 `f6047a2` on `m18-plex` (local, not pushed), 3353 tests; the range QA and security review passed; `master` is merged into `m18-plex` and the gitleaks scans are run (see the 2026-12-14 run entry under *Deviations*). Nothing is in flight; the worktrees `m18-d22`, `-d23`, `-d24` are gone. Next: the user looks on the dev Mac (*Manual verification*, "Feedback round 2"; D24 changed nothing visible: its fix didn't work and is off by default), answers pending approvals 52–66, and runs `scripts/release.sh --dev` when they want it on the mini; then `/build-plan` phase E from E1.** Was: Feedback round 2 is planned (2026-12-14): `/build-plan docs/plans/M18-plex-client.md` steps D20–D24**, in a new session in the worktree `.claude/worktrees/m18-plex` (branch `m18-plex`, HEAD `db77626`, clean but for the untracked `Packages/PlexKit/Package.resolved` and `build-release/`, which are left alone). Read the 2026-12-14 entry under *Deviations & questions* (the findings, with `file:line`), then the five steps at the end of *Phase D*. Ask *Decisions needed* 25–28 first. Order: D20 → D21 in the worktree `m18-plex`; D22, D23 and D24 each in a worktree cut by hand from `m18-plex`, merged back in the order D23, D22, D24 with the full suite after each merge. Verify with `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test` (3312 tests at `db77626`). After the round: range QA, the user's dev-Mac look (*Manual verification*, "Feedback round 2"), then phase E from E1. Phase E's old note about the worktree `m18-d-library` below is stale: that worktree is gone. **Earlier:** **Phase D's run began 2026-12-11** (decisions 21–24): D1 → D2 in the worktree `m18-plex`, then D3 → D4 there beside D5 → D6 in the worktree `m18-d-library` (merged back after D4), then D7 → D8 → D9 → D10; at the end the run merges `master` and runs gitleaks, and the user runs `release.sh --dev`. The Status table says which step is next. D1 is done (`138dd18`, 2856 tests, the one known failure; pending approvals 34–36); D2 is done (`351996e`). D1–D6 are done and on `m18-plex` (the Library chain merged as `4386db6`; the worktree `m18-d-library` and its branch are removed). D7, D8 and D9 are done (`9e549e4`, `6d764b5`, `8d4fe72`). D10 is done (`7703410`): **all of phase D is built.** The range QA and the security review passed (fixes in `bc10bcf`); `master` is merged into `m18-plex` (`e55bcda`, local, not pushed) and the gitleaks scans show only one false positive in an old commit (see the 2026-12-12 entries). **Nothing is in flight. Next:** the user answers pending approvals 34–50 and does the phase's dev-Mac checks (*Manual verification*, D2–D10); a Dev build (`scripts/release.sh --dev` in Terminal, then `scripts/deploy-mm.sh --dev`) is the user's to run or approve; then `/build-plan` phase E (E1 first) in a fresh session in the worktree `m18-d-library` (branch `m18-d-library`, cut from `351996e`, uncommitted work there, **not merged back**: after D4 is committed, apply its diff with `git apply --3way`, copy its untracked files, rebuild, re-test). Earlier: **phase A is done** (2026-12-10). A2's answers are in findings E
+> **Next session starts here:** **Feedback round 3 and real-size layout (2026-12-14, decisions 31–33): D25–D27 are done (`1c9b554`, `7a0c1de`, `cdb9d0f` on `m18-plex`; QA of D26's fix round and D27 was running when this was written). D28 and D29 are done too (`c7cda74`, `1096eaf`). D30 and D31 are done (`d9989a8`, `bb7b6f1`; D31 is 🟡 on pending approval 67). **Next: D32** (Settings), following the recipe in "D31 as built"; D32–D37 touch separate folders and may run side by side in worktrees; then D38 → D42 (real-size layout, before phase E), D43 (art audit), D44 (gated). Read the "feedback round 3" entry under *Deviations* and the steps at the end of *Phase D*.** Before that: **Feedback round 2 is built (2026-12-14): D20 `dc562a4`, D21 `07881cc`, D23 `9e1b79c`, D22 `22f862c`, D24 `f6047a2` on `m18-plex` (local, not pushed), 3353 tests; the range QA and security review passed; `master` is merged into `m18-plex` and the gitleaks scans are run (see the 2026-12-14 run entry under *Deviations*). Nothing is in flight; the worktrees `m18-d22`, `-d23`, `-d24` are gone. Next: the user looks on the dev Mac (*Manual verification*, "Feedback round 2"; D24 changed nothing visible: its fix didn't work and is off by default), answers pending approvals 52–66, and runs `scripts/release.sh --dev` when they want it on the mini; then `/build-plan` phase E from E1.** Was: Feedback round 2 is planned (2026-12-14): `/build-plan docs/plans/M18-plex-client.md` steps D20–D24**, in a new session in the worktree `.claude/worktrees/m18-plex` (branch `m18-plex`, HEAD `db77626`, clean but for the untracked `Packages/PlexKit/Package.resolved` and `build-release/`, which are left alone). Read the 2026-12-14 entry under *Deviations & questions* (the findings, with `file:line`), then the five steps at the end of *Phase D*. Ask *Decisions needed* 25–28 first. Order: D20 → D21 in the worktree `m18-plex`; D22, D23 and D24 each in a worktree cut by hand from `m18-plex`, merged back in the order D23, D22, D24 with the full suite after each merge. Verify with `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test` (3312 tests at `db77626`). After the round: range QA, the user's dev-Mac look (*Manual verification*, "Feedback round 2"), then phase E from E1. Phase E's old note about the worktree `m18-d-library` below is stale: that worktree is gone. **Earlier:** **Phase D's run began 2026-12-11** (decisions 21–24): D1 → D2 in the worktree `m18-plex`, then D3 → D4 there beside D5 → D6 in the worktree `m18-d-library` (merged back after D4), then D7 → D8 → D9 → D10; at the end the run merges `master` and runs gitleaks, and the user runs `release.sh --dev`. The Status table says which step is next. D1 is done (`138dd18`, 2856 tests, the one known failure; pending approvals 34–36); D2 is done (`351996e`). D1–D6 are done and on `m18-plex` (the Library chain merged as `4386db6`; the worktree `m18-d-library` and its branch are removed). D7, D8 and D9 are done (`9e549e4`, `6d764b5`, `8d4fe72`). D10 is done (`7703410`): **all of phase D is built.** The range QA and the security review passed (fixes in `bc10bcf`); `master` is merged into `m18-plex` (`e55bcda`, local, not pushed) and the gitleaks scans show only one false positive in an old commit (see the 2026-12-12 entries). **Nothing is in flight. Next:** the user answers pending approvals 34–50 and does the phase's dev-Mac checks (*Manual verification*, D2–D10); a Dev build (`scripts/release.sh --dev` in Terminal, then `scripts/deploy-mm.sh --dev`) is the user's to run or approve; then `/build-plan` phase E (E1 first) in a fresh session in the worktree `m18-d-library` (branch `m18-d-library`, cut from `351996e`, uncommitted work there, **not merged back**: after D4 is committed, apply its diff with `git apply --3way`, copy its untracked files, rebuild, re-test). Earlier: **phase A is done** (2026-12-10). A2's answers are in findings E
 > ("A2's answers"): Q44 is answered, the server enforces a managed user's filters, and Home users
 > go ahead with one rule (image requests only from the current user's own metadata). The design
 > is approved (`design/plex.pen` at `e3f12de` on `master`, 122 frames, 133 variables, 17 themes);
@@ -1468,7 +1468,7 @@ written real-size from the start.
   leaves.
   - Done when: the scale-1 identity test (D31's test 1, built here for a few fixtures) passes;
     nothing on screen changes yet (the hosts still magnify).
-- [ ] **D31. Pilot: power menu, tile menu, PIN** `[implementer]` (about 60 sites, two of the five
+- [x] **D31. Pilot: power menu, tile menu, PIN** `[implementer]` (about 60 sites, two of the five
   hosts): convert the length sites to `u(…)`, give default-spacing stacks an explicit spacing
   (102 app-wide use the system default, which is in points), add the families to the migrated
   set. **Build the three mechanical tests** every later step reuses:
@@ -3426,6 +3426,45 @@ All answered 2026-12-09 unless marked.
   pass alone). D30's render tests use one 1x full-canvas render and small windows; D31's kit
   must be serialized and keep renders small, and every step reports three full runs.
 
+- **2026-12-15, D31 as built (the pilot), and the recipe for D32–D41.** `CanvasLayout.migrated`
+  = tile menu, power menu, PIN; `CanvasHost(realSize:)` lets a test render a family both ways
+  (no app caller passes it). `Glass.swift` converts inside: the rim's width is `u(…)`, a rounded
+  panel's or rim's radius is `cornerRadius × unit` **unsnapped** (Settings passes 29.63);
+  `glassPanel(in:)` takes a shape already in points (the home dock's radius needs `u(…)` in
+  D34). 57 `u(…)` calls in the three views; no default-spacing stack among them; PIN's
+  `Spacer()` became `Spacer(minLength: 0)`. **Recipe:** (1) `@Environment(\.canvasUnit) private
+  var u`; (2) wrap every length at the SwiftUI call, a ternary inside (`u(c ? a : b)`), a minus
+  outside; (3) token × unitless fraction is `u(token) * fraction`, never `u(token * fraction)`
+  (snapping a fractional product changes unit 1); (4) MMTVL's own modifiers take canvas units
+  and convert inside; (5) a value already converted gets `// unit: <why>`; (6) each length on
+  the line of its call (the scan is line-based); (7) add the file to
+  `CanvasLengthSourceTests.migratedFiles` and the family to `migrated`; (8) freeze the old
+  views as test copies first and run test 1 against the unchanged views to prove the copies;
+  (9) tests from `MMTVLTests/CanvasMigrationKit.swift`: identity at scale 1 (crops; 2x for one
+  state), `layerIdentityAtScaleOne`, `layoutDifferences` on every fixture, `sharpness` on a
+  text-only crop. **Test 2** (pending approval 67) reads the layer trees of a 3840 × 2160
+  window without drawing a bitmap; of nine conversions removed on purpose it caught seven (not
+  the rim's width or a row's radius: no layer's bounds change; the source scan catches those).
+  **Test 3:** 1.572 (tile menu), 1.604 (PIN text) against a bar of 1.5: thin; vector shapes are
+  redrawn sharp either way, so crops are text only. **Liquid Glass** makes `layer.render(in:)`
+  return a blank bitmap: bitmap tests set `glassStyle` solid (`CanvasMigration.bitmapSafe`); real
+  glass is checked by layer frames and by eye. **Flaky tests found and fixed** (`657fdc9`;
+  `qa-deep` reproduced the first): the render suites add main-actor time to the full run
+  (19 s → 42 s, 33 s after the kit's compare became one `memcmp`), which stretched real-time
+  windows in `PlexItemSeedTests` (the page's real 10 s placeholder limit; now a fake clock),
+  `eventually` / `drive` (wall-clock deadlines; now poll counts) and `RemoteServerTests/
+  silentSocketsTimeOutAndFreeTheirSlots` (a 2 s sign-in timeout; now 5 s, minimum-then-poll).
+  Not app bugs. **Still exposed, not fixed** (fixed sleeps before a positive expectation):
+  `RemoteServerTests.swift:155` (0.5 s timeout), `:436`; `AppRouterTests.swift:889`;
+  `PlexHomeModelTests.swift:426–509`; `PlexKit/PlexArtWindowTests.swift:70–228`;
+  `SiriRemoteGesturesTests.swift:586`; `PointerRevealTests.swift:243`; `MPVOptionsTests.swift:276,
+  530, 584`; `PlexKit/PlexArtTestSupport.swift:77`; `PlexTransportTests.swift:253`;
+  `PlexArtStoreTests.swift:650`. Each later step reports five full runs; fix one when it fails.
+  **By eye (dev Mac, full screen, with and without `-canvasRealSize NO`):** the three screens'
+  text and lock symbols sharp; glass panels, rims and the PIN dial's glow as before; the shake
+  distance; the dim behind the menus and hover/click targets; the 1280 × 720 window (no
+  clipping, rims visible); the TV unchanged at the next Dev build.
+
 ## Pending approvals
 
 | # | Date | Step | Question | Taken (recommended) | Alternatives | Effect if overridden | Approved? |
@@ -3496,6 +3535,7 @@ All answered 2026-12-09 unless marked.
 | 64 | 2026-12-14 | D22 | The library prewarm's details | The listing warmed is the user's saved sort and filters for that library (what the page asks at open), default when none; only counted, non-empty libraries; 15 minutes kept per library; closing the client cancels a run | Always the default sort with no filters, as the step's text says (then a user with a saved sort gets no benefit) | One line in `PlexModel.prewarmPlan` | |
 | 65 | 2026-12-14 | D23 | Classic's facts row is wider than its column on some real movies | The badges keep their width and the genres truncate with "…" (`layoutPriority(1)`) | Show at most two genres in Classic; a shorter chip in Classic ("Atmos 7.1"); accept the squeeze | One line in `DetailPlexView.facts` and one test | |
 | 66 | 2026-12-14 | D24 | Soft text when the canvas is magnified: the override and both fallbacks failed | Keep item 1's plumbing behind a switch that is off by default (`-canvasNativeText YES`, Debug and Dev only); stop, as the step says. Sharp text on a display wider than the canvas would need a real-size layout, outside M18 | Remove the dead override and its source test; plan a real-size layout as its own milestone; `.drawingGroup()` on the canvas (untested, flattens content) | None on the TV (canvas scale 1); the dev Mac's full screen looks as before | |
+| 67 | D31: the layout test's tolerance | Per edge, for every layer: 2 % of the layer's size on that axis (5 % vertically for text and symbols) + one canvas unit + 1 pt, with the layer trees required to correspond in count and kind. The plan's 0.01 pt for non-text layers is unreachable: anything laid out after text moves by a point or two when the text is real size (the PIN slots sit 1 pt lower; the keypad's glass is 342 × 616 magnified, 339 × 620 real). Bitmap tests draw panels solid, since Liquid Glass renders blank offscreen | Keep 0.01 pt and exempt layers by hand (brittle); or the bitmap-downsample fallback | A missed conversion of about 3 canvas units or less, a stroke width or a radius isn't caught by the layout test, only by the source scan (`CanvasLengthSourceTests`) and by eye |
 
 ## Closing
 
