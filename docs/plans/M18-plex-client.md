@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 Phase D: feedback round 3 and real-size layout (D25–D44 planned 2026-12-14; D25–D31 built; D32 next); approvals 52–67 open** · 54 / 76 steps done (**phase D's run began 2026-12-11**, decisions 21–24; phases A, B and C done; *Pending approvals* 20–33 approved 2026-12-11; B3's speed was compared on the mini at C5: Dev is no slower) · Updated 2026-12-14
+**Overall: 🔵 Phase D: feedback round 3 and real-size layout (D25–D44 planned 2026-12-14; D25–D31 built; D32 next); approvals 52–68 open** · 54 / 76 steps done (**phase D's run began 2026-12-11**, decisions 21–24; phases A, B and C done; *Pending approvals* 20–33 approved 2026-12-11; B3's speed was compared on the mini at C5: Dev is no slower) · Updated 2026-12-14
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -57,7 +57,7 @@
 | D28 | Real-size layout: `CanvasUnit`, `CanvasHost` at the five scale sites, the switch | implementer | ✅ Done | ✅ PASS | `c7cda74`; 3387 tests; byte-equal to the old scaling at 1920 and 3840; minors carried to D29 (the source test is line-based; no render at a non-16:9 window); 👤 a glance at the menus, a toast and Live TV's video placement |
 | D29 | Real-size layout: font specs (`CanvasFont`, `.canvasFont`) | implementer | ✅ Done | ✅ PASS | `1096eaf`; 3396 tests; the 120 `Theme` font sites already use `.canvasFont`; two text styles kept at unit 1 (see *Deviations*) |
 | D30 | Real-size layout: DesignSystem and every font site | implementer | ✅ Done | ✅ PASS | `d9989a8`; 3402 tests, three runs; no `.font(` outside `CanvasUnit.swift` (a source test pins it); minor: a stale token name in a comment at `roku/components/theme/Theme.bs:143` |
-| D31 | Real-size layout, pilot: power menu, tile menu, PIN; the three mechanical tests | implementer | 🟡 Built, awaiting approval (67) | ✅ PASS (fix rounds: QA running) | `bb7b6f1`, tests `657fdc9`; 3416 tests, five runs; the stop rule did not trigger; 👤 the three screens on the dev Mac, with and without `-canvasRealSize NO` |
+| D31 | Real-size layout, pilot: power menu, tile menu, PIN; the three mechanical tests | implementer | 🟡 Built, awaiting approval (67, 68) | ✅ PASS (the first test-fix round failed QA; redone) | `bb7b6f1`, tests `657fdc9` and the two commits after; 3417 tests, QA's ten runs clean; the stop rule did not trigger; 👤 the three screens on the dev Mac, with and without `-canvasRealSize NO` |
 | D32 | Real-size layout: Settings | implementer | ⬜ Not started | – | |
 | D33 | Real-size layout: the toast panel and the YouTube overlay | implementer | ⬜ Not started | – | |
 | D34 | Real-size layout: Launcher (home, top shelf, carousel, onboarding) | implementer | ⬜ Not started | – | |
@@ -3465,6 +3465,21 @@ All answered 2026-12-09 unless marked.
   distance; the dim behind the menus and hover/click targets; the 1280 × 720 window (no
   clipping, rims visible); the TV unchanged at the next Dev build.
 
+- **2026-12-15, D31's test fixes, second part.** QA **failed** the first rewrite of
+  `RemoteServerTests/silentSocketsTimeOutAndFreeTheirSlots` (3 of 5 full runs; and it no longer
+  told replacement from timeout). `qa-deep` reproduced the cause: the per-address rate limit
+  (10 new sockets a second) refused the test's `early` socket; the test timed 1.2 s from
+  creating 8 sockets, the server's window starts when the busy main actor accepts the first
+  (`RemoteServer.swift` ~`:350`), and the window was full (8 + 2 URLSession reconnects of sockets
+  replaced mid-handshake). The server is right; a phone can't hit it. **Redone:** sockets opened
+  one at a time with pings and exact `closed` lists; the timeout through an injected wait
+  (pending approval 68) fired per session; one real-clock test of the `Task.sleep` path;
+  `authenticatedSessionsDontTimeOut` and `aNewSocketGetsInWhenThePoolIsFull` the same way. Then
+  `MPVOptionsTests` failed once in 20 (a fixed 1 s given to a real mpv): its waits are counted
+  polls ending on `idle-active`, `eof-reached` or the window's last segment. QA: ten of ten
+  full runs clean (3417 tests, 33 s), every original property still proven. The still-exposed
+  list in "D31 as built" no longer includes the `RemoteServerTests` and `MPVOptionsTests` lines.
+
 ## Pending approvals
 
 | # | Date | Step | Question | Taken (recommended) | Alternatives | Effect if overridden | Approved? |
@@ -3536,6 +3551,7 @@ All answered 2026-12-09 unless marked.
 | 65 | 2026-12-14 | D23 | Classic's facts row is wider than its column on some real movies | The badges keep their width and the genres truncate with "…" (`layoutPriority(1)`) | Show at most two genres in Classic; a shorter chip in Classic ("Atmos 7.1"); accept the squeeze | One line in `DetailPlexView.facts` and one test | |
 | 66 | 2026-12-14 | D24 | Soft text when the canvas is magnified: the override and both fallbacks failed | Keep item 1's plumbing behind a switch that is off by default (`-canvasNativeText YES`, Debug and Dev only); stop, as the step says. Sharp text on a display wider than the canvas would need a real-size layout, outside M18 | Remove the dead override and its source test; plan a real-size layout as its own milestone; `.drawingGroup()` on the canvas (untested, flattens content) | None on the TV (canvas scale 1); the dev Mac's full screen looks as before | |
 | 67 | D31: the layout test's tolerance | Per edge, for every layer: 2 % of the layer's size on that axis (5 % vertically for text and symbols) + one canvas unit + 1 pt, with the layer trees required to correspond in count and kind. The plan's 0.01 pt for non-text layers is unreachable: anything laid out after text moves by a point or two when the text is real size (the PIN slots sit 1 pt lower; the keypad's glass is 342 × 616 magnified, 339 × 620 real). Bitmap tests draw panels solid, since Liquid Glass renders blank offscreen | Keep 0.01 pt and exempt layers by hand (brittle); or the bitmap-downsample fallback | A missed conversion of about 3 canvas units or less, a stroke width or a radius isn't caught by the layout test, only by the source scan (`CanvasLengthSourceTests`) and by eye |
+| 68 | D31's test fixes: an injected sign-in wait in `RemoteServer` | `RemoteServer.init(signInWait:)`: optional, internal, nil in the app (its one call site passes nothing); when a test gives it, it replaces the sign-in timeout's `Task.sleep`. Needed to prove "closed when the timeout ends, not before" without real seconds. Security review: nothing at medium or above | Test-only waits (then promptness can only be checked loosely under load) | Reverting means the socket tests race the wall clock again |
 
 ## Closing
 
