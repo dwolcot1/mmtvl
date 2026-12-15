@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 Phase D: feedback round 3 and real-size layout (D25–D44 planned 2026-12-14; D25 done, D26 and D27 in flight); approvals 52–66 open** · 48 / 76 steps done (**phase D's run began 2026-12-11**, decisions 21–24; phases A, B and C done; *Pending approvals* 20–33 approved 2026-12-11; B3's speed was compared on the mini at C5: Dev is no slower) · Updated 2026-12-14
+**Overall: 🔵 Phase D: feedback round 3 and real-size layout (D25–D44 planned 2026-12-14; D25–D27 done; D28 next); approvals 52–66 open** · 50 / 76 steps done (**phase D's run began 2026-12-11**, decisions 21–24; phases A, B and C done; *Pending approvals* 20–33 approved 2026-12-11; B3's speed was compared on the mini at C5: Dev is no slower) · Updated 2026-12-14
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -52,8 +52,8 @@
 | D23 | Feedback 2: the audio chip names the format ("Dolby Atmos 7.1", "DTS-HD MA 5.1") | implementer | 🟡 Done, pending approval | ✅ PASS (worktree, then merged: 3329 tests) | `9e1b79c` on `m18-plex`; pending approval 65; worktree `m18-d23` removed; **unverified:** the profile strings for DTS-HD HRA, DTS-ES, 96/24; 👤 the chip on the real server |
 | D24 | Feedback 2: text drawn at the display's pixels when the canvas is magnified | implementer | 🟡 Done, pending approval (the fix didn't work: switch off by default) | ✅ PASS (worktree, then merged: 3353 tests) | `f6047a2` on `m18-plex`; pending approval 66; the `displayScale` override and both fallbacks failed (see *Deviations*, 2026-12-14 run); the switch is **`-canvasNativeText YES`**, off by default, never in Release; worktree `m18-d24` removed |
 | D25 | Feedback 3: an item page decodes every row's posters whatever has focus, and keeps them (a peeking Related row showed fills) | implementer | ✅ Done | ✅ PASS | `1c9b554` on `m18-plex`; 3355 tests; minors left: the budget test is arithmetic only; 👤 Related with the focus on Play, the late-poster fade |
-| D26 | Feedback 3: the art cache's file names carry the encoding version (D20's quality never reached art already cached) | implementer, security | 🔵 In progress (worktree `m18-d26`) | – | |
-| D27 | Real-size layout, spike: what is soft under the canvas scale, and does counter-scaled text work (test code only) | implementer | 🔵 In progress | – | |
+| D26 | Feedback 3: the art cache's file names carry the encoding version (D20's quality never reached art already cached) | implementer, security | ✅ Done | ✅ PASS; security: nothing at medium+ | `7a0c1de`; one fix round (the sweep under Clear Plex Cache's rule, older versions only); 3375 tests after the merge; 👤 the heroes after a relaunch, the log's removed count |
+| D27 | Real-size layout, spike: what is soft under the canvas scale, and does counter-scaled text work (test code only) | implementer | ✅ Done | 🔵 QA running | `cdb9d0f`; counter-scaling is exact only at whole scales: not used; lengths must snap to device pixels (D28) |
 | D28 | Real-size layout: `CanvasUnit`, `CanvasHost` at the five scale sites, the switch | implementer | ⬜ Not started | – | after D27's numbers |
 | D29 | Real-size layout: font specs (`CanvasFont`, `.canvasFont`) | implementer | ⬜ Not started | – | |
 | D30 | Real-size layout: DesignSystem and every font site | implementer | ⬜ Not started | – | |
@@ -91,7 +91,7 @@ QA column: ✅ PASS · ❌ FAIL (round n) · – not run.
 
 This table is the source of truth for progress; the step checkboxes below mirror it.
 
-> **Next session starts here:** **Feedback round 3 and real-size layout (2026-12-14, decisions 31–33): D25 is done (`1c9b554`); D26 (the art cache's version) is in flight in the worktree `.claude/worktrees/m18-d26` (uncommitted there until merged back with `git apply --3way`); D27 (the spike, test code only) is in flight in the worktree `m18-plex`. Then D28 → D42 (real-size layout, before phase E), D43 (art audit), D44 (gated). Read the "feedback round 3" entry under *Deviations* and the steps at the end of *Phase D*.** Before that: **Feedback round 2 is built (2026-12-14): D20 `dc562a4`, D21 `07881cc`, D23 `9e1b79c`, D22 `22f862c`, D24 `f6047a2` on `m18-plex` (local, not pushed), 3353 tests; the range QA and security review passed; `master` is merged into `m18-plex` and the gitleaks scans are run (see the 2026-12-14 run entry under *Deviations*). Nothing is in flight; the worktrees `m18-d22`, `-d23`, `-d24` are gone. Next: the user looks on the dev Mac (*Manual verification*, "Feedback round 2"; D24 changed nothing visible: its fix didn't work and is off by default), answers pending approvals 52–66, and runs `scripts/release.sh --dev` when they want it on the mini; then `/build-plan` phase E from E1.** Was: Feedback round 2 is planned (2026-12-14): `/build-plan docs/plans/M18-plex-client.md` steps D20–D24**, in a new session in the worktree `.claude/worktrees/m18-plex` (branch `m18-plex`, HEAD `db77626`, clean but for the untracked `Packages/PlexKit/Package.resolved` and `build-release/`, which are left alone). Read the 2026-12-14 entry under *Deviations & questions* (the findings, with `file:line`), then the five steps at the end of *Phase D*. Ask *Decisions needed* 25–28 first. Order: D20 → D21 in the worktree `m18-plex`; D22, D23 and D24 each in a worktree cut by hand from `m18-plex`, merged back in the order D23, D22, D24 with the full suite after each merge. Verify with `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test` (3312 tests at `db77626`). After the round: range QA, the user's dev-Mac look (*Manual verification*, "Feedback round 2"), then phase E from E1. Phase E's old note about the worktree `m18-d-library` below is stale: that worktree is gone. **Earlier:** **Phase D's run began 2026-12-11** (decisions 21–24): D1 → D2 in the worktree `m18-plex`, then D3 → D4 there beside D5 → D6 in the worktree `m18-d-library` (merged back after D4), then D7 → D8 → D9 → D10; at the end the run merges `master` and runs gitleaks, and the user runs `release.sh --dev`. The Status table says which step is next. D1 is done (`138dd18`, 2856 tests, the one known failure; pending approvals 34–36); D2 is done (`351996e`). D1–D6 are done and on `m18-plex` (the Library chain merged as `4386db6`; the worktree `m18-d-library` and its branch are removed). D7, D8 and D9 are done (`9e549e4`, `6d764b5`, `8d4fe72`). D10 is done (`7703410`): **all of phase D is built.** The range QA and the security review passed (fixes in `bc10bcf`); `master` is merged into `m18-plex` (`e55bcda`, local, not pushed) and the gitleaks scans show only one false positive in an old commit (see the 2026-12-12 entries). **Nothing is in flight. Next:** the user answers pending approvals 34–50 and does the phase's dev-Mac checks (*Manual verification*, D2–D10); a Dev build (`scripts/release.sh --dev` in Terminal, then `scripts/deploy-mm.sh --dev`) is the user's to run or approve; then `/build-plan` phase E (E1 first) in a fresh session in the worktree `m18-d-library` (branch `m18-d-library`, cut from `351996e`, uncommitted work there, **not merged back**: after D4 is committed, apply its diff with `git apply --3way`, copy its untracked files, rebuild, re-test). Earlier: **phase A is done** (2026-12-10). A2's answers are in findings E
+> **Next session starts here:** **Feedback round 3 and real-size layout (2026-12-14, decisions 31–33): D25–D27 are done (`1c9b554`, `7a0c1de`, `cdb9d0f` on `m18-plex`; QA of D26's fix round and D27 was running when this was written). **Next: D28** (`CanvasUnit`, `CanvasHost`, pixel snapping), then D29 → D42 (real-size layout, before phase E), D43 (art audit), D44 (gated). Read the "feedback round 3" entry under *Deviations* and the steps at the end of *Phase D*.** Before that: **Feedback round 2 is built (2026-12-14): D20 `dc562a4`, D21 `07881cc`, D23 `9e1b79c`, D22 `22f862c`, D24 `f6047a2` on `m18-plex` (local, not pushed), 3353 tests; the range QA and security review passed; `master` is merged into `m18-plex` and the gitleaks scans are run (see the 2026-12-14 run entry under *Deviations*). Nothing is in flight; the worktrees `m18-d22`, `-d23`, `-d24` are gone. Next: the user looks on the dev Mac (*Manual verification*, "Feedback round 2"; D24 changed nothing visible: its fix didn't work and is off by default), answers pending approvals 52–66, and runs `scripts/release.sh --dev` when they want it on the mini; then `/build-plan` phase E from E1.** Was: Feedback round 2 is planned (2026-12-14): `/build-plan docs/plans/M18-plex-client.md` steps D20–D24**, in a new session in the worktree `.claude/worktrees/m18-plex` (branch `m18-plex`, HEAD `db77626`, clean but for the untracked `Packages/PlexKit/Package.resolved` and `build-release/`, which are left alone). Read the 2026-12-14 entry under *Deviations & questions* (the findings, with `file:line`), then the five steps at the end of *Phase D*. Ask *Decisions needed* 25–28 first. Order: D20 → D21 in the worktree `m18-plex`; D22, D23 and D24 each in a worktree cut by hand from `m18-plex`, merged back in the order D23, D22, D24 with the full suite after each merge. Verify with `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test` (3312 tests at `db77626`). After the round: range QA, the user's dev-Mac look (*Manual verification*, "Feedback round 2"), then phase E from E1. Phase E's old note about the worktree `m18-d-library` below is stale: that worktree is gone. **Earlier:** **Phase D's run began 2026-12-11** (decisions 21–24): D1 → D2 in the worktree `m18-plex`, then D3 → D4 there beside D5 → D6 in the worktree `m18-d-library` (merged back after D4), then D7 → D8 → D9 → D10; at the end the run merges `master` and runs gitleaks, and the user runs `release.sh --dev`. The Status table says which step is next. D1 is done (`138dd18`, 2856 tests, the one known failure; pending approvals 34–36); D2 is done (`351996e`). D1–D6 are done and on `m18-plex` (the Library chain merged as `4386db6`; the worktree `m18-d-library` and its branch are removed). D7, D8 and D9 are done (`9e549e4`, `6d764b5`, `8d4fe72`). D10 is done (`7703410`): **all of phase D is built.** The range QA and the security review passed (fixes in `bc10bcf`); `master` is merged into `m18-plex` (`e55bcda`, local, not pushed) and the gitleaks scans show only one false positive in an old commit (see the 2026-12-12 entries). **Nothing is in flight. Next:** the user answers pending approvals 34–50 and does the phase's dev-Mac checks (*Manual verification*, D2–D10); a Dev build (`scripts/release.sh --dev` in Terminal, then `scripts/deploy-mm.sh --dev`) is the user's to run or approve; then `/build-plan` phase E (E1 first) in a fresh session in the worktree `m18-d-library` (branch `m18-d-library`, cut from `351996e`, uncommitted work there, **not merged back**: after D4 is committed, apply its diff with `git apply --3way`, copy its untracked files, rebuild, re-test). Earlier: **phase A is done** (2026-12-10). A2's answers are in findings E
 > ("A2's answers"): Q44 is answered, the server enforces a managed user's filters, and Home users
 > go ahead with one rule (image requests only from the current user's own metadata). The design
 > is approved (`design/plex.pen` at `e3f12de` on `master`, 122 frames, 133 variables, 17 themes);
@@ -1397,7 +1397,7 @@ written real-size from the start.
   at most 17 cards) for every focus, after the background, poster, logo, the focused row and its
   neighbours, then the cast; rows are therefore held for the visit. Row cards fade a late picture
   in (`PlexDetailMotion.crossfade`, nothing with Reduce Motion). Built as `1c9b554`.
-- [ ] **D26. The art cache's file names carry the encoding version** `[implementer]` `[security]`:
+- [x] **D26. The art cache's file names carry the encoding version** `[implementer]` `[security]`:
   files `Packages/PlexKit/Sources/PlexKit/{PlexArtRequest,PlexArtStore}.swift`, tests
   `MMTVLTests/PlexKit/`. Reverses D20 item 3's "the cache's file names don't change".
   `PlexArtRequest.fileName(for:scope:)` / `filePrefix` hash scope + path only, so a JPEG cached at
@@ -1409,7 +1409,7 @@ written real-size from the start.
   - Done when: a file under the old name for the same scope, path and size is not returned (a
     request is made, "cached" says no); prefix and scope tests hold; old files are removed or age
     out; the suite passes. 👤 the four heroes named in the findings, after a relaunch.
-- [ ] **D27. Real-size layout, spike** `[implementer]`: test code only (`MMTVLTests/`). A committed
+- [x] **D27. Real-size layout, spike** `[implementer]`: test code only (`MMTVLTests/`). A committed
   offscreen render helper (backing 1; black-pixel count, edge energy, the bitmap) and measurements:
   (A) 40-pt text under `scaleEffect(2)`: plain, true 80-pt, and **counter-scaled** (the leaf laid
   out with font × s inside `scaleEffect(1/s)`, reporting size ÷ s) at s = 2, 1.5, 0.667, with
@@ -1438,6 +1438,11 @@ written real-size from the start.
      `.environment(\.canvasUnit, k)`, `.frame(1920k × 1080k)`, `.scaleEffect(s / k)`,
      `.frame(window)`; magnified is k = 1, real size is k = s (`s = Theme.scale(for:)`, width
      only, `Theme.swift:10`). One structure, so switching never changes view identity.
+  3a. **Pixel snapping (from D27):** at a non-integer unit (1.5, 1.333, the 1280-wide window's
+     0.667) SwiftUI puts layers on fractional pixels and glyphs are resampled (sharpness
+     0.72–0.80). `u(…)` therefore rounds its result to the device pixel (`1 / displayScale`),
+     and `CanvasUnit` carries the display scale; at unit 1 and 2 the rounding changes nothing
+     (pinned by a test), so the TV and the dev Mac full screen are exact.
   4. `CanvasLayout.isRealSize(_ family:)`: a static set of migrated families, empty in this step.
      `-canvasRealSize NO` (Debug and Dev, `-windowed`'s pattern) forces k = 1 everywhere.
   5. Remove D24's `CanvasTextScale`, `-canvasNativeText` and their tests. `plexCanvasScale` stays
@@ -1450,8 +1455,9 @@ written real-size from the start.
   3 text styles at `:35`, `:50`, `:51`), `MMTVL/Plex/Theme/PlexTokens.swift` (`font(size:weight:)`
   `:366`, 150 calls), `CanvasUnit.swift`. The 39 become `CanvasFont(size:weight:)`; the three text
   styles (`clockFont`, `tileTitleFont`, `tileCaptionFont`) become explicit sizes; `PlexTokens`
-  gains `fontSpec(size:weight:)`; `.canvasFont(_:)` is `.font(.system(size: spec.size × u))`, and
-  also counter-scales while its host still magnifies **if D27 passed**.
+  gains `fontSpec(size:weight:)`; `.canvasFont(_:)` is `.font(.system(size: spec.size × u))`. **No
+  counter-scaling** (D27: exact only at whole scales, breaks with a container font or an inner
+  frame): text on a screen becomes sharp when its family is migrated.
   - Done when: a render test shows each of the three text-style tokens pixel-identical to its
     explicit replacement at scale 1 (if not, keep the style at scale 1 and record it); the suite
     passes.
@@ -1461,7 +1467,7 @@ written real-size from the start.
   `TopShelfView.swift:195,207`, `PINEntryView.swift:33`), moving any container-level font to its
   leaves.
   - Done when: the scale-1 identity test (D31's test 1, built here for a few fixtures) passes;
-    if D27 passed, the sharpness test passes on two fixtures. 👤 the dev Mac, full screen.
+    nothing on screen changes yet (the hosts still magnify).
 - [ ] **D31. Pilot: power menu, tile menu, PIN** `[implementer]` (about 60 sites, two of the five
   hosts): convert the length sites to `u(…)`, give default-spacing stacks an explicit spacing
   (102 app-wide use the system default, which is in points), add the families to the migrated
@@ -1470,9 +1476,12 @@ written real-size from the start.
      and real (k = 1): byte-equal bitmaps.
   2. **Layout equivalence at scale 2:** hosted at 3840 × 2160 both ways, the two layer trees walked
      in parallel with public `CALayer` API: every rect within 0.01 pt, text layers within 2 % of
-     width with the same line count. A missed `u(…)` shows as a half-size rect.
+     width with the same line count (D27: SF's tracking moves widths by up to 1.8 % between
+     units, and line heights don't scale linearly: 235 → 240 over 5 lines). A missed `u(…)` shows as a half-size rect.
   3. **Sharpness:** the real-size render's edge energy ≥ 1.5 × the magnified render's on a
-     text-heavy fixture (D24 saw 1.78 ×).
+     text-heavy fixture (D24 saw 1.78 ×). All three are built on D27's `CanvasRender`
+     (`MMTVLTests/CanvasRenderKit.swift`); it can't see blur, shadows, materials, Liquid Glass or
+     `.drawingGroup()` content, so those stay 👤.
   - Done when: all three pass for these screens. 👤 full screen with and without
     `-canvasRealSize NO`. **Stop and report if test 2 can't be made reliable** (fallback: bitmap
     comparison after a 2× box downsample).
@@ -3331,6 +3340,43 @@ All answered 2026-12-09 unless marked.
   **unverified**. No "prefer high resolution" setting is documented. A client-side TMDB or
   fanart.tv fetch would contact a host that is neither the server nor reached through it, send
   item ids there and need a key: against the image rule (`PlexKeys.swift:91–109`). Decision 32.
+
+- **2026-12-14, D26 as built.** `PlexArtRequest.cacheVersion = 2`; names are
+  `v2-<SHA-256("v2|" + len:server + len:user + path)>-<w>x<h>.<ext>` (the tag makes a file's
+  version readable without state; names from before D26 count as version 1). The store's first
+  listing removes **older** versions' files through `PlexCacheFolder.removeCounting` (Clear Plex
+  Cache's rule: the folder opened once without following a link, this user's regular files and
+  links only, directories left) and logs "Plex art: removed N files of an older cache version".
+  A **newer** version's file is left alone (QA: otherwise a rollback across a bump would have two
+  builds deleting each other's art at every launch); Clear Plex Cache counts and removes every
+  version. PNG logos are versioned too. Security review: nothing at medium or above; its lows
+  (the path-based sweep, the count including directories) were fixed in the round. Not verified:
+  the sweep on the real cache (about 1,500 files), on the dev Mac and the mini.
+- **2026-12-14, D27's numbers (the spike).** Offscreen, backing pinned to 1 (this Mac's main
+  screen is 1x; pinning 1 on a 2x host is **unverified**, a test would fail if it didn't hold),
+  every figure rendered 3 times byte-equal. Sharpness = edge energy ÷ the true-size twin's;
+  ink likewise. **(A) Text:** plain under `scaleEffect(s)`: 0.567 / 0.774 at s = 2 (D24's ratio
+  was 0.561), 0.588 / 0.820 at 1.5, 0.597 / 0.489 at 0.667, 0.656 / 0.777 at 1.333.
+  **Counter-scaled:** 1.000 / 1.000 at s = 2 and 0.667, but 0.735 / 0.879 at 1.5 and 0.803 /
+  0.874 at 1.333 (the flattened transforms put the layer on a half pixel); multi-line and
+  truncated text and a symbol behave the same (the symbol also fails at 0.667: 0.863). It
+  breaks with a font set on a container (text half size) or a canvas-unit `.frame` inside the
+  wrapper; baseline alignment, `.compositingGroup()` and a focus zoom hold. **Verdict: fails**
+  (the 5 % bar holds only at whole scales). Not used; D29 has no counter-scaling. **(B) Soft
+  under `scaleEffect(2)`, with evidence:** multi-layer SF Symbols (`play.rectangle.fill` 0.758 /
+  0.965), gradient strokes (0.776) and the app's `glassRim` (0.797): all bitmap layers at
+  scale 1. **Sharp:** a resizable bitmap image with 2x source pixels (byte-equal). **Not
+  evidence** (`layer.render(in:)` redraws vectors and ignores filters): single-path symbols,
+  solid strokes, capsules, shadows, blur, `.drawingGroup()`; Liquid Glass and materials can't be
+  rendered at all: 👤 on screen. So a text-only fix would have left rims and many symbols soft:
+  the full migration (decision 33) is what fixes them. **(C) Real size:** a composite built ×2
+  with no `scaleEffect` against the magnified one: the magnified is 0.870 / 0.927 of it; ×1 at
+  backing 2 against ×2 at backing 1: 1.013 / 0.999; "×1 multiplied" against plain literals at
+  scale 1: **byte-equal**, so the harness can assert the TV's guarantee. **For D28–D42:** lengths
+  snap to device pixels at non-integer units (D28 item 3a); text widths move by up to 1.8 %
+  between units and line heights aren't linear, so the layout test compares with a tolerance.
+  The helper is `MMTVLTests/CanvasRenderKit.swift` (`CanvasRender.render`, `Raster.metrics()`);
+  the full tables print with `TEST_RUNNER_MMTVL_D27_TABLES=1` (36 s, off by default).
 
 ## Pending approvals
 
