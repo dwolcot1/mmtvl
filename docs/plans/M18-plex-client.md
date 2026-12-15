@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🟡 Phase D done, awaiting approval (approvals 34–50)** · 42 / 51 steps done (**phase D's run began 2026-12-11**, decisions 21–24; phases A, B and C done; *Pending approvals* 20–33 approved 2026-12-11; B3's speed was compared on the mini at C5: Dev is no slower) · Updated 2026-12-11
+**Overall: 🔵 Phase D feedback round 2 planned (D20–D24, 2026-12-14); D1–D19 built, approvals 52–61 open** · 42 / 56 steps done (**phase D's run began 2026-12-11**, decisions 21–24; phases A, B and C done; *Pending approvals* 20–33 approved 2026-12-11; B3's speed was compared on the mini at C5: Dev is no slower) · Updated 2026-12-14
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -46,6 +46,11 @@
 | D17 | Approval 45: clear logos for titles; cast pictures through the server, if it can fetch them | implementer, security | 🟡 Done, pending approval | ✅ PASS | `2cf79fb` on `m18-plex`; security: one medium (host rule) fixed with a host list; pending approval 59; 👤 the real server (transcoder fetch, PNG transparency, picture hosts) |
 | D18 | Approval 47: Search takes a real keyboard's typing | implementer | 🟡 Done, pending approval | ✅ PASS | `06ec843` on `m18-plex`; pending approval 58; 👤 a real keyboard, dead keys |
 | D19 | Approval 48: Appearance's preview shows the user's own library when connected, plain views when not | implementer | 🟡 Done, pending approval | ✅ PASS | `400b9f6` on `m18-plex`; pending approval 60; minors left: the preview goes plain for ~40 ms on a style change; 👤 the preview by eye |
+| D20 | Feedback 2: sharp hero art (Native Home's hero at the screen's pixels; the transcoder's `quality`) | implementer | ⬜ Not started | – | |
+| D21 | Feedback 2: item pages (every row's art up front, a picture for extras without one, cast pictures from `http://` links, art outcomes in the log) | implementer, security | ⬜ Not started | – | |
+| D22 | Feedback 2: libraries ready before they are opened (each library's Recommended and first page warmed after Home loads) | implementer | ⬜ Not started | – | |
+| D23 | Feedback 2: the audio chip names the format ("Dolby Atmos 7.1", "DTS-HD MA 5.1") | implementer | ⬜ Not started | – | |
+| D24 | Feedback 2: text drawn at the display's pixels when the canvas is magnified | implementer | ⬜ Not started | – | 👤 before / after by eye on the dev Mac |
 | E1 | `PlexPlayer`: the VOD core on `MPVHandle` | implementer, security | ⬜ Not started | – | |
 | E2 | The playback session: decision, resume, timeline, app wiring | implementer, security | ⬜ Not started | – | |
 | E3 | Player controls: seeking, menus, recovery | implementer | ⬜ Not started | – | |
@@ -66,7 +71,7 @@ QA column: ✅ PASS · ❌ FAIL (round n) · – not run.
 
 This table is the source of truth for progress; the step checkboxes below mirror it.
 
-> **Next session starts here:** **Phase D's run began 2026-12-11** (decisions 21–24): D1 → D2 in the worktree `m18-plex`, then D3 → D4 there beside D5 → D6 in the worktree `m18-d-library` (merged back after D4), then D7 → D8 → D9 → D10; at the end the run merges `master` and runs gitleaks, and the user runs `release.sh --dev`. The Status table says which step is next. D1 is done (`138dd18`, 2856 tests, the one known failure; pending approvals 34–36); D2 is done (`351996e`). D1–D6 are done and on `m18-plex` (the Library chain merged as `4386db6`; the worktree `m18-d-library` and its branch are removed). D7, D8 and D9 are done (`9e549e4`, `6d764b5`, `8d4fe72`). D10 is done (`7703410`): **all of phase D is built.** The range QA and the security review passed (fixes in `bc10bcf`); `master` is merged into `m18-plex` (`e55bcda`, local, not pushed) and the gitleaks scans show only one false positive in an old commit (see the 2026-12-12 entries). **Nothing is in flight. Next:** the user answers pending approvals 34–50 and does the phase's dev-Mac checks (*Manual verification*, D2–D10); a Dev build (`scripts/release.sh --dev` in Terminal, then `scripts/deploy-mm.sh --dev`) is the user's to run or approve; then `/build-plan` phase E (E1 first) in a fresh session in the worktree `m18-d-library` (branch `m18-d-library`, cut from `351996e`, uncommitted work there, **not merged back**: after D4 is committed, apply its diff with `git apply --3way`, copy its untracked files, rebuild, re-test). Earlier: **phase A is done** (2026-12-10). A2's answers are in findings E
+> **Next session starts here:** **Feedback round 2 is planned (2026-12-14): `/build-plan docs/plans/M18-plex-client.md` steps D20–D24**, in a new session in the worktree `.claude/worktrees/m18-plex` (branch `m18-plex`, HEAD `db77626`, clean but for the untracked `Packages/PlexKit/Package.resolved` and `build-release/`, which are left alone). Read the 2026-12-14 entry under *Deviations & questions* (the findings, with `file:line`), then the five steps at the end of *Phase D*. Ask *Decisions needed* 25–28 first. Order: D20 → D21 in the worktree `m18-plex`; D22, D23 and D24 each in a worktree cut by hand from `m18-plex`, merged back in the order D23, D22, D24 with the full suite after each merge. Verify with `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test` (3312 tests at `db77626`). After the round: range QA, the user's dev-Mac look (*Manual verification*, "Feedback round 2"), then phase E from E1. Phase E's old note about the worktree `m18-d-library` below is stale: that worktree is gone. **Earlier:** **Phase D's run began 2026-12-11** (decisions 21–24): D1 → D2 in the worktree `m18-plex`, then D3 → D4 there beside D5 → D6 in the worktree `m18-d-library` (merged back after D4), then D7 → D8 → D9 → D10; at the end the run merges `master` and runs gitleaks, and the user runs `release.sh --dev`. The Status table says which step is next. D1 is done (`138dd18`, 2856 tests, the one known failure; pending approvals 34–36); D2 is done (`351996e`). D1–D6 are done and on `m18-plex` (the Library chain merged as `4386db6`; the worktree `m18-d-library` and its branch are removed). D7, D8 and D9 are done (`9e549e4`, `6d764b5`, `8d4fe72`). D10 is done (`7703410`): **all of phase D is built.** The range QA and the security review passed (fixes in `bc10bcf`); `master` is merged into `m18-plex` (`e55bcda`, local, not pushed) and the gitleaks scans show only one false positive in an old commit (see the 2026-12-12 entries). **Nothing is in flight. Next:** the user answers pending approvals 34–50 and does the phase's dev-Mac checks (*Manual verification*, D2–D10); a Dev build (`scripts/release.sh --dev` in Terminal, then `scripts/deploy-mm.sh --dev`) is the user's to run or approve; then `/build-plan` phase E (E1 first) in a fresh session in the worktree `m18-d-library` (branch `m18-d-library`, cut from `351996e`, uncommitted work there, **not merged back**: after D4 is committed, apply its diff with `git apply --3way`, copy its untracked files, rebuild, re-test). Earlier: **phase A is done** (2026-12-10). A2's answers are in findings E
 > ("A2's answers"): Q44 is answered, the server enforces a managed user's filters, and Home users
 > go ahead with one rule (image requests only from the current user's own metadata). The design
 > is approved (`design/plex.pen` at `e3f12de` on `master`, 122 frames, 133 variables, 17 themes);
@@ -1177,6 +1182,184 @@ with `-plexDemoStyle plex|native`), and the state is added to *Manual verificati
     Settings → Plex** (MMTVL's own Settings pages, D42's layout: nothing to design) **or for E6's
     shelf hint.** Tokens: the reference's "Appearance" lines.
 
+#### Feedback round 2 (2026-12-14): D20–D24
+
+From the user's pass over the Debug build on the dev Mac (real server, windowed, then full screen
+from the green button). The findings, with their evidence, are the 2026-12-14 entry under
+*Deviations & questions*; read it first. Every step: the suite passes (3312 tests at `db77626`,
+more after), Debug and Staging build, no new string reaches an unsigned Release build that names
+a demo or a lab. Logs keep L23: counts, statuses and milliseconds only, never a title, a name, a
+host, a path or a URL. PlexKit's tests live in `MMTVLTests/PlexKit/`.
+
+- [ ] **D20. Sharp hero art** `[implementer]`: files
+  `MMTVL/Plex/Screens/Home/PlexHomeModel.swift`,
+  `Packages/PlexKit/Sources/PlexKit/PlexArtRequest.swift`, `MMTVL/Plex/PlexSession.swift`, tests
+  `MMTVLTests/PlexHomeModelTests.swift`, `MMTVLTests/PlexKit/` (the art request's tests).
+  1. **Native Home's hero at the screen's pixels** (overrides approval 52's second half).
+     `PlexHomeModel.backgroundKey(_:scale:)` (`PlexHomeModel.swift:691`) asks Native's hero at
+     the fixed `heroArtWidth = 1920` (`:89`). Remove the constant and the `style == .native`
+     branch: both styles use `self.size(geometry.background, scale)` (the canvas × the canvas
+     scale × the backing scale, capped at 4096 by `PlexArtSize(points:canvasScale:backingScale:)`).
+     On the TV (canvas 1, backing 2) that is 3840 × 2160, as the item page already asks
+     (`PlexDetailArtGeometry.background`). A page opened from the hero then reuses the same key
+     (D14's placeholder rule is unchanged).
+  2. **The window's budget.** A 3840 × 2160 bitmap is 33 MB; `PlexArtWindow.Limits.byteBudget`
+     is 96 MiB (`PlexArtWindow.swift:33`), and Home holds the hero, the one it fades from, and
+     the cards. Give the windows `PlexSession` makes (`PlexSession.swift:149`) a budget of
+     **192 MiB** (one named constant in `PlexSession`; the package's default stays 96 MiB).
+     Test: with two 4K backgrounds and 40 poster keys wanted, none is dropped for the budget.
+  3. **JPEG quality.** `PlexArtRequest.request(for:on:credentials:client:)` adds
+     `quality=90` for `.jpeg` keys (the parameter is in the server's spec, findings E "Images";
+     its default is **unverified**). PNG requests are unchanged. The cache's file names don't
+     change, so files already on disk stay (they are replaced as they age out; Clear Plex Cache
+     drops them at once). Update the request's tests (the exact query string).
+  - Done when: `PlexHomeModelTests` shows Native's hero key at the background's pixel size for
+    scales (1, 2), (2, 1) and (0.667, 1), and at most 4096 on a side for (2, 2); the request test
+    has `quality=90`; the suite passes. 👤 the hero by eye, full screen.
+- [ ] **D21. Item pages: art for every row, extras, cast** `[implementer]` `[security]`: files
+  `MMTVL/Plex/Screens/Detail/{PlexDetailModel,DetailContent,DetailViewParts}.swift` (and the
+  styles' views under `Detail/NativeStyle`, `Detail/PlexStyle` if a card is drawn there),
+  `Packages/PlexKit/Sources/PlexKit/{PlexKeys,PlexArtWindow,PlexArtStore,PlexLibrary}.swift`,
+  `Packages/PlexKit/Sources/PlexKit/Models/PlexRole.swift`; tests `PlexDetailModelTests`,
+  `PlexDetailContentTests`, `PlexArtWindowTests`, PlexKit's keys tests.
+  1. **Every row's first cards are fetched when the page opens.** `PlexDetailModel.updateArt`
+     (`PlexDetailModel.swift:1247`) wants only the focused row and its neighbours
+     (`order = [index, index + 1, index - 1]`, or `[0]` above the rows), so Related's posters
+     start loading when the focus reaches the row. Keep the decoded window as it is, and add a
+     **disk warm**: when the rows arrive (and when a row is added by the related answer), every
+     row's first `artColumnsAround + 1` cards' base keys that the window doesn't want go to
+     `PlexArtStore.image(for:priority:)` at the warmer's priority (as `PlexItemPrefetcher.warm`
+     does, `Shared/PlexItemPrefetcher.swift:175`), undecoded, cancelled on close, cover and
+     teardown. Reuse the prefetcher's helper rather than a second copy. Test: a page with three
+     rows and the focus on Play asks the store for the first cards of all three.
+  2. **An extra without a picture gets one.** A landscape card's key is `posterPath ??
+     backgroundPath` (`cardKey`, `PlexDetailModel.swift:1140`); an extra has a `thumb` and no
+     `art`. When the store's answer for an extra's thumb is `.refused` or `.failed`, the card
+     shows the **page item's own background** at the card's size, dimmed, with the play glyph
+     the card already draws; until either arrives it shows the page's blur colours
+     (`PlexArtView`'s `blurColors`, `Shared/PlexArtView.swift:9`), never an empty tile. For
+     that, `PlexArtWindow` keeps why a key settled without an image: a new
+     `public func outcome(for key: PlexArtKey) -> Outcome?` (`.refused`, `.failed`; nil while
+     loading or when an image is held), filled where `settled.insert` runs
+     (`PlexArtWindow.swift:204`, `:213`, `:247`) and cleared with `settled`. The fallback key is
+     wanted only for cards whose own key has an outcome. Tests: the window's outcomes; a page
+     whose extras' thumbs are refused wants the fallback keys and `cardImage` returns them.
+  3. **Art outcomes in the log.** Ten seconds after a page's rows arrive (once per page), one
+     line at notice level: `Plex: item <ratingKey> art: extras <shown>/<wanted> (<refused>
+     refused, <failed> failed), related …, cast …`. This is what tells a missing thumbnail
+     (refused) from a slow server (failed, or still loading), on the real server.
+  4. **A cancelled save isn't an error.** `PlexLibrary` logs `Plex cache: couldn't store …`
+     (`PlexLibrary.swift:317`, `:479`) when the save throws; a prefetch cancelled by a move
+     throws `CancellationError` there (seen once in the session's log, with the item stored
+     fine by the next read). Rethrow or return quietly on cancellation; keep the error line for
+     real failures. Test with a cancelled task.
+  5. **Cast pictures from `http://` links** `[security]`. `PlexKeys.checkedRemoteImage`
+     (`PlexKeys.swift:122`) requires `https://`; older agents' metadata names
+     `http://image.tmdb.org/t/p/original/<hash>.jpg`. Accept `http://` **only** when the host is
+     one of `remoteImageHosts` and no port is given, and hand the server the same URL with
+     `https://` (the three hosts all serve https). `PlexImagePath(checkingRemote:)`
+     (`PlexArtRequest.swift:44`) still checks provenance against the string as decoded, and its
+     `rawValue` is the upgraded URL; `isRequestable` and `PlexArtRequest.request` keep checking
+     the upgraded one. `isRemoteImageOffList` counts an `http://` link on an unlisted host as
+     off-list. Nothing else about the rule changes (no new host; `thetvdb.com`, 6 of 2,419
+     pictures in the cache, stays out: pending approval). Tests: `http://image.tmdb.org/...`
+     passes and is requested as `https://`; `http://` with a port, a user, another host or an IP
+     literal is refused; the item page's "with pictures" count rises for a fixture of `http://`
+     links. `security-reviewer` reviews 5 (and 1's new requests: same scope rule as the warmer).
+  - Done when: the tests above pass with the suite; Demo's movie page (`-plexDemo YES`) still
+    matches its frames (`P7dfM`, `GRu7n`) with pictures present. 👤 on the real server: a movie
+    whose extras had empty tiles, its Related row, a movie from an older agent (cast pictures),
+    and the new log line.
+- [ ] **D22. Libraries ready before they are opened** `[implementer]`: files
+  `MMTVL/Plex/PlexSession.swift` (or a new `MMTVL/Plex/Shared/PlexLibraryPrewarmer.swift`),
+  `MMTVL/Plex/PlexModel.swift` (the hook), tests `MMTVLTests/PlexLibraryPrewarmerTests.swift`.
+  After Home's **fresh** answer of a session (`PlexHomeModel`'s "(fresh)" apply for the `.home`
+  scope; once per session and again after 15 minutes at most), in the background and one
+  library at a time, in the navigation's order, for each listed, non-empty movie or show library:
+  1. drain `library.hubs(.library(sectionKey:))` (`PlexLibrary.swift:105`) so its Recommended
+     rows are in the cache (a first visit then draws "(cached)" at once);
+  2. drain the library's default listing (the same call the library page makes at open, default
+     sort, no filters), so the grid's first page is in the cache;
+  3. put on disk, at the warmer's priority and undecoded, the posters of the first
+     `artColumnsAround + 1` cards of each Recommended row and the grid's first two rows, at the
+     sizes those pages ask for (`PlexDetailArtGeometry` / the library's geometry from the
+     current tokens and `PlexPixelScale`), through `PlexArtStore.image(for:priority:)`.
+  It stops on a cover by the player, a user switch, sign-out, a 401, Clear Plex Cache and
+  teardown (security requirement 10: a switch drops it with the old session), never runs while
+  a key is held (the gate `PlexItemPrefetcher` uses), and yields to any open: a page's own
+  loads have a better priority. Log one line per library: `Plex: prewarm library <key>: <rows>
+  rows, <items> items, <images> images in <ms> ms`. F1's whole-library warmer is unchanged and
+  comes later; this is only the first screenful.
+  - Done when: `PlexLibraryPrewarmerTests` (a fake library and store: the calls made, the
+    order, the stops, nothing for an empty library, nothing twice inside 15 minutes) and the
+    suite pass. 👤 after Home has sat for a few seconds, opening a library never visited shows
+    its rows and posters at once.
+- [ ] **D23. The audio chip names the format** `[implementer]`: files
+  `MMTVL/Plex/Screens/Detail/DetailContent.swift`, tests `MMTVLTests/PlexDetailContentTests.swift`.
+  The user's choice (2026-12-14): **one chip, format + layout**. `badges`
+  (`DetailContent.swift:369`) appends `channelText(media.audioChannels)` only. Add
+  `static func audioText(_ media: PlexMedia) -> String?` and use it there and in
+  `versionDetail` (`:656`, in place of `codecText` + `channelText`), and for the Audio picker's
+  rows if they build their own text (check `PlexDetailPicker`'s rows):
+  - **The stream:** the version's audio stream (`PlexStream`, `kind == .audio`) with
+    `selected == true`, else `isDefault == true`, else the first; with no streams, the
+    version's own `audioCodec`, `audioProfile`, `audioChannels`.
+  - **The name**, from `codec` and `profile` (both lower-cased at decode), first match wins:
+    profile contains `atmos` → "Dolby Atmos"; profile contains `dts:x` → "DTS:X"; `truehd` →
+    "Dolby TrueHD"; `eac3` → "Dolby Digital+"; `ac3` → "Dolby Digital"; `dca` or `dts` with
+    profile `ma` → "DTS-HD MA", `hra` → "DTS-HD HRA", `es` → "DTS-ES", `96/24` → "DTS 96/24",
+    else "DTS"; `aac` → "AAC"; `flac` → "FLAC"; `alac` → "ALAC"; `mp3` → "MP3"; `opus` → "Opus";
+    `vorbis` → "Vorbis"; a codec starting `pcm` → "PCM"; anything else `codecText`'s fallback.
+    Seen in the user's cache: `eac3` (with and without `dolby digital plus + dolby atmos`),
+    `ac3`, `dca` with `ma`, `dts`, `ma + dts:x`, `truehd` (with and without
+    `dolby truehd + dolby atmos`), `aac` `lc`. **Unverified:** the profile strings for DTS-HD
+    HRA, DTS-ES and 96/24.
+  - **The layout:** `channelText` of the stream's `channels` (Mono, Stereo, 5.1, 7.1, "N ch").
+  - **The chip:** "<name> <layout>"; with only one of the two, that one; neither: no chip.
+    Examples: "Dolby Atmos 7.1", "Dolby Digital+ 5.1", "DTS-HD MA 5.1", "DTS:X 7.1",
+    "AAC Stereo". The chip describes the file's track; what the Mac outputs (PCM for the
+    lossless formats, Q42) is the player's subject, not the chip's.
+  - Done when: `PlexDetailContentTests` has a case per row of the table plus the stream choice
+    (selected over default over first) and a version with no streams; Demo's movie page still
+    fits its frame's badge row (`oY9zl`) in both styles with "Dolby Atmos 7.1" (check for
+    truncation at 1280 × 720). 👤 by eye on the real server.
+- [ ] **D24. Text at the display's pixels when the canvas is magnified** `[implementer]`: files
+  `MMTVL/Launcher/AppRouter.swift`, `MMTVL/Plex/PlexRootView.swift`, `MMTVL/Plex/PlexPixelScale.swift`,
+  tests `MMTVLTests/` (the pixel scale's tests; a source test for the sites).
+  The user (2026-12-14): text should be "rendered in 4k to match the display resolution instead
+  of scaling". The whole app is laid out on 1920 × 1080 points and drawn with one `scaleEffect`
+  (`AppRouter.swift:1952`; the tile and power menus at `:1904`, `:1923`). SwiftUI rasterises
+  text and effect layers at the environment's `displayScale` and the transform then magnifies
+  them: on a 3840-point-wide 1x display (the dev Mac, full screen) every glyph is a 1x bitmap
+  drawn 2x. On the TV (canvas scale 1, backing 2) nothing is magnified.
+  1. In those three places, inside the scaled content (below `scaleEffect`, so the content sees
+     it), set `.environment(\.displayScale, backing * max(scale, 1))`, where `backing` is the
+     real display scale read **outside** the override (`@Environment(\.displayScale)` in
+     `AppRouter`'s root view) and `scale` is `Theme.scale(for:)`. A canvas scale of 1 or less
+     changes nothing (the TV, the 1280 × 720 window).
+  2. **Plex's art sizes must not change.** `PlexRootView` computes `PlexPixelScale(canvas:
+     backing:)` from `displayScale` (`PlexRootView.swift:28`), which would now be the
+     overridden value and double every request. Add `@Entry var plexBackingScale: CGFloat?`
+     beside `plexCanvasScale` (`PlexPixelScale.swift:23`), set by `AppRouter` to the real
+     backing scale, and have `PlexRootView` use it (falling back to `displayScale` when nil).
+     Test: canvas 2 with a real backing of 1 gives a pixel scale product of 2, not 4.
+  3. A Debug and Dev launch argument `-canvasNativeText NO` turns the override off, so the
+     two can be compared (`AppEnvironment`'s pattern for `-windowed`).
+  4. **Unverified:** that SwiftUI on macOS 26 / 27 re-rasterises text under `scaleEffect` at an
+     overridden `displayScale`. If the user sees no difference, try in this order and stop at
+     the first that works: the same override on the hosting view's root (`KioskWindowController`'s
+     `rootView`); replacing `scaleEffect` for the canvas with a layer-backed container whose
+     `layer.contentsScale` is `backing × scale` and whose sublayer transform does the scaling.
+     If none works, leave the argument defaulting to off, record it under *Deviations*, and
+     stop: a real-size layout of every screen is out of scope for M18.
+  5. Live TV's overlays scale inside `LiveTVRootView` and YouTube isn't scaled; both are out of
+     scope here (recorded as a follow-up if the fix works).
+  - Done when: the suite passes; a source test pins that each `scaleEffect(Theme.scale` site in
+    `AppRouter.swift` sets `displayScale`; with the override on, Plex's art keys are byte for
+    byte what they were (the test in 2). 👤 the user compares full screen on the dev Mac with
+    and without `-canvasNativeText NO` (Plex Home, an item page, MMTVL's Settings), and the TV
+    at the next Dev build (it should look as before).
+
 ### Phase E: the player
 
 - [ ] **E1. `PlexPlayer`** `[implementer]` `[security]`: files `Plex/Player/{PlexPlayer,PlexPlayerOptions,PlexPlayerLog,PlexAudioDevice}.swift`;
@@ -1386,6 +1569,21 @@ made-up titles, `.example` hosts and no real ids. Commands: the suite and Stagin
 - **Never claimed by an agent:** anything on the TV, the receiver's display, sound, or how a frame
   looks.
 
+- **Feedback round 2, D20–D24 (dev Mac, real server; then the TV at the next Dev build).**
+  Full screen from the green button and in the `-windowed` window. **D20:** Native Home's hero
+  and an item page's backdrop are sharp for items whose art is good (an item with poor source
+  art stays soft: the server upscales it). **D21:** a movie with trailers and extras shows a
+  picture on every extras card within a few seconds (its own, or the movie's art dimmed);
+  Down to Related shows posters at once; a movie from an older agent shows cast pictures;
+  `log show … category == "Plex"` has the `art:` line with its counts. **D22:** open Plex,
+  wait five seconds on Home, open a library not visited since Clear Plex Cache: Recommended's
+  rows and posters are there at once, and the Library tab's first rows too. **D23:** the chip
+  on a 4K Atmos film, a DTS-HD MA film, a Dolby Digital episode and a stereo AAC item; the
+  version picker's detail line says the same. **D24:** text full screen with and without
+  `-canvasNativeText NO` (Plex Home, an item page, Search, MMTVL's Settings); nothing looks
+  different in the 1280 × 720 window; art is as sharp as before, never sharper-and-slower
+  (the Art folder's file sizes for a background stay at the screen's pixels).
+
 ## Risks & fallbacks
 
 | Risk | Signal | Fallback |
@@ -1432,6 +1630,13 @@ All answered 2026-12-09 unless marked.
 | 23 | Run of 2026-12-11 (phase D): a Dev build at the end | **Prepare only:** after D10, the range's QA and security review, the run merges `master` into `m18-plex` and runs the gitleaks scans, then ends with the checklist. The user runs `scripts/release.sh --dev` when they want a build; the deploy to the mini is asked then |
 | 24 | Run of 2026-12-11 (phase D): the Lab-first look at the grid's bounce fix and the larger focus scale (sitting 1) | **Build both, judge later:** D5 changes `GridFocus` and the Lab (scale and scroll as one motion, a larger focus scale), D6 builds the library grid on the same rule; the user judges both at the next Dev build or on the dev Mac. Recorded as a pending approval when D5 is done |
 | 12 | Run of 2026-12-09: parallel groups, and where `design/plex.pen` is committed | A1 (worktree `.claude/worktrees/m18-plex`, branch `m18-plex`) and A3 run in parallel: no shared files, A3 builds nothing. `design/plex.pen` is committed on `master` in the main checkout (one stable copy for Pencil); the branch gets it with each merge of `master`. A5 after A4, A7 after A6, in order |
+
+| 25 | Run of feedback round 2 (D20–D24): parallel groups | **Recommended: D20 → D21 in the worktree `m18-plex`; D22, D23, D24 each in a worktree cut by hand from `m18-plex`** (`m18-d22`…), merged back in the order D23, D22, D24 with the full suite after each merge (D21 and D23 both edit `DetailContent.swift`, in different functions; D22 and D24 touch `PlexModel` / `AppRouter` / `PlexRootView`). **Open: asked at the run's start** |
+| 26 | Run of feedback round 2: push `master` (plan commits ahead of `origin/master`) | **Recommended: yes, after the gitleaks scan**, as in decisions 15, 20, 22; later plan commits stay local. **Open** |
+| 27 | Run of feedback round 2: a Dev build at the end | **Recommended: prepare only** (range QA, merge `master`, gitleaks), as decision 23; the user looks on the dev Mac first (`open build/Build/Products/Debug/MMTVL.app --args -windowed YES`), and runs `scripts/release.sh --dev` when they want it on the mini. **Open** |
+| 28 | Run of feedback round 2: the known `TileArtTests/plainIconsGetGlyphArtOnTheirBackground()` failure on a 2x screen, and the plan kept on `master` | **Recommended: carried unchanged** (decisions 16, 19). **Open** |
+| 29 | The audio chip's wording (D23) | **Answered 2026-12-14: one chip, format + layout** ("Dolby Atmos 7.1", "DTS-HD MA 5.1"); Atmos and DTS:X replace the carrier's name; it follows the selected audio track |
+| 30 | Soft text in full screen on the dev Mac (D24) | **Answered 2026-12-14:** text should be rendered at the display's resolution, not scaled: D24 tries it app-wide, with an argument to compare |
 
 ## Deviations & questions
 
@@ -2705,6 +2910,80 @@ All answered 2026-12-09 unless marked.
   `docs/plans/M18-design-reference.md` still lists 133 pen variables (now 154). Not built:
   keyboard typing in Live TV's search; logos in Classic, on episode pages and Home's hero.
   Worktrees `m18-d15`…`m18-d19` removed. Pending approvals 52–61 are open. **Nothing pushed.**
+- **2026-12-14, the user's second dev-Mac pass (Debug build of `db77626`, real server, the
+  `-windowed` window and then full screen from the green button).** Seven notes, researched
+  from the code, that session's log (category `Plex`) and the local cache
+  (`~/Library/Caches/dev.mmtvl.launcher/Plex/`: `library.sqlite` read-only, and the `Art` file
+  names; shapes and counts only, no title or host copied here). Built as **D20–D24**. Nothing
+  was run against the server: what only the server can answer is marked **unverified**.
+  The dev Mac's display is 3840 × 2160 at **1x** ("looks like 3840 × 2160"), so full screen the
+  canvas scale is 2 and the backing scale 1; the TV is canvas 1, backing 2.
+  1. **"Does cast and crew not have photos?"** They do, and the server fetches them:
+     **verified**, 52 files asked at 360 × 360 arrived during the session (37 came back
+     360 × 360, three taller, e.g. 360 × 540: `minSize=1` covers the box, the circle crops), so
+     approval 59's first **unverified** is answered. One request answered 404 (a dead picture).
+     The movie the user opened logged "40 cast (4 with pictures)": its metadata names
+     `http://image.tmdb.org/t/p/original/<hash>.jpg` (plain http, an older agent's), and
+     `PlexKeys.checkedRemoteImage` (`PlexKeys.swift:122`) requires `https://`. In the cache's
+     38 movies, 12 have 5 or fewer usable pictures in their first 40 people for this reason;
+     of 2,419 people, 604 have no picture at all, 1,809 are on the three listed hosts and 6 on
+     `thetvdb.com` (unlisted). **D21.5:** `http://` on a listed host is handed to the server as
+     `https://`.
+  2. **"Trailers and extras are empty tiles with no picture."** Every extra in the cache is one
+     of Plex's online extras (its part key is `/services/iva/assets/<id>/video.mp4?…`), with a
+     `thumb` of the usual shape (`/library/metadata/<id>/thumb/<n>`) and no `art`. The card asks
+     for that thumb (`cardKey`, `PlexDetailModel.swift:1140`). Of 229 extras in the cache, 24
+     have a file in `Art`; the opened movie's 30 have none. The log has no line for them: a 403
+     or 404 is logged at debug level (`PlexArtStore.swift:347`), one fetch timed out at 30 s
+     ("an image took over 30 s", `:321`), and a refusal or failure isn't asked again for 5
+     minutes (`Limits.failureMemory`). The card then draws nothing: an extra has no blur colours
+     and `PlexArtView` (`Shared/PlexArtView.swift:9`) is given no fallback. **Unverified:** why
+     the server has no thumbnail for most online extras (likely it fetches them lazily from
+     Plex's cloud, or not at all until the extra is played). **D21.2, D21.3:** a picture either
+     way (the item's own art, dimmed), and a log line that says which it was.
+  3. **"Related took some time before poster art showed up; artwork and content should load
+     instantly."** The related request itself took 0.4 s (rows `[extras 30]` at 46.84 s, then
+     `[extras 30, related 40]` at 47.23 s). The posters wait for the focus: `updateArt`
+     (`PlexDetailModel.swift:1247`) wants the focused row and its neighbours only, so with the
+     focus on Play only row 0 (the extras) is asked for, and Related's 17 nearest posters are
+     requested when the focus arrives, each a first-time transcode on the server.
+     **D21.1:** every row's first cards go to disk when the rows arrive.
+  4. **"A lot of hero artwork is low res and blurry; ensure high-res content."** Native Home's
+     hero is asked at a fixed 1920 px wide (`PlexHomeModel.heroArtWidth`, `PlexHomeModel.swift:89`,
+     `:691`; approval 52, still open) and drawn across the whole screen: half the pixels at
+     full screen here and on the TV. The session's `Art` folder shows both sizes: 28 files at
+     1920 × 1080 (the hero) and 22 at 3840 × 2160 (item pages' backdrops, which ask at the
+     screen's pixels). A page opened from the hero keeps the hero's picture for the visit
+     (approval 57), so it stays at 1920. Also true and not fixable: requests carry `upscale=1`,
+     and the server answers at exactly the asked size (40 of 40 sampled 3840 × 2160 files), so
+     art whose original is small comes back magnified. No `quality` is sent (the server's
+     default is **unverified**). **D20:** the hero at the screen's pixels, `quality=90`, a
+     larger window budget.
+  5. **"Changing libraries is slow to have content present."** The data is quick: a library's
+     listing came from the cache in 31–36 ms and fresh in 340–596 ms. But a library opens on
+     Recommended (D16), whose hubs were only "(fresh)" on both visits, 1.1 s and 1.4 s after the
+     navigation press: `PlexLibrary.hubs` is cached-first (`PlexLibrary.swift:339`), these were
+     simply each library's first visit since D16 was built, with nothing cached and no poster
+     on disk. Nothing warms a library before it is opened (F1's warmer isn't wired yet).
+     **D22:** after Home loads, each library's Recommended, first page and first screenful of
+     posters are fetched in the background.
+  6. **"Text looks a little soft" (full screen from the green button).** The canvas is drawn
+     with one `scaleEffect` (`AppRouter.swift:1952`); at a canvas scale of 2 on a 1x display,
+     text rasterised at 1x is magnified 2x. The 2026-12-12 pass found the same in the 1280 × 720
+     window (scale 0.667). The TV (scale 1, 2x) isn't magnified; its sharpness is still a 👤
+     check. The user's answer: text should be rendered at the display's resolution, not scaled.
+     **D24** (the mechanism is **unverified**; it has fallbacks and an argument to compare).
+  7. **"The 5.1 chip should also say Dolby Digital, Atmos, DTS and so on."** `badges`
+     (`DetailContent.swift:369`) shows `channelText(media.audioChannels)` only; the model
+     already decodes each stream's `codec`, `profile`, `channels` and `selected`
+     (`Models/PlexMedia.swift:132`–`152`). The cache's audio streams: `eac3` 43 (18 with
+     profile `dolby digital plus + dolby atmos`), `ac3` 17, `dca` 21 (`ma` 12, `dts` 8,
+     `ma + dts:x` 1), `truehd` 5 (4 with `dolby truehd + dolby atmos`), `aac` 3. **D23**, the
+     user's choice: one chip, format + layout.
+  Also seen: `Plex cache: couldn't store metadata <key>` once, 4 s before the item was opened,
+  with the item in the cache afterwards: a prefetch cancelled by a move, logged as an error
+  (**D21.4**). Art is cached per pixel size, so the window and full screen each fetch their own
+  files (posters at 400 × 600 and 434 × 652 here): expected, and one size only on the TV.
 - **For the sitting (C5), beyond the step's three checks:** (1) confirm the sync ran: Dev's
   Settings asks for the launcher PIN; (2) the Home's admin profile has a Plex PIN; (3) a
   signed-in `GET https://plex.tv/api/v2/user`: are `home` (bool) and `homeSize` there, and
