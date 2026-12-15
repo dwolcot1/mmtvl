@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 Phase D: feedback round 3 and real-size layout (D25–D44 planned 2026-12-14; D25–D32 built; D33 next); approvals 52–68 open** · 55 / 76 steps done (**phase D's run began 2026-12-11**, decisions 21–24; phases A, B and C done; *Pending approvals* 20–33 approved 2026-12-11; B3's speed was compared on the mini at C5: Dev is no slower) · Updated 2026-12-14
+**Overall: 🔵 Phase D: feedback round 3 and real-size layout (D25–D44 planned 2026-12-14; D25–D32 built; D33 next); approvals 52–69 open** · 55 / 76 steps done (**phase D's run began 2026-12-11**, decisions 21–24; phases A, B and C done; *Pending approvals* 20–33 approved 2026-12-11; B3's speed was compared on the mini at C5: Dev is no slower) · Updated 2026-12-14
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -3504,6 +3504,15 @@ All answered 2026-12-09 unless marked.
   next. **Follow-up (not this step's):** on About, a focused info row's 3-pt ring is cut off at
   its left and right edges; the frozen pre-step copy draws the same.
 
+- **2026-12-15, the cache listing test.** `fiveThousandCachedItemsListQuickly` rewritten
+  (`m18-plex` `9dc95be`; pending approval 69): two separate in-memory stores (5,000 and 500 items),
+  at most 20 interleaved rounds, best of each, per-item ratio under 2.5; ten of ten full runs
+  clean (3427 tests, ~44 s). Other single-shot wall-clock bounds, **not changed** (fix one when it
+  fails): `TeamMatcherTests.swift:557` (worst of 10,000 under 5 ms: most exposed), `:530`, `:538`,
+  `:1077` (5 ms), `:1056`, `:1063` (50 ms), `:513`, `:1123`; `IPTVLibraryTests.swift:1448`
+  (250 ms); `XMLTVTests.swift:184`; timeout guards `DevSyncTests.swift:790`,
+  `PlexKit/PlexTransportTests.swift:261`, `PlexKit/PlexArtStoreTests.swift:653`.
+
 ## Pending approvals
 
 | # | Date | Step | Question | Taken (recommended) | Alternatives | Effect if overridden | Approved? |
@@ -3576,6 +3585,7 @@ All answered 2026-12-09 unless marked.
 | 66 | 2026-12-14 | D24 | Soft text when the canvas is magnified: the override and both fallbacks failed | Keep item 1's plumbing behind a switch that is off by default (`-canvasNativeText YES`, Debug and Dev only); stop, as the step says. Sharp text on a display wider than the canvas would need a real-size layout, outside M18 | Remove the dead override and its source test; plan a real-size layout as its own milestone; `.drawingGroup()` on the canvas (untested, flattens content) | None on the TV (canvas scale 1); the dev Mac's full screen looks as before | |
 | 67 | D31: the layout test's tolerance | Per edge, for every layer: 2 % of the layer's size on that axis (5 % vertically for text and symbols) + one canvas unit + 1 pt, with the layer trees required to correspond in count and kind. The plan's 0.01 pt for non-text layers is unreachable: anything laid out after text moves by a point or two when the text is real size (the PIN slots sit 1 pt lower; the keypad's glass is 342 × 616 magnified, 339 × 620 real). Bitmap tests draw panels solid, since Liquid Glass renders blank offscreen | Keep 0.01 pt and exempt layers by hand (brittle); or the bitmap-downsample fallback | A missed conversion of about 3 canvas units or less, a stroke width or a radius isn't caught by the layout test, only by the source scan (`CanvasLengthSourceTests`) and by eye |
 | 68 | D31's test fixes: an injected sign-in wait in `RemoteServer` | `RemoteServer.init(signInWait:)`: optional, internal, nil in the app (its one call site passes nothing); when a test gives it, it replaces the sign-in timeout's `Task.sleep`. Needed to prove "closed when the timeout ends, not before" without real seconds. Security review: nothing at medium or above | Test-only waits (then promptness can only be checked loosely under load) | Reverting means the socket tests race the wall clock again |
+| 69 | The Plex cache's listing test no longer has a 50 ms bound | `PlexCacheStoreTests/fiveThousandCachedItemsListQuickly()` compares the cost per item at 5,000 and at 500, timed together (limit 2.5×; linear code 0.55×, the slow join order 5.1×). It still catches a quadratic listing; it no longer catches a constant slowdown such as serial decoding (~2×) | A PlexKit seam that reports whether decoding ran in parallel (an app change); or the wall-clock bound back (flaky under the suite's load) | Overriding means a small PlexKit change plus a test |
 
 ## Closing
 
