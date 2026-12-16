@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 Phase D: feedback round 3 and real-size layout (D25–D44 planned 2026-12-14; D25–D43 built; D44 waits for the user's real-server audit run and go); approvals 52–73 open** · 64 / 76 steps done (**phase D's run began 2026-12-11**, decisions 21–24; phases A, B and C done; *Pending approvals* 20–33 approved 2026-12-11; B3's speed was compared on the mini at C5: Dev is no slower) · Updated 2026-12-14
+**Overall: 🔵 Phase D: feedback round 3 and real-size layout (D25–D44 planned 2026-12-14; D25–D43 built; D44 waits for the user's real-server audit run and go); approvals 52–73 open** · 64 / 79 steps done (**phase D's run began 2026-12-11**, decisions 21–24; phases A, B and C done; *Pending approvals* 20–33 approved 2026-12-11; B3's speed was compared on the mini at C5: Dev is no slower) · Updated 2026-12-14
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -70,7 +70,10 @@
 | D41 | Real-size layout: Plex Detail, Appearance, Plex Check (and the flip of `.plex`) | implementer | 🟡 Done, approval 72; **every family is real size** | ✅ PASS (both parts) | `e47044c`, `c039a2a`; 3519 tests, ~64 s |
 | D42 | Real-size layout: cleanup, the source test, docs, master plan D67 | implementer, doc | ✅ Done | ✅ PASS | `5b58381`; 3521 tests, ~61 s; 👤 the by-eye pass and the TV at the next Dev build |
 | D43 | Art audit (read-only), and the answers D44 needs | implementer, security | 🟡 Done, approval 73; 👤 the run on the real server | ✅ PASS (QA twice, security twice: nothing medium or above) | `48eefb3`; 3569 tests, ~56 s |
-| D44 | Art: choose a better background from the server's alternatives, in MMTVL (owner only) | implementer, designer, security | ⬜ Not started | – | gated on D43's answers; the first library write |
+| D44 | Art write test in Plex Check (Dev only, one item the user picks): the eight unverified answers | implementer, security | ⬜ Not started | – | **the first library write**; decision 34; 👤 the run |
+| D45 | Art: Change Background… and Restore Original Background in the item menu (owner only), with the undo record | designer, implementer, security | ⬜ Not started | – | after D44's answers |
+| D46 | Settings: Restore All Original Backgrounds | implementer | ⬜ Not started | – | after D45 |
+| D47 | Settings: Improve Backgrounds When Idle (off by default; unattended, on the account's tokens) | implementer, security | ⬜ Not started | – | after D46; master plan D68 |
 | E1 | `PlexPlayer`: the VOD core on `MPVHandle` | implementer, security | ⬜ Not started | – | |
 | E2 | The playback session: decision, resume, timeline, app wiring | implementer, security | ⬜ Not started | – | |
 | E3 | Player controls: seeking, menus, recovery | implementer | ⬜ Not started | – | |
@@ -91,7 +94,7 @@ QA column: ✅ PASS · ❌ FAIL (round n) · – not run.
 
 This table is the source of truth for progress; the step checkboxes below mirror it.
 
-> **Next session starts here:** **Feedback round 3 and real-size layout (2026-12-14/15, decisions 31–33): D25–D43 are built on `m18-plex`** (commits in the Status table; every screen is real size, one layout mode, master plan D67; D43's art audit is `48eefb3` + `cd99c51`). The range's final QA and security review passed on 2026-12-15 (Final QA row). **Nothing more can run without the user:** (1) the real-server art audit run, as owner and as a managed user (steps in "D43 as built"; answers go into findings E); (2) the user's go for **D44** (the first library write: gate it as "D43 as built" says); (3) the dev-Mac by-eye pass and the TV check at the next Dev build (*Manual verification*, "Round 3, D25–D43"); (4) pending approvals 52–73. After (3), the `LegacyD30`–`LegacyD41` test copies and tests 1 and 2 can be retired (approval 72). `master`'s plan commits are local (not pushed); `scripts/release.sh --dev` is the user's to run. Then phases E and F.
+> **Next session starts here:** **Feedback round 3 and real-size layout (2026-12-14/15, decisions 31–33): D25–D43 are built on `m18-plex`** (commits in the Status table; every screen is real size, one layout mode, master plan D67; D43's art audit is `48eefb3` + `cd99c51`). The range's final QA and security review passed on 2026-12-15 (Final QA row). **Nothing more can run without the user:** (1) done: the owner's audit run ("D43's answers from the real server"); (2) **D44–D47 are planned (decision 34) and can be built: start with D44**, the Dev-only write test, then its 👤 run; (3) the dev-Mac by-eye pass and the TV check at the next Dev build (*Manual verification*, "Round 3, D25–D43"); (4) pending approvals 52–73. After (3), the `LegacyD30`–`LegacyD41` test copies and tests 1 and 2 can be retired (approval 72). `master`'s plan commits are local (not pushed); `scripts/release.sh --dev` is the user's to run. Then phases E and F.
 > ("A2's answers"): Q44 is answered, the server enforces a managed user's filters, and Home users
 > go ahead with one rule (image requests only from the current user's own metadata). The design
 > is approved (`design/plex.pen` at `e3f12de` on `master`, 122 frames, 133 variables, 17 themes);
@@ -1526,20 +1529,118 @@ written real-size from the start.
   token gets on `…/arts`. Recorded as statuses, counts and field names only.
   - Done when: tests with a fake server (sizes read, the list, cancel, nothing logged but counts);
     the suite passes. 👤 run it on the real server; the answers go into findings E.
-- [ ] **D44. Choose a better background in MMTVL** `[implementer]` `[designer]` `[security]`:
-  **gated on D43's answers and the user's go.** On an item page (or from the audit's list), the
-  owner sees the server's alternatives (`GET …/arts`: `key`, `provider`, `ratingKey`, `selected`,
-  `thumb`; no size field, so each is measured through the transcoder; provider URLs only on the
-  three listed hosts, bundle `file?url=` paths need a new allowed shape in `PlexKeys.swift:40`)
-  with their measured sizes, picks one, and MMTVL sends `PUT /library/metadata/{id}/art?url=<the
-  entry's ratingKey>`; then re-reads the item, drops the old file (`PlexArtStore.removeCached`,
-  `:178`) and prefetches the new key. **The first library write from MMTVL** (today's only PUTs
-  are playback, `PlexPlaybackAPI.swift:143`, `:253`): owner only (`PlexHomeUser.isAdmin`, and the
-  server's own answer), never automatic ("largest" isn't "best": wrong language, baked-in text),
-  a confirm step, a full security review. **Unverified until D43:** the entries' shape; whether
-  the PUT locks the field (re-read the item's `Field` list) or a refresh undoes it; that the art
-  path's stamp changes; the non-owner status. A pen frame for the picker comes first.
-  - Done when: set after D43.
+- **D44–D47: better backgrounds (decision 34, 2026-12-16; replaces the earlier single D44).**
+  D43's answers: 1033 of 1524 backgrounds are under 2560 wide; the server never upscales;
+  `…/arts` lists about 17 alternatives per item with `key`, `provider`, `ratingKey`, `selected`,
+  `thumb` and **no size**. The user's choices: a per-item picker and restore in the item menu, a
+  bulk restore in Settings, and an **opt-in idle task** that upgrades soft backgrounds by itself
+  (this reverses the earlier "never automatic"); movies, shows, **seasons and collections**;
+  restore = the exact previous entry and lock state, else the server's default; the managed-user
+  audit run is dropped (owner only makes it moot).
+  **Research (2026-12-16; code `file:line` on `m18-plex`; the API from Plex's spec v1.2.5 at
+  developer.plex.tv/pms and, secondary, python-plexapi 4.18.3):**
+  - *The write.* `PUT /library/metadata/{id}/art?url=<v>`: `v` is http(s), `metadata://`,
+    `media://`, `upload://`, `default://`, or one of the listed choices (python-plexapi's
+    `select()` sends the entry's `ratingKey`); "the server may store the first usable choice
+    instead"; 200 / 400 / 500; "generally only the admin". Lock and unlock:
+    `PUT /library/sections/{section}/all?type=<n>&id=<id>&art.locked=0|1`; lock state is read from
+    the item's `Field` list, which `PlexItem` doesn't decode today (`PlexItem.swift:17-19` has
+    `librarySectionID` and `type`). `GET …/arts` itself isn't in the spec. PlexKit's only PUTs
+    are playback (`PlexPlaybackAPI.swift:143`, `:253`).
+  - *"No `provider`" isn't "the user's choice"*: it also covers `media://` (embedded or local)
+    and legacy-agent entries; `upload://` marks an upload; **a locked `art` field before MMTVL's
+    write** is the best sign of a choice made by hand.
+  - *Menus.* `MenuModel` (`Plex/Shared/MenuModel.swift:7-95`) has no submenu or confirm; the
+    detail page's More menu is `PlexDetailMenuAction` (`Screens/Detail/DetailContent.swift:94-103`,
+    rows `:461-476`, `PlexDetailModel.swift:805-819`, performed `:904-922`); cards
+    `PlexHomeMenuAction` (`Screens/Home/HomeContent.swift:118-123`, `:363-378`); the library grid
+    `LibraryModel.swift:109`, `:901-911`. No row is gated by user today, and the Plex client has
+    no confirm step; the write pattern to copy is `PlexDetailModel.setWatched` (`:987-1003`). A
+    picker with thumbnails, sizes and a confirm is a new overlay beside `.picker` (`:122`,
+    `:834-857`; view `DetailViewParts.swift:1063`).
+  - *Owner.* `PlexHomeUser.isAdmin` is plex.tv's Home admin, **not** the server's owner: the
+    server can be a shared one (`PlexAPI.Resource.owned`, `PlexAPI.swift:78`, not kept in
+    `plex.json`, `PlexConfig.swift:6-33`). Keep `owned`, and treat the server's refusal as final.
+  - *Reuse.* `PlexArtAudit.swift` (`request` `:35-62`, `declaredSize` `:98-104`, `measure`
+    `:275-311`, `probeArts` `:319-344`; public, compiled into Release, unused there);
+    `PlexArtAuditRun.swift` is wholly `#if DEBUG || MMTVL_DEV` (listing `:224-266`, movies and
+    shows only). `measure` takes a `PlexImagePath`, which only exists for allow-listed shapes
+    (`PlexArtRequest.swift:33-45`, `PlexKeys.swift:46-58`, remote hosts `:92-93`): **measuring an
+    alternative needs a new allowed shape with its own provenance** (an entry of the `…/arts`
+    answer for that item, from the owner's token). `artsShape` (`:127`) reads names only: an
+    entry parser is new. `PlexArtStore.removeCached` (`:181-189`) drops the old file.
+  - *Idle.* `UpdateIdlePolicy` (`Updates/UpdateIdlePolicy.swift:2-39`) and
+    `AppDelegate.updateIdleSnapshot()` (`:602-616`) are pure and reusable; the updater's loop
+    (`SoftwareUpdater.swift:453-488`) is a one-shot trigger, so a long task needs its own stop:
+    `AppRouter.handle`'s wake (`:955-959`), `noteInputSincePowerOff` (`:495-497`),
+    `screensDidWake` (`:456-462`). Every idle window ends the Plex grace (`:458`, `:477`, `:513`),
+    so the rule recorded in "D43 as built" (`resumesWithoutPicker` at the write) **can't hold for
+    D47**: it runs on the account's tokens (`plex-token`, `plex-server-token`,
+    `PlexAccount.swift:278`, `:299-305`), like the home shelf's reads (`:335-367`), with its own
+    `PlexLibrary`/`PlexArtStore` in the owner's scope, torn down on sign-out, Clear Plex Cache
+    and a server change. That skips the owner's Plex PIN: decision 34 allows it once the setting
+    is on (Settings is behind the launcher PIN). **A new security requirement is written in D47.**
+  - *Settings.* Plex page `Settings/SettingsModel+Pages.swift:1304-1341`; a toggle is a
+    `SettingKey` (`SettingsTypes.swift:282-311`; no Plex Bool yet); confirm pages: Clear Plex
+    Cache (`:1403-1408`, `SettingsModel.swift:623-627`); state files through `JSONConfigFile`
+    (`App/JSONConfigFile.swift:7-60`, `ownerOnly`); `DevSync`'s list (`App/DevSync.swift:35-39`).
+  - *Unverified, answered by D44 on the real server:* (1) does selecting lock `art`; (2) does
+    `art.locked=0` keep the selection until a refresh; (3) what `default://` restores, and
+    whether it locks; (4) does the item's `art` path stamp change; (5) does the transcoder
+    measure an entry by its `ratingKey`, `key` or `thumb` with `upscale=0`; (6) is the entry
+    asked for the one `selected` afterwards; (7) seasons and collections on `…/arts` and the PUT;
+    (8) the status a refusal carries.
+- [ ] **D44. Art write test** `[implementer]` `[security]`: an eighth Plex Check row (Dev/Debug
+  only, like D43's; same session rule as "D43 as built": start inside the grace, owner). The
+  user opens an item in Plex first; the test works on **that one item** (shown by title on
+  screen only), after a confirm page that says it changes the item's background on the server
+  and puts it back. It records the item's `art`, its `Field` lock and the `selected` entry;
+  measures up to 3 alternatives in each `url=` form; selects one other entry; re-reads; unlocks;
+  re-reads; selects the recorded entry again and restores the recorded lock; re-reads; reports
+  the eight answers as rows (statuses, yes/no, field names; never a title, path or URL in a
+  log). Writes go through a new `PlexLibraryEdits` in PlexKit (the PUTs above, owner's scope
+  only, 401 → the session's rule, any refusal ends the test). If the restore fails it says so
+  with the item's title on screen. A full security review before it reaches the MM.
+  - Done when: fake-server tests cover each answer, a refusal at each step, restore-on-failure
+    and the logs; Release compiles without it. 👤 the run on one test item; answers recorded here.
+- [ ] **D45. Change Background… and Restore Original Background** `[designer]` `[implementer]`
+  `[security]`: a pen frame first (the picker: thumbnails, measured size, the current one
+  marked, a confirm). In the detail page's More menu and the cards' and grid's menus, **only
+  for the Home admin on an owned server** (and gone for good in the session after a refusal).
+  The picker lists `…/arts`, measures on demand (two at a time, behind screen requests), and on
+  confirm: re-reads `selected`, **writes the undo record first**, sends the PUT, re-reads the
+  item, drops the old cached file and loads the new one. The undo record
+  (`plex-art-changes.json`, 0600, keyed by server machine id + rating key: the previous entry's
+  `ratingKey`, the previous lock, what MMTVL set, when, by hand or by the idle task) survives
+  Clear Plex Cache; Restore puts back the exact entry and lock, else `default://`, and says
+  which. Scope: movies, shows, seasons, collections, as D44's answers allow. The measuring and
+  entry code moves out of the Dev-only files. Decide in this step, from D44's answers, whether a
+  hand pick locks the field.
+  - Done when: tests for the gate (not admin, not owned, refused), the order (record before
+    PUT), a changed `selected` between list and write, restore with the entry gone, a 404 item,
+    requirement 10 on switch and sign-out; QA and security pass. 👤 by eye on the TV.
+- [ ] **D46. Restore All Original Backgrounds** `[implementer]`: Settings → Plex, a confirm page
+  (Cancel first, the count as the value), then one restore per record with progress, Back to
+  stop, and a result ("Restored N, M could not be restored"); failed ones stay in the record.
+  Works without a picked user, on the account's tokens under D47's requirement.
+  - Done when: tests for progress, stop, partial failure, an unreachable server; QA passes.
+- [ ] **D47. Improve Backgrounds When Idle** `[implementer]` `[security]`: Settings → Plex, a
+  toggle **off by default** (`plexImproveBackgrounds`), with a page that says what it does, how
+  many it has changed, and Restore All. While on, in `UpdateIdlePolicy`'s When Idle windows
+  only (TV off by MMTVL's Power, or MMTVL's screen saver), it walks the library from a saved
+  cursor: for an item whose background is under 2560 wide, **not locked** and not an upload, it
+  measures the alternatives and selects the largest only when it is at least 2560 wide **and**
+  the same aspect within 2 %; it then unlocks or keeps the lock as D44's answers say; a hand
+  pick (D45) or a restore marks the item "leave alone". A budget per window (items and
+  requests), two requests at a time, stop at once on any press, wake or Power-on, on 5 failures
+  in a row, and **for good** (setting turned off, a line in Settings) on a refusal or a 401.
+  **Security requirement (new, written with the reviewer before code):** unattended writes use
+  only the account's own server token, only these two PUT shapes, only to the saved server
+  while it is `owned`, only for items listed by that token in this run; the task's objects are
+  dropped on sign-out, Clear Plex Cache and a server change; logs carry counts and statuses.
+  - Done when: tests for every skip rule, the budget, each stop, the cursor across launches and
+    the turned-off-for-good cases; QA and security pass. 👤 a week on the MM, then a look at
+    what changed.
 - **F1 addition (art ready before focus):** F1's warmer list gains the home hubs' items'
   backgrounds at the hero's real size (it plans 1920 points wide) and the disk budget is re-sized
   (300–600 KB each; `PlexArtStore.swift:57–58` is sized for "a few hundred backgrounds").
@@ -1838,6 +1939,7 @@ All answered 2026-12-09 unless marked.
 | 31 | The transcoder's `upscale` for small backgrounds (2026-12-14, after the hero finding) | **Answered 2026-12-14: leave `upscale=1`**; do the cache fix (D26) |
 | 32 | Low-resolution backgrounds on the server | **Answered 2026-12-14: A then B.** A: an audit that measures and lists them (D43). B: MMTVL shows the server's alternatives with sizes and the user picks, owner account only (D44). Not C (fetching from TMDB in the client: it breaks the image rule) |
 | 33 | Soft text: the real fix (2026-12-14) | **Answered 2026-12-14: real-size layout** (views lay out at the window's size; the 1920 × 1080 canvas stays the design unit), **inside M18, before phase E**, the Plex screens included; **a spike first** (D27); **the full migration is built whatever the spike says** about counter-scaled text (D28–D42). The planner's recommendation was its own milestone after M18; the user chose M18 |
+| 34 | Better backgrounds after D43's answers (2026-12-16) | **Answered 2026-12-16:** a per-item picker and restore in the item menu, Restore All in Settings, and an opt-in idle task that may write as the owner with nobody present once the setting is on; the write is first proven by a Dev-only test on one item; restore = the exact previous entry, else the server's default; movies, shows, seasons and collections; the managed-user audit run is dropped. | – | D44–D47 |
 
 ## Deviations & questions
 
