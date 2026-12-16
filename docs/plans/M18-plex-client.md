@@ -3836,6 +3836,21 @@ All answered 2026-12-09 unless marked.
   `log show … category == "PlexCheck" | grep 'art audit'`; repeat as a managed user. It fills
   the server's photo-transcoder cache.
 
+- **2026-12-16, D43's answers from the real server (the user's run, Dev build 59, as the owner;
+  the right-hand rows only).** 7 libraries, 1526 items (2 without a background), 1524 measured,
+  0 failed, finished in 285 s; the listing came from this Mac's cache for 5 of 7 sections.
+  **1033 of 1524 backgrounds (68 %) are under 2560 wide.** With `upscale=0` every answer came back
+  smaller than the 4096 box (so those are native sizes, and no source is 4096 wide), and
+  `minSize=1` gave the same size 20 of 20 times: **the server doesn't upscale either way.**
+  `…/arts` answers 200 for the owner (3 of 3): entries under `Metadata`, 17 in the sample, fields
+  `key`, `provider`, `ratingKey`, `selected`, `thumb` (`provider` missing in some). **It carries
+  no size**, so a picker can only learn an alternative's size by measuring it (one transcoder
+  request per alternative: about 17 per item). **For D44:** soft heroes are mostly the library's
+  own art, not MMTVL's; at 1033 items a one-at-a-time picker is a long job, so D44's design
+  should offer the worst ones first and measure alternatives on demand. **Still open:** the same
+  run as a managed user (their status on `…/arts`), and the user's go for D44. The write request
+  itself is **unverified** (not sent by the audit).
+
 ## Pending approvals
 
 | # | Date | Step | Question | Taken (recommended) | Alternatives | Effect if overridden | Approved? |
