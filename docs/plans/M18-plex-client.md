@@ -74,7 +74,7 @@
 | D45 | Art: Change Background… and Restore Original Background in the item menu (owner only), with the undo record | designer, implementer, security | ⬜ Not started | – | after D44's answers |
 | D46 | Settings: Restore All Original Backgrounds | implementer | ⬜ Not started | – | after D45 |
 | D47 | Settings: Improve Backgrounds When Idle (off by default; unattended, on the account's tokens) | implementer, security | ⬜ Not started | – | after D46; master plan D68 |
-| D48 | Feedback 4: art and frame timing in the log (open → backdrop, Back → posters, a row's first picture, slow frames on item pages) | implementer | ⬜ Not started | – | first: D49–D55's "done when" read these lines |
+| D48 | Feedback 4: art and frame timing in the log (open → backdrop, Back → posters, a row's first picture, slow frames on item pages) | implementer | 🔵 In progress (run began 2026-12-16; worktree `m18-plex`) | – | first: D49–D55's "done when" read these lines |
 | D49 | Feedback 4: a covered page keeps its decoded art (parked windows, one session-wide memory limit) | implementer | ⬜ Not started | – | amends D62 (4); reverses "a covered page wants no art" |
 | D50 | Feedback 4: libraries stay open across switches and are opened ahead (first screen decoded before the first visit) | implementer | ⬜ Not started | – | after D49 |
 | D51 | Feedback 4: an item's background is decoded before it opens (the "ahead" slot from every screen, the fetch handed over, a 250 ms dwell) | implementer | ⬜ Not started | – | after D49 |
