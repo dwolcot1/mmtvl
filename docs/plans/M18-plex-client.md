@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 Phase D: feedback round 3 and real-size layout (D25–D44 planned 2026-12-14; D25–D43 built; D44 waits for the user's real-server audit run and go); approvals 52–73 open** · 64 / 79 steps done (**phase D's run began 2026-12-11**, decisions 21–24; phases A, B and C done; *Pending approvals* 20–33 approved 2026-12-11; B3's speed was compared on the mini at C5: Dev is no slower) · Updated 2026-12-14
+**Overall: 🔵 Phase D: feedback round 4 planned 2026-12-16 (D48–D63, from the TV sitting on Dev build 59; decisions 35–40); feedback round 3 and real-size layout (D25–D44 planned 2026-12-14; D25–D43 built; D44 waits for the user's real-server audit run and go); approvals 52–73 open** · 64 / 95 steps done (**phase D's run began 2026-12-11**, decisions 21–24; phases A, B and C done; *Pending approvals* 20–33 approved 2026-12-11; B3's speed was compared on the mini at C5: Dev is no slower) · Updated 2026-12-16
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -74,6 +74,22 @@
 | D45 | Art: Change Background… and Restore Original Background in the item menu (owner only), with the undo record | designer, implementer, security | ⬜ Not started | – | after D44's answers |
 | D46 | Settings: Restore All Original Backgrounds | implementer | ⬜ Not started | – | after D45 |
 | D47 | Settings: Improve Backgrounds When Idle (off by default; unattended, on the account's tokens) | implementer, security | ⬜ Not started | – | after D46; master plan D68 |
+| D48 | Feedback 4: art and frame timing in the log (open → backdrop, Back → posters, a row's first picture, slow frames on item pages) | implementer | ⬜ Not started | – | first: D49–D55's "done when" read these lines |
+| D49 | Feedback 4: a covered page keeps its decoded art (parked windows, one session-wide memory limit) | implementer | ⬜ Not started | – | amends D62 (4); reverses "a covered page wants no art" |
+| D50 | Feedback 4: libraries stay open across switches and are opened ahead (first screen decoded before the first visit) | implementer | ⬜ Not started | – | after D49 |
+| D51 | Feedback 4: an item's background is decoded before it opens (the "ahead" slot from every screen, the fetch handed over, a 250 ms dwell) | implementer | ⬜ Not started | – | after D49 |
+| D52 | Feedback 4: Trailers & Extras pictures (the stand-in at once, thumbs warmed at the dwell, the server's time measured) | implementer | ⬜ Not started | – | after D51; 👤 Tenet on the real server |
+| D53 | Feedback 4: Home's hero changes with the row slide (no wait on a single press; neighbours' backgrounds decoded) | implementer | ⬜ Not started | – | after D49; amends D11's dwell |
+| D54 | Feedback 4: Back goes to the start of the row or the top of the grid first, then shows the navigation (both styles) | implementer | ⬜ Not started | – | decision 35; amends decision 8 |
+| D55 | Feedback 4: item pages scroll without stutter (rows computed once, cast art asked ahead, less per-card work) | implementer | ⬜ Not started | – | after D48 |
+| D56 | Feedback 4: Native item page: the hero slides up with the rows and the title shrinks into the small header | designer | ⬜ Not started | – | after D55 |
+| D57 | Feedback 4: Classic Home and Recommended: the backdrop dissolves into the page (no seam) | designer | ⬜ Not started | – | decision 35 |
+| D58 | Feedback 4: library Recommended: a shorter hero, the row higher, the rows above and below peeking and fading (both styles) | designer | ⬜ Not started | – | decision 35; pen frames first; after D57 |
+| D59 | Feedback 4: Search: the first card's room, even spacing, the right edge fades at the screen edge, the caret beside the text | designer | ⬜ Not started | – | own worktree |
+| D60 | Feedback 4: Continue Watching shows posters with a progress bar (Home and Recommended, both styles) | implementer, designer | ⬜ Not started | – | after D58; reverses approval 53's "episode cards show the still" |
+| D61 | Feedback 4: a Trailer button on item pages; File Info in the ⋯ menu (owner only; the file's path in memory only) | designer, implementer, security | ⬜ Not started | – | decision 35; after D56; reverses "a Part's `file` isn't decoded" for the owner's open page |
+| D62 | Feedback 4: every hero shows the item page's media chips (Home and Recommended, both styles) | implementer | ⬜ Not started | – | after D60 |
+| D63 | Feedback 4: Dev build and TV sitting (the round's checks, with the carried round 3 checks) | human, release | ⬜ Not started | – | ask; `release.sh --dev` is the user's |
 | E1 | `PlexPlayer`: the VOD core on `MPVHandle` | implementer, security | ⬜ Not started | – | |
 | E2 | The playback session: decision, resume, timeline, app wiring | implementer, security | ⬜ Not started | – | |
 | E3 | Player controls: seeking, menus, recovery | implementer | ⬜ Not started | – | |
@@ -94,7 +110,9 @@ QA column: ✅ PASS · ❌ FAIL (round n) · – not run.
 
 This table is the source of truth for progress; the step checkboxes below mirror it.
 
-> **Next session starts here:** **Feedback round 3 and real-size layout (2026-12-14/15, decisions 31–33): D25–D43 are built on `m18-plex`** (commits in the Status table; every screen is real size, one layout mode, master plan D67; D43's art audit is `48eefb3` + `cd99c51`). The range's final QA and security review passed on 2026-12-15 (Final QA row). **Nothing more can run without the user:** (1) done: the owner's audit run ("D43's answers from the real server"); (2) **D44–D47 are planned (decision 34) and can be built: start with D44**, the Dev-only write test, then its 👤 run; (3) the dev-Mac by-eye pass and the TV check at the next Dev build (*Manual verification*, "Round 3, D25–D43"); (4) pending approvals 52–73. After (3), the `LegacyD30`–`LegacyD41` test copies and tests 1 and 2 can be retired (approval 72). `master`'s plan commits are local (not pushed); `scripts/release.sh --dev` is the user's to run. Then phases E and F.
+> **Next session starts here (2026-12-16, feedback round 4):** the user's TV sitting on the mini (Dev build 59) gave 16 notes; they are researched in *Deviations & questions* ("2026-12-16, feedback round 4") and planned as **D48–D63** ("Feedback round 4" under Phase D; decision 35 holds the user's answers, decisions 36–40 are asked at the run's start). **Start with D48** (the timing lines the later steps are checked with), then D49. Read: the round's findings entry, the round's step list, `Packages/PlexKit/Sources/PlexKit/PlexArtWindow.swift`, `MMTVL/Plex/PlexModel.swift` (`syncPages`, `syncLibraryPage`, `openItem`). Verify with `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test` (3569 tests at `48eefb3`). Round 4 and D44–D47 are independent; phase E follows both. Run it with `/build-plan docs/plans/M18-plex-client.md` ("round 4, D48–D63"). The earlier block follows.
+>
+> **Earlier (2026-12-15):** **Feedback round 3 and real-size layout (2026-12-14/15, decisions 31–33): D25–D43 are built on `m18-plex`** (commits in the Status table; every screen is real size, one layout mode, master plan D67; D43's art audit is `48eefb3` + `cd99c51`). The range's final QA and security review passed on 2026-12-15 (Final QA row). **Nothing more can run without the user:** (1) done: the owner's audit run ("D43's answers from the real server"); (2) **D44–D47 are planned (decision 34) and can be built: start with D44**, the Dev-only write test, then its 👤 run; (3) the dev-Mac by-eye pass and the TV check at the next Dev build (*Manual verification*, "Round 3, D25–D43"); (4) pending approvals 52–73. After (3), the `LegacyD30`–`LegacyD41` test copies and tests 1 and 2 can be retired (approval 72). `master`'s plan commits are local (not pushed); `scripts/release.sh --dev` is the user's to run. Then phases E and F.
 > ("A2's answers"): Q44 is answered, the server enforces a managed user's filters, and Home users
 > go ahead with one rule (image requests only from the current user's own metadata). The design
 > is approved (`design/plex.pen` at `e3f12de` on `master`, 122 frames, 133 variables, 17 themes);
@@ -1645,6 +1663,455 @@ written real-size from the start.
   backgrounds at the hero's real size (it plans 1920 points wide) and the disk budget is re-sized
   (300–600 KB each; `PlexArtStore.swift:57–58` is sized for "a few hundred backgrounds").
 
+#### Feedback round 4 (2026-12-16): D48–D63
+
+From the user's TV sitting on the mini (Dev build 59) and the answers of decision 35. The
+findings are the "2026-12-16, feedback round 4" entry under *Deviations & questions*: **read it
+first**; each step names its item there and doesn't repeat the `file:line` facts. The same rules
+as rounds 2 and 3: the full suite passes after every step (`xcodebuild -project MMTVL.xcodeproj
+-scheme MMTVL -derivedDataPath build test`), Debug and Staging build, logs keep L23 (rating
+keys, counts, milliseconds; never a title, path or file name), PlexKit's tests live in
+`MMTVLTests/PlexKit/`, lengths follow the canvas-unit convention (`CanvasLengthSourceTests`,
+`PlexScreensSourceTests`), every animation is off with Reduce Motion, and a changed layout
+updates the frozen `CanvasMigration…Legacy` copies only where a test compares against them
+(approval 72 lets those tests retire instead: ask the orchestrator, don't delete on your own).
+New numbers are named constants beside the ones they join, in canvas units. **Order:**
+decision 36. Round 4 doesn't depend on D44–D47.
+
+**Choices made in planning (the user can change any; each is one constant or one branch):**
+the session's decoded-art limit is 1 GiB (the mini has 16 GB); 4 library pages are kept;
+the dwell before a prefetch drops from 400 to 250 ms; an episode's Continue Watching card
+shows the **show's** poster; the Trailer button shows only when the item has an extra of
+subtype "trailer"; File Info is a full-height panel, not a menu-sized one.
+
+- [ ] **D48. Art and frame timing in the log** `[implementer]`: files
+  `Packages/PlexKit/Sources/PlexKit/PlexArtWindow.swift` (a `source(for:)` answer per held key:
+  `kept` | `seed` | `disk` | `server`, recorded when the bitmap is held), new
+  `MMTVL/Plex/Shared/PlexArtTiming.swift`, `PlexModel.swift`, `PlexDetailModel.swift`,
+  `PlexHomeModel.swift`, `LibraryModel.swift`, `PlexSearchModel.swift`; the frame meter moved
+  from `MMTVL/Plex/Lab/PlexGridLabFrameMeter.swift` to `MMTVL/Plex/Shared/` (Debug and Dev
+  builds only, as now). Findings 1–4. Notice-level lines in category `Plex`, one per event:
+  - `Plex: item <key> backdrop after <ms> ms (<kept|ahead|seed|disk|server>)`: from `openItem`
+    to the frame whose `backgroundImage` is non-nil (0 when it is there on the first frame).
+  - `Plex: <home|library <section>|search|item <key>> posters after <ms> ms (kept <n>/<m>)`:
+    on every uncover and every page shown: m = the keys the first `updateArt` wants that are
+    on screen, n = those held at that moment, ms = until all m are held (capped at 10 s, then
+    "(n/m after 10 s)").
+  - `Plex: item <key> <extras|related|cast|seasons|episodes> first picture after <ms> ms, all
+    after <ms> ms (<n> server, <n> disk)`, once per row per visit.
+  - Debug / Dev only: `Plex: item <key> slow frames <n> of <total>, worst <ms> ms` when the
+    page is left (a frame over 1.5 refresh intervals is slow), from the frame meter.
+  - Done when: tests `PlexArtTimingTests` (each line's text from a fake clock and a fake window;
+    no title, path or host in any line: a test feeds an item with a marker title and greps the
+    lines), `PlexArtWindowTests` for `source(for:)`; the suite passes; on the dev Mac with
+    `-plexDemo YES`, opening an item and pressing Back prints the first two lines.
+
+- [ ] **D49. A covered page keeps its decoded art** `[implementer]`: files
+  `Packages/PlexKit/Sources/PlexKit/PlexArtWindow.swift`, new
+  `Packages/PlexKit/Sources/PlexKit/PlexArtLedger.swift`, `MMTVL/Plex/PlexSession.swift`,
+  `PlexModel.swift` (`syncPages`, `syncDetailPages`), `PlexHomeModel.setCovered`,
+  `LibraryModel.setCovered` and `setTab`, `PlexSearchModel.setCovered`,
+  `PlexDetailModel.setActive`. Finding 1. Amends D62 (4).
+  - `PlexArtWindow.park()`: cancels loads and decodes in flight, **keeps every held bitmap**
+    and the wanted list's order; `setWanted` un-parks. `close()` is unchanged.
+  - `PlexArtLedger` (one per session, made in `PlexSession` beside `makeArtWindow()`, handed to
+    every window): the sum of held bytes over all windows against
+    `PlexSession.artSessionByteBudget = 1 << 30`. When a `hold` takes the sum over the limit,
+    **parked** windows give up bitmaps, the window parked longest first, within a window the
+    farthest-ranked first, backgrounds (anything over 8 MiB) before cards; the active window
+    never gives up a bitmap for a parked one and keeps its own 192 MiB rule. Main-actor, no
+    locks; a window reports `held(bytes)` / `released(bytes)`.
+  - Every "covered" call site parks instead of `setWanted([])`: Home, the library page (grid
+    and Recommended; `setTab` parks the tab left), Search, an item page under another. Covered
+    pages still stop their timers, dwell tasks and disk warming as now.
+  - Emptied, as now: a popped page (`close()`), sign-out, a user switch, Clear Plex Cache, a
+    401, leaving the Plex client (the session's windows close). **While the player covers the
+    client (E2) every parked window is emptied** (4K video needs the memory); E2 decodes the
+    top page again before the player closes: add that sentence to E2's step text.
+  - Tests to change, not delete: the four "a covered page wants / holds no art" tests named in
+    finding 1 become "a covered page keeps its pictures and starts no load". New
+    `PlexArtLedgerTests`: the order of giving up; the active window untouched; a parked window
+    un-parked with everything held shows `kept n/n`; bytes return to zero after `close()`.
+  - Done when: those tests and the suite pass; dev Mac, `-plexDemo YES`: item → Back prints
+    `posters after 0 ms (kept n/n)`; Activity Monitor's memory for MMTVL after 10 pages opened
+    and closed is within 100 MB of the start (a leak check, by the implementer, reported).
+
+- [ ] **D50. Libraries stay open and are opened ahead** `[implementer]`: files `PlexModel.swift`
+  (`syncLibraryPage`, the Search page's lifetime, `prewarmPlan`), `LibraryModel.swift`,
+  `MMTVL/Plex/Shared/PlexLibraryPrewarmer.swift`. Finding 1. After D49.
+  - `PlexModel` keeps library pages in `libraryPages: [sectionKey: PlexLibraryModel]`, at most
+    `keptLibraryPages = 4`, least recently shown dropped (`close()`). Leaving a library (another
+    library, Home, Search) **parks** it (`setCovered(true)`); returning un-parks it with its
+    tab, scroll position and focus as left. A kept page refreshes like an uncovered one does
+    today (cache first, then the server, in place). The Search page is kept the same way while
+    the client is open (its text and results as left; decision 8's Back rules unchanged).
+  - **Opened ahead:** when the prewarmer finishes a library's disk pass it asks `PlexModel` to
+    build that library's page parked (if not kept already and fewer than 4 are kept), on the
+    tab it would open on, and to decode its first screen through the page's own `updateArt`
+    (one decode pass, then `park()`); never while a key is held or a glide moves (the
+    prewarmer's own rest rule), never over the ledger's limit, cancelled like the prewarm.
+  - Done when: tests in `PlexModelTests` (A → B → A returns the same model object with focus and
+    scroll kept; the fifth library closes the least recent; Home → A after the prewarm finds a
+    page whose first screen is held, `kept n/n`), `PlexLibraryPrewarmerTests` (the ahead-open is
+    asked once per library and waits for rest); sign-out, user switch and Clear Plex Cache close
+    every kept page (extend the existing tests); the suite passes.
+
+- [ ] **D51. An item's background is decoded before it opens** `[implementer]`: files
+  `MMTVL/Plex/Shared/PlexItemPrefetcher.swift`, `PlexModel.swift` (`openItem`,
+  `seedFromTopPage`, `prefetchKeys`), `PlexDetailModel.swift` (the seed), tests
+  `PlexArtReadyTests.swift`. Finding 2. After D49.
+  - `PlexItemPrefetcher.dwell` 400 → **250 ms** (`PlexHomeModel.heroDwell`'s value; the
+    prewarmer's `rest` keeps following it).
+  - **The ahead slot:** `PlexModel` owns one small `PlexArtWindow` (`aheadWindow`, budget 80 MiB:
+    two 4K backgrounds, under the ledger). After the prefetcher's disk warm of the rested
+    card's background (and Classic's hero poster) it sets those keys wanted there, so they are
+    decoded. `openItem` seeds the new page from the ahead window when the rating key matches
+    (source `ahead`), for every opener: Home rows, library grid, Recommended, Search, and an
+    item page's Related / Seasons / Episodes cards (their dwell prefetch is the same object).
+    The slot keeps the last two items; it is emptied with the session.
+  - **Hand over, don't cancel:** `openItem` builds the page and lets its window ask for the
+    background **before** `prefetcher?.cancel()`, so the store's shared fetch
+    (`PlexArtStore.swift:244-298`) has a second caller and survives. Reverses D14's QA 4 choice;
+    say so in *Deviations*.
+  - The page's own crossfade stays for a background that arrives late; a seeded one shows on
+    the first frame with no fade (as Home's seed does today).
+  - Done when: tests: rest 250 ms on a grid card, open → the page's first `backgroundImage` is
+    non-nil and D48's line says `0 ms (ahead)`; the same from Search and from a Related card;
+    Select before the dwell → the fetch started by the prefetcher isn't started twice (the fake
+    server counts one request); the suite passes.
+
+- [ ] **D52. Trailers & Extras pictures** `[implementer]`: files `PlexDetailModel.swift`
+  (`needsFallback`, `updateArt`, `warmRows`), `DetailViewParts.swift` (the extras card),
+  `PlexItemPrefetcher.swift`, `PlexModel.prefetchKeys`. Finding 3. After D51.
+  - **The stand-in at once:** `extraFallbackKey` is wanted with the row from the start (it is
+    the page's background at card size: one small decode), and an extras card draws it (dimmed,
+    with the glyph, as approval 62) **until its own picture is held**, then crossfades. A card
+    never shows the plain fill.
+  - **Warmed at the dwell:** the prefetcher's disk warm adds the first
+    `PlexDetailModel.artColumnsAround + 1` extras' thumbs and the first Related posters at
+    their card sizes, after the background and poster, from the metadata it has just read.
+  - **The server's share, measured:** when an extras thumb takes over 2 s from request to bytes,
+    one line per page: `Plex: item <key> extras slow: server (<n> of <m> over 2 s, worst <ms> ms)`.
+    Nothing else changes for a slow server (fetch slots stay 8: the background keeps rank 0).
+  - Done when: tests (a gated fake server: with thumbs held back, every extras card reports the
+    stand-in on the first frame after the rows arrive; released, the cards' images replace it;
+    the dwell's warm list holds the extras' keys); the suite passes. 👤 D63: Tenet on the mini,
+    with the lines of D48 and this step copied into *Deviations* (this settles the
+    **unverified** cloud-fetch cause).
+
+- [ ] **D53. Home's hero changes with the row slide** `[implementer]`: files
+  `MMTVL/Plex/Screens/Home/PlexHomeModel.swift` (`handle`, `focusMoved`, `updateArt`),
+  `HomeViewParts.swift` (`PlexHomeMotion`), `NativeStyle/HomeNativeView.swift`,
+  `PlexStyle/HomePlexView.swift`. Finding 5. After D49. Amends D11. Applies to Home and to a
+  library's Recommended (the same model), both styles.
+  - `PlexHomeModel.handle` already gets `isRepeat` from `PlexModel` (if it doesn't, pass it:
+    `AppRouter.handle(_:isRepeat:)` has it). A move that **isn't a repeat** calls `setHero`
+    at once; a repeat keeps `focusMoved()`'s 250 ms wait, and the release of a held key ends in
+    the hero of the card it stopped on. Hover and wheel moves count as repeats.
+  - The hero's crossfade takes the duration of the motion it accompanies: `rowSlideDuration`
+    (0.4 s) for a row change, `plexFocusDuration` for a move along a row; Native's hero words
+    (`heroInfo`) get the same crossfade instead of swapping; Classic's backdrop likewise.
+  - **Neighbours decoded:** `updateArt` wants, after the focused card's background and the
+    focused row's cards, the backgrounds of the cards one Left, one Right, one row Up and one
+    row Down (at their remembered columns), in the direction of travel first; Home's window
+    budget rises to `PlexSession.homeArtWindowByteBudget = 320 << 20` to hold five 4K
+    backgrounds and the cards. Classic asks for the same four.
+  - Tests to change: `nativesHeroFollowsTheFocusAfterTheDwell` and
+    `classicsBackdropFollowsTheFocusAfterTheDwell` split into "a single press changes the hero
+    at once" and "a held move changes it after the dwell"; `aHeldMoveNeverChangesTheHero` stays.
+    New: the four neighbours' background keys are in the wanted list, travel direction first.
+  - Done when: those tests and the suite pass; dev Mac, real server or demo, Native Home: on
+    one press the backdrop and words change during the slide (by eye; 👤 D63 on the TV).
+
+- [ ] **D54. Back: the start of the row, the top of the grid, then the navigation**
+  `[implementer]`: files `PlexHomeModel.swift`, `LibraryModel.swift` (`takesBack`,
+  `handleGrid`, `recommendedOutcome`), `PlexModel.handle`, tests. Finding 6; decision 35
+  (both styles, both navigation layouts); amends decision 8, whose other rules stay (Back
+  never leaves the client; a page steps out one level first; Back on the open navigation
+  closes it).
+  - Home and Recommended rows: `PlexHomeModel.takesBack` is true when the focused row's column
+    is > 0 (and no menu is open, which is handled first as now). Back then focuses column 0 of
+    that row with the normal move (`RowsFocus.focus(row:column:)`, then `updateArt()` and the
+    hero change of D53 as a single press); the slide uses `PlexHomeMotion.focus`.
+  - Library grid: `takesBack` also when the focused index is not in the first row. Back then
+    `GridScroller.jump(index: 0, at:)`-style to the first poster (the A–Z jump's path,
+    `LibraryModel.jump(to:)`), sort / filter / tab focus untouched. In the first row but not
+    the first column: Back goes to index 0 too.
+  - A held Back (repeat) does the first step only once and never reaches the navigation on the
+    same hold (as `aHeldBackStepsOutAndShowsTheNavigationButNeverClosesIt` treats holds).
+  - Search is unchanged (it has its own steps back). Item pages are unchanged (Back pops).
+  - Tests: `PlexHomeModelTests` (Back at column 5 → column 0, outcome handled; Back at column
+    0 → not taken), `PlexLibraryModelTests` (grid row 7 → index 0; row 0 column 3 → index 0;
+    index 0 → not taken; Recommended rows as Home), `PlexModelTests` (second Back shows the
+    navigation; third closes it), both styles' focus models.
+  - Done when: those tests and the suite pass; dev Mac `-plexDemo YES` in both styles and both
+    Native navigation layouts, the sequence of *Manual verification* round 4 item 6.
+
+- [ ] **D55. Item pages scroll without stutter** `[implementer]`: files
+  `MMTVL/Plex/Screens/Detail/DetailContent.swift`, `PlexDetailModel.swift`,
+  `DetailViewParts.swift`, `MMTVL/Plex/Screens/Home/HomeViewParts.swift` (`PlexHomeCardView`),
+  `MMTVL/Plex/Screens/Shell/ShellViewParts.swift` (`plexShellShadow`). Finding 4. After D48:
+  **measure first** (dev Mac, real server if the user's session is at hand, else demo with 40
+  cast and 30 extras: the "slow frames" line for Seasons → Extras → Related → Cast and back,
+  three times), write the numbers into *Deviations*, then fix in this order, measuring after
+  each, and stop when the line reads 0 slow frames on the dev Mac:
+  1. **Rows computed once:** `PlexDetailContent` builds `rows`, `extras`, `cast`, `blocks`,
+     `buttons` and the menu rows once at init (stored `let`s); the model keeps per-row arrays
+     of card keys so `cardImage`, `cardShowsFallback` and `personImage` are dictionary reads.
+     `isHidden` is computed once per body.
+  2. **Cast art asked ahead:** `wantedCastKeys` always returns the first
+     `artColumnsAround + 1` portraits (after every row's window), not only near the cast; the
+     window's rank keeps them last. The cast gets the late-picture fade rows have.
+  3. **The zoomed re-request waits for stillness:** the focused card's zoomed key is asked
+     only after `focusRest` **and** no move in the last 250 ms (it is today); it must not
+     replace the base bitmap before the zoomed one is held (check; fix if it does).
+  4. **Per-card drawing:** no shadow modifier at all on an unfocused card (not alpha 0); the
+     `.compositingGroup()` only on the focused card and the one losing focus.
+  5. Only if still slow: one row = one `drawingGroup` is **not** to be tried (it flattens text
+     at the wrong scale, D24); record the numbers and stop for the orchestrator.
+  - Done when: the before / after numbers are in *Deviations*; tests: `PlexDetailContentTests`
+    (rows built once: a counting `cleanText` seam or identity of the arrays),
+    `PlexDetailModelTests` (`castPicturesAreWantedOnlyNearTheCastAndOnlyGuarded` becomes "the
+    first cast pictures are wanted from the start, guarded as before"); the suite passes; the
+    pages render the same (the `PlexDetailViewTests` render tests unchanged).
+
+- [ ] **D56. Native item page: the hero slides up and the title shrinks** `[designer]`: files
+  `MMTVL/Plex/Screens/Detail/NativeStyle/DetailNativeView.swift`, `DetailViewParts.swift`
+  (`PlexDetailCompactHeader`, `PlexDetailLogoTitle`, `PlexDetailLayout`, `PlexDetailMotion`),
+  pen frames `P2Q9t` → `GRu7n` (movie), `ERH0g` (show), `HLi5N` (episode). Finding 7. After D55.
+  - One scroll value drives everything: the hero block (`info`: metadata line, summary, chips,
+    buttons) is offset by `-scroll` like the rows (it leaves through the top; it also fades
+    over the first 60 % of the travel so it doesn't cross the header), with the same
+    `PlexDetailMotion.scroll` animation, whose duration for this page becomes
+    `PlexDetailMetrics.heroScrollDuration = 0.35` (ease-in-out) so the shrink can be seen;
+    row-to-row moves below keep `plexFocusDuration`.
+  - **One title view, two places:** the title (the clear logo image when there is one, else
+    the words) is a single view whose frame is interpolated between its hero box (720 × 144 at
+    its hero position; text at 120 / 76) and its header box (height 48 for a logo, aspect kept,
+    leading-aligned at (`plexSafeSide`, `plexSafeTop`); text at `plexTitle3Size`) by
+    `scaleEffect` + `offset` with a top-leading anchor (the logo is decoded at hero size, so
+    shrinking is sharp; text is laid out at hero size and scaled down: at rest in the header
+    it is swapped for the real 48-size text under a 0.1 s crossfade, so the header's text is
+    never a scaled raster). `PlexDetailCompactHeader`'s own title goes; its other parts (the
+    episode's "S2 · E4" line, if any) fade in as now. No `matchedGeometryEffect` (two views
+    would exist during the fade: the same pop).
+  - A season page never scrolls: unchanged. Classic: unchanged (not asked; its header fades).
+  - Reduce Motion: no slide, no shrink: the present cross-fade.
+  - Done when: `PlexDetailViewTests`: at scroll 0 the title's frame is the hero box, at the
+    first row's scroll it is the header box, halfway it is between (the layout function is
+    pure: test it); `reduceMotionStopsEveryItemPageAnimation` still passes; screenshots at
+    rest match `P2Q9t` and `GRu7n` as before; dev Mac by eye with a logo title and a text title
+    (👤 D63).
+
+- [ ] **D57. Classic Home and Recommended: the backdrop dissolves into the page**
+  `[designer]`: files `MMTVL/Plex/Screens/Home/PlexStyle/HomePlexView.swift`,
+  `HomeViewParts.swift` (the Classic backdrop metrics), new
+  `MMTVL/Plex/Shared/PlexEdgeFade.swift`; pen frame `VnB0C`. Finding 8; decision 35.
+  - New shared helper `PlexEdgeFade`: `func plexEdgeFade(_ edges: Edge.Set, length: CGFloat)`
+    (canvas units, converted inside) = a `.mask` of black with a linear clear → black ramp on
+    each named edge (the pattern of `Settings/SettingsColumnView.swift:180-190`). D58 and D59
+    use it too.
+  - The backdrop's two colour scrims are replaced by a mask on the **art itself**: opaque at
+    the top right, fading to clear over the left `classicBackdropScrimWidth` (700) and the
+    bottom `classicBackdropScrimHeight` (320), the two ramps multiplied, so the art dissolves
+    into whatever the page draws behind it (gradient, theme, Panels) with no colour of its own.
+    Text contrast over the art's left part is kept by the art's `plexArtOpacity`, as now; if a
+    Classic theme's contrast test (`PlexTokensTests`) fails for the details text, keep a
+    scrim **under the text only**, itself masked to clear at its ends.
+  - Done when: a render test in `PlexHomeViewTests`: for every Classic preset, the pixels of a
+    column crossing y = 700 and of a row crossing the box's left edge (x = canvas − 1240),
+    drawn with a white test picture, change by less than 2/255 per pixel (no step); screenshot
+    against `VnB0C`; the suite passes. 👤 D63.
+
+- [ ] **D58. Library Recommended: a shorter hero, the row higher, rows peeking**
+  `[designer]`: files `design/plex.pen` (**Pencil MCP only**; four new frames: Recommended,
+  Classic and Native, each with the first row focused and with the second row focused, named
+  like the library frames; committed on `master`, decision 12), `M18-design-reference.md`
+  (their ids), `MMTVL/Plex/Screens/Library/{LibraryRecommendedView,LibraryViewParts}.swift`,
+  `Screens/Home/HomeViewParts.swift` (`PlexHomeGeometry`: the anchor and hero sizes become
+  parameters of the scope), `NativeStyle/HomeNativeView.swift`, `PlexStyle/HomePlexView.swift`.
+  Finding 9; decision 35. After D57. Home itself keeps its layout except the fades below.
+  - **The arithmetic to meet (canvas 1080 high, `plexSafeBottom` 60):** with a poster row
+    focused, the focused card's caption (both lines) ends at or above y = 1020, and the next
+    row's title line and at least 40 of its posters' tops are on screen. Native today: caption
+    from 1080.6. Write Y for the focused row's top on screen (its title line): the art starts
+    at Y + 72, the caption ends at Y + 531.6, the next row's title is at Y + 563.6 … Y + 611.6
+    and its art starts at Y + 635.6. Caption inside 1020 needs Y ≤ 488; 40 of the next posters
+    needs Y ≤ 404: take **Y = 400** in Native Recommended (`nativeRowsAnchor` 328 for this
+    scope + the header's 72; today 562 + 72 = 634): caption ends 931.6, next title
+    963.6–1011.6, next art from 1035.6 (44 showing). That leaves the hero 400 − 72 = 328 high:
+    the Recommended hero is the **compact** one: the title or logo (box 480 × 96), one
+    metadata line with the chips (D62), no summary, no buttons (Select on a card opens it as
+    now); the backdrop stays full screen. Classic Recommended (row height 482, gap 48: next
+    art starts Y + 602, so Y ≤ 438): the details block shortened the same way and
+    `classicRowsTop` 358 for this scope, **Y = 430** on screen (today 542 + 72 = 614): caption
+    ends 912, next title 960–1008, next art from 1032 (48 showing).
+    The designer may move these by ± 24 to suit the frame; the two conditions are the rule.
+  - **Peeking, fading:** the rows container gets `plexEdgeFade(.bottom, length: 120)` and, when
+    the focused row isn't the first, `plexEdgeFade(.top, …)` under the header; the row above
+    rests at `PlexHomeMetrics.rowAbovePeekOpacity = 0.35` showing its last 96 (captions and the
+    posters' bottoms) instead of opacity 0; rows that aren't focused draw at 0.6 opacity.
+    Home (both styles) gets the same bottom fade and the same row-above peek, so the cue is one
+    idea everywhere; Home's Native focused-poster caption (second line cut at 1061–1093 today)
+    is brought inside 1020 by raising `nativeRowsAnchor` by the 74 it needs, taken from the
+    hero's summary (one line fewer).
+  - Tests: `PlexHomeViewTests`: for both styles and both scopes, with a poster row and with a
+    landscape row focused: caption bottom ≤ 1020; next row's title fully on screen and ≥ 32 of
+    its art; the row above's visible height and opacity; `nativesRowsOffsetPutsTheFocusedRowAtTheAnchor`
+    and `theFadeAboveTheAnchorIsOneRowLong` updated to the new numbers.
+  - Done when: the user has seen the four frames (a screenshot of each, sent by the
+    orchestrator at the step's start: **a look, not a gate**; the run goes on with the
+    recommended frame and records a pending approval); the tests and the suite pass;
+    screenshots against the new frames.
+
+- [ ] **D59. Search: room for the first card, even spacing, a fading right edge, the caret**
+  `[designer]`: files `MMTVL/Plex/Screens/Search/{SearchViewParts,SearchLayout}.swift`,
+  `NativeStyle/SearchNativeView.swift`, tests `PlexSearchViewTests.swift`,
+  `PlexSearchModelTests.swift`; pen frames `chMan`, `JSAYy` (read the frames' right edge and
+  caret `OO5Ht` first; where the code will differ from a frame, update the frame). Findings
+  10, 11. Own worktree (decision 36).
+  - **Left:** the results' clip moves `PlexSearchMetrics.resultsBleed = 24` left of the first
+    card (the frame grows by 24 on the left and the bands are offset by 24), so the ring (≤ 6)
+    and most of the shadow show; a card sliding out to the left fades under
+    `plexEdgeFade(.leading, length: 24)`.
+  - **Right:** the results frame runs to the **screen's** right edge (width + `plexSafeSide`),
+    with `plexEdgeFade(.trailing, length: 120)`; `isCardVisible` still counts only cards wholly
+    inside the old safe width, so reachability doesn't change.
+  - **Spacing:** a poster's slot in Search is its art's width (160; the focused card grows
+    into the gap, as landscape cards do with `growth`), so posters are `itemGap` apart and
+    groups `groupGap` apart, measured art to art; a band's height is the **unfocused** height
+    and the focused card grows over the gap below (bands are 40 apart; the growth is ≤ 24), so
+    the gap under every band is the same whatever is focused.
+  - **Caret:** the inner stack's spacing is `PlexSearchMetrics.caretGap = 3`; with nothing
+    typed the caret stands **before** the placeholder (as Live TV's field), not 16 after it.
+  - Tests: the pinned numbers in `groupsThatFitShareABand`, `aWideGroupHasItsOwnBandAndScrolls`,
+    `thePageSitsWhereTheFramesDrawIt` updated; new: the first card's ring rect is inside the
+    clip in every theme; the gap below a band is equal for poster and landscape bands, focused
+    or not; the art-to-art gap between groups equals `groupGap`; the clip's right edge is the
+    page's right edge; the caret's x is the text's trailing edge + 3.
+  - Done when: those tests and the suite pass; screenshots of "the" results in both styles
+    against the (updated) frames.
+
+- [ ] **D60. Continue Watching shows posters** `[implementer]` `[designer]`: files
+  `MMTVL/Plex/Screens/Home/{HomeContent,PlexHomeModel,HomeViewParts}.swift`,
+  `MMTVL/Plex/Shared/PlexLibraryPrewarmer.swift`, `PlexModel.seed(for:)`, pen frames `VnB0C`,
+  `pO3vM` and D58's Recommended frames (the Continue Watching row redrawn as posters).
+  Finding 14. After D58. Reverses approval 53's "episode cards show the still".
+  - `PlexHomeRow.shape` is `.poster` for Continue Watching (Home's `continueRowID` and the
+    library's `libraryContinueRowID`). The poster rule that exists is used as is: an episode →
+    `grandparentPosterPath ?? parentPosterPath ?? posterPath` (the **show's** poster), a season
+    → its own, a movie → its own. One function decides it, used by `cardKey`, the prewarmer
+    and the seed (the prewarmer's copy at `:297-313` goes; `recommendedKeysAreThePagesOwn`
+    keeps them equal).
+  - The progress bar is drawn on any card with progress, in each style's existing look
+    (Native's inset bar 14 above the poster's bottom, Classic's flush track), at the poster's
+    width. Captions stay `continueCaption` (the show, "S2 · E4 · Title"; a movie's time left)
+    and, for this row, show under **every** card, not only the focused one (a poster alone
+    doesn't say which episode).
+  - Not changed: an item page's Episodes and "More in Season" rows, Search's Episodes (stills);
+    MMTVL's own home-screen Plex carousel (`Launcher/`, full-screen art).
+  - Tests: `PlexHomeContentTests` (the row's shape), `PlexHomeModelTests` (an episode's key is
+    the show's poster, falling back in order; a movie's its poster), `PlexHomeViewTests` (a
+    poster card with progress draws the bar; this row's captions always show; the row's height
+    in D58's arithmetic), the prewarmer test.
+  - Done when: those tests and the suite pass; screenshots against the redrawn frames.
+
+- [ ] **D61. A Trailer button; File Info in the ⋯ menu** `[designer]` `[implementer]`
+  `[security]`: files `design/plex.pen` (the Trailer button on `H35m9`, `P2Q9t`, `A1MirB`,
+  `ERH0g`; two new File Info frames, Classic and Native), `M18-design-reference.md`,
+  `Packages/PlexKit/Sources/PlexKit/Models/PlexMedia.swift`, new
+  `Packages/PlexKit/Sources/PlexKit/Models/PlexFileInfo.swift`, `PlexLibrary.swift`,
+  `MMTVL/Plex/Screens/Detail/{DetailContent,PlexDetailModel,DetailViewParts}.swift`, both
+  styles' views and focus models, new `MMTVL/Plex/Screens/Detail/FileInfoPanel.swift`.
+  Finding 12; decision 35 (owner only). After D56.
+  - **Trailer:** `PlexDetailButton.trailer`, after Play / Play from Beginning and before
+    Watched, in both styles, on movie and show pages (and a season or episode page when its
+    own metadata has one), only when an extra's subtype is "trailer" (not "else the first
+    extra": that fallback stays in the ⋯ row's place only until this step removes the row).
+    Label "Trailer", symbol `film`. Select sends the same play request the menu row sends
+    today (`isExtra: true`, from the beginning). The ⋯ menu's "Play Trailer" row goes.
+    **Until E2 no player exists:** Select then shows a 2-second toast, "Playback arrives with
+    the player" (Debug and Dev builds; phase E removes it with Play's own wiring). Native's
+    season page keeps Play only.
+  - **File Info, the data:** `PlexPart` gains `file: String?`, **decoded and never encoded**
+    (a custom `encode(to:)` that leaves it out, or a `@Transient`-style wrapper whose `encode`
+    writes nothing; the cache's encoded item therefore never carries it:
+    `aPartsFilePathIsNeverStored` must pass unchanged, and gains a round-trip assertion that a
+    decoded-then-encoded part has no `file`). Since the cached item has no path, opening File
+    Info makes its own fresh `PlexLibrary.metadata(id:)` read **bypassing the cache** (a new
+    `fileInfo(id:) async throws -> [PlexFileInfo]`), holds the result in the panel's model
+    only, and drops it when the panel closes or the page is covered. `PlexFileInfo` (one per
+    version / part): `path` (the full `file`), `fileName` (its last component, split on both
+    `/` and `\`), container, size, duration, overall bitrate, and per stream the fields the
+    model already decodes (video: codec, profile, resolution, frame rate, bit depth, colour
+    primaries / transfer / space, Dolby Vision profile and level; audio: codec, profile,
+    channels and layout, language, title, default; subtitles: codec, language, forced, title),
+    plus stream `width`, `height`, `samplingRate`, `level` (new decoded keys).
+  - **Owner only:** the row exists only when the session's server is `owned` **and** the
+    current user is the Home's admin (the rule D45 uses for Change Background…; reuse its
+    predicate, or write it here if D45 isn't built: `PlexSession` knows both). A managed or
+    shared user's menu has no row and `fileInfo(id:)` is never called for them. The server
+    sends the path to any token, so this is a display rule, not a security boundary: say so in
+    the step's notes.
+  - **File Info, the view:** `PlexDetailMenuAction.fileInfo` ("File Info", symbol
+    `doc.text.magnifyingglass`), the **first** row of the ⋯ menu. It opens a full-height panel
+    (the `PlexDetailSheetOverlay` family): at the top, large, the file name
+    (`plexTitle3Size`), under it the full path in a monospaced face, wrapping by path
+    component, never truncated (a long path scrolls with the panel); then sections Video,
+    Audio (every track), Subtitles, File (container, size, bitrate, duration, added date);
+    with several versions, Left / Right pages them ("Version 1 of 2"). Up / Down scroll; Back
+    closes. While it loads: the name row shows a spinner (`CanvasScaledControl`); on an error
+    "Couldn't read the file's details", Back closes.
+  - **Never logged, never cached, never in a crash-prone description:** `PlexFileInfo` and
+    `PlexPart` get `CustomStringConvertible` / `CustomDebugStringConvertible` that print
+    `<redacted>` for `path` and `fileName`; no log line anywhere takes them.
+  - Tests: `PlexModelsTests` (decode `file` from the fixture; encode drops it),
+    `PlexCacheStoreTests` (unchanged test passes; a cached-then-read item has `file == nil`),
+    `PlexDetailContentTests` (the Trailer button's presence rules; the menu's rows for owner /
+    adult / managed), `PlexDetailModelTests` (File Info fetches uncached, drops on close and on
+    cover; `moreOffersTheTrailerAndExtrasPlayFromTheirStart` becomes the button's test), a
+    source test that no `Logger` call in `MMTVL/Plex` or `PlexKit` mentions `.path`,
+    `.fileName` or `.file` of these types, `PlexDetailViewTests` (the panel shows the whole
+    path; a 300-character path isn't truncated).
+  - Done when: those tests and the suite pass; **security review** of the diff (the path's
+    life: memory only; the logs; the owner rule; the `debugDescription`s; the Release build
+    has the toast string compiled out); screenshots against the frames.
+
+- [ ] **D62. Every hero shows the media chips** `[implementer]`: files
+  `MMTVL/Plex/Screens/Detail/DetailContent.swift` (the chips move to a shared
+  `MMTVL/Plex/Shared/PlexMediaChips.swift`: `static func chips(for item: PlexItem) -> [PlexMediaChip]`,
+  the item page calls it), `Screens/Home/{PlexHomeModel,HomeViewParts}.swift`, both Home
+  views, `MMTVL/Plex/Shared/PlexItemPrefetcher.swift`, `PlexModel.swift`. Finding 13. After D60.
+  - One function, one look: the item page's `PlexDetailBadge` (Native's filled chips, Classic's
+    outlined badges) is used by Home's and Recommended's hero in both styles; Home's own
+    `resolutionText` (`HomeViewParts.swift:165-172`) and the resolution word in `nativeMeta` go.
+  - **The data:** the chips need the item's full metadata (Streams). `PlexHomeModel` asks the
+    library for the hero item's metadata **cache first** when the hero changes (a show: its
+    on-deck episode's, as the item page's `streamItem` does); a cached answer gives the chips
+    on the same frame; otherwise they fade in (`plexFocusDuration`) when the read returns, and
+    the read is the prefetcher's own (its result is handed back through a callback instead of
+    being dropped: one request, not two). The chips' row keeps its height while empty, so
+    nothing moves when they arrive. A held key asks nothing (the hero doesn't change, D53).
+  - Search and the library grid have no hero: nothing to do. The player's info (phase E) will
+    use the same function: note it in E3.
+  - Tests: `PlexMediaChipsTests` (the cases `PlexDetailContentTests` has for badges, moved),
+    `PlexHomeModelTests` (a cached item's chips are there with the hero; an uncached one's
+    arrive after the read; one metadata request for a rested hero, counted by the fake),
+    `PlexHomeViewTests` (the row's height with and without chips is equal),
+    `PlexDetailBadgeFitTests` unchanged.
+  - Done when: those tests and the suite pass; dev Mac, real server: Home's hero and the
+    item's page show the same chips for a 4K Dolby Vision Atmos title and for an SD one.
+
+- [ ] **D63. Dev build and TV sitting** `[human]` `[release]` (ask; decision 38): after the
+  range's final QA (`qa`, D48–D62: the suite twice, Debug, Staging and unsigned Release, the
+  scripts' tests) and the security review of D61's diff: merge `master` into `m18-plex`,
+  gitleaks (the branch's commits and the `docs`, `scripts`, `MMTVLTests` folders); the user
+  runs `scripts/release.sh --dev` in Terminal; `scripts/deploy-mm.sh --dev` only on the
+  user's yes. Then the user's sitting: *Manual verification*, "Round 4, D48–D63", with round
+  3's carried checks. The orchestrator copies the sitting's log lines (D48's, D52's) into
+  *Deviations*. Receiver at −75 dB during the test; TV and receiver off when done.
+  - Done when: the user's notes for each of the 13 checks are in *Deviations*.
+
 ### Phase E: the player
 
 - [ ] **E1. `PlexPlayer`** `[implementer]` `[security]`: files `Plex/Player/{PlexPlayer,PlexPlayerOptions,PlexPlayerLog,PlexAudioDevice}.swift`;
@@ -1675,6 +2142,10 @@ written real-size from the start.
     exit path, exactly once; 10 s cadence (injected clock); a transcode's stop request on each
     exit; resume offsets; a 401 mid-playback ends with "Sign in again"; nothing is reported for
     the demo server's clip when `-plexDemo` (so screenshots never touch a server).
+  - **Round 4 additions (2026-12-16):** while the player covers the client, every parked art
+    window is emptied (D49), and the page on top is decoded again before the player closes, so
+    coming back shows no fills; the Trailer button's and Play's "Playback arrives with the
+    player" toast (D61) is removed here.
 - [ ] **E3. Player controls** `[implementer]`: files `Plex/Player/{PlexPlayerControlsModel,PlexSeekModel,PlexPlayerMenus}.swift`;
   tests `PlexPlayerControlsModelTests`, `PlexSeekModelTests`.
   - As L30, L33's Advanced Picture, and: Select shows or hides the controls; Play/Pause; Back hides
@@ -1712,6 +2183,10 @@ written real-size from the start.
   scroll through the largest library in each style at each poster size, the home screen's rows,
   and opening 20 pages, recording frame intervals, blank cells, decoded bytes, memory and
   time-to-art per screen to `plex-measure.jsonl`. Tests `PlexMeasureTests` (the record's schema).
+  - **Round 4 addition (2026-12-16):** D48's lines are F1's time-to-art source (the measure
+    script reads them rather than timing again); the warmer's list also takes every library
+    item's background at the hero's size, so D51's "never seen before" case shrinks to items
+    added since the last idle hour (re-size the disk budget as the F1 addition above says).
 - [ ] **F2. Security review of the branch** `[security]` (`security-reviewer`, over
   `master...m18-plex`): tokens (Keychain, memory, logs, mpv options, redirects), the PIN path, the
   per-user cache scope, files in Caches (links, permissions), paths built from server data, the
@@ -1882,6 +2357,42 @@ made-up titles, `.example` hosts and no real ids. Commands: the suite and Stagin
   4. D26: the heroes that were soft, after a relaunch; the log's "removed N files of an older
      cache version".
   5. D43: the real-server art audit (steps in "D43 as built"), as owner and as a managed user.
+- **Round 4, D48–D63 (dev Mac first, real server; then the TV at D63's Dev build).** Each line
+  names its step. The timing lines: `ssh mm "/usr/bin/log show --last 30m --predicate 'subsystem == \"dev.mmtvl.launcher\" AND category == \"Plex\"' --info" | grep -E 'backdrop after|posters after|first picture|slow frames'`.
+  1. D49: open a movie from Home, from a library grid and from Search, press Back: no card on
+     the page you return to shows a fill, even for a frame. Go three pages deep (movie → Related
+     → Related) and back out. The log's "posters after 0 ms (kept n/n)" for each Back.
+  2. D50: Movies → TV Shows → Movies → Home → Movies, on both tabs: no poster appears late. A
+     library never visited since launch (wait a minute on Home first) opens with posters there.
+  3. D51: rest on a poster for a second in a grid, Select: the background is there as the page
+     appears ("backdrop after 0 ms (ahead)"). Select at once on landing: colours, then a fade
+     (the accepted case; the line says "(server)" or "(disk)").
+  4. D52: Tenet (4K): the Trailers & Extras cards show the dimmed backdrop with the play glyph
+     at once, then their own pictures; note the line "extras first picture after N ms" and the
+     "extras slow: server" line if it comes.
+  5. D53: Native Home, one press Down, one press Right: the hero starts changing as the row
+     starts sliding and ends with it. Hold Right: the hero waits until the key is released.
+  6. D54: both styles, side and top navigation: along a row, Back returns to its first card,
+     Back again shows the navigation, Back again closes it. In a library grid scrolled down:
+     Back goes to the top, Back again shows the navigation. On the first card / top: one Back.
+  7. D55, D56: Breaking Bad: Seasons → Trailers & Extras → Related → Cast and back up, no
+     stutter ("slow frames 0" in the page's line). Native: the title, summary and buttons slide
+     up with the rows and the title (logo or words) shrinks into the header; back down it grows.
+  8. D57: Classic Home and a Classic library's Recommended, every Classic theme: no line under
+     or left of the backdrop.
+  9. D58: a library's Recommended, both styles: a focused poster's caption is whole; the next
+     row's title and poster tops show dimmed at the bottom; one row down, the row above shows
+     dimmed at the top.
+  10. D59: Search "the": the first card's ring and shadow are whole; the gaps between groups look
+     even; the row runs to the screen's right edge and fades; the caret sits right after the
+     last letter (type a space: it moves by one space).
+  11. D60: Continue Watching on Home and in Recommended: posters (the show's for an episode)
+     with a progress bar and "S2 · E4" captions; a season page's episodes are still stills.
+  12. D61: a movie with a trailer has a Trailer button (nothing plays until phase E: a toast
+     says so); ⋯ → File Info as the owner shows the path and file name first; a managed user
+     and a non-owner have no File Info row. `log show` for the sitting has no path or file name.
+  13. D62: Home's and Recommended's hero in both styles show the same chips as the item's page
+     (resolution, HDR, audio, CC), after at most a short fade on a title never focused before.
 
 ## Risks & fallbacks
 
@@ -1940,6 +2451,12 @@ All answered 2026-12-09 unless marked.
 | 32 | Low-resolution backgrounds on the server | **Answered 2026-12-14: A then B.** A: an audit that measures and lists them (D43). B: MMTVL shows the server's alternatives with sizes and the user picks, owner account only (D44). Not C (fetching from TMDB in the client: it breaks the image rule) |
 | 33 | Soft text: the real fix (2026-12-14) | **Answered 2026-12-14: real-size layout** (views lay out at the window's size; the 1920 × 1080 canvas stays the design unit), **inside M18, before phase E**, the Plex screens included; **a spike first** (D27); **the full migration is built whatever the spike says** about counter-scaled text (D28–D42). The planner's recommendation was its own milestone after M18; the user chose M18 |
 | 34 | Better backgrounds after D43's answers (2026-12-16) | **Answered 2026-12-16:** a per-item picker and restore in the item menu, Restore All in Settings, and an opt-in idle task that may write as the owner with nobody present once the setting is on; the write is first proven by a Dev-only test on one item; restore = the exact previous entry, else the server's default; movies, shows, seasons and collections; the managed-user audit run is dropped. | – | D44–D47 |
+| 35 | Feedback round 4 (2026-12-16, asked while planning) | **Answered 2026-12-16.** (a) The Classic hard edge was seen on **Home / library Recommended** (D57). (b) **File Info is for the server's owner only** (D61). (c) The new Back rule (start of the row or top of the grid first, then the navigation) applies to **both styles**; it replaces decision 8's "Back shows the navigation in place at any scroll position" (D54). (d) Library Recommended gets a **shorter hero with the rows above and below peeking**, dimmed and fading into the screen's edges (D58). | – | D54, D57, D58, D61 |
+| 36 | Run of feedback round 4 (D48–D63): order and parallel groups | **Recommended:** in the worktree `m18-plex`, in order: D48 → D49 → D50 → D51 → D52 → D53 → D54 → D57 → D58 → D60 → D62 (they share `PlexModel`, `PlexHomeModel`, `HomeViewParts`); beside them, in a worktree cut by hand from `m18-plex` after D49 is committed (`m18-r4-detail`): D55 → D56 → D61 (the item page's files); and in a second one (`m18-r4-search`): D59. Each is merged back with the full suite run after the merge. **Open: asked at the run's start** |
+| 37 | Run of feedback round 4: push `master` (27 ahead of `origin/master`: plan commits and "Build 59 (Dev)") | **Recommended: yes, after the gitleaks scan**, as decisions 15, 20, 22, 26; later plan commits stay local. **Open** |
+| 38 | Run of feedback round 4: a Dev build at the end (D63) | **Recommended: prepare only** (range QA, security review of D61, merge `master`, gitleaks), as decisions 23 and 27; the user runs `scripts/release.sh --dev` in Terminal, and the deploy to the mini (`scripts/deploy-mm.sh --dev`) is asked then. **Open** |
+| 39 | Run of feedback round 4: the known `TileArtTests/plainIconsGetGlyphArtOnTheirBackground()` failure on a 2x screen, and the plan kept on `master` | **Recommended: both carried unchanged** (decisions 16, 19). **Open** |
+| 40 | Round 4 before or after D44–D47 (better backgrounds) | **Recommended: round 4 first** (it is what the user sees at every press; D44 still waits for its own go). **Open** |
 
 ## Deviations & questions
 
@@ -3952,6 +4469,181 @@ All answered 2026-12-09 unless marked.
   should offer the worst ones first and measure alternatives on demand. **Still open:** the same
   run as a managed user (their status on `…/arts`), and the user's go for D44. The write request
   itself is **unverified** (not sent by the audit).
+
+- **2026-12-16, feedback round 4 (the user at the TV, Dev build 59 on the mini, real server;
+  16 notes).** Researched the same day by four read-only agents over `m18-plex` at `4cc8c83`;
+  nothing was run against the server and nothing was measured, so every cause below is read
+  from the code, and "likely" marks what a measurement (D48) has to confirm. Paths are under
+  `MMTVL/Plex/` unless they start with `Packages/` (`PlexKit/` = `Packages/PlexKit/Sources/PlexKit/`).
+  The mini is a `Mac16,10` with 16 GB (`sysctl hw.memsize`, read over SSH). Decision 35 holds the
+  user's four answers. Steps **D48–D63**.
+  1. **Posters reload on Back; library posters load after a library switch** ("I should never
+     see delayed loading of artwork going forward or backwards"). Cause, certain: every screen
+     has its own `PlexArtWindow` (Home `PlexModel.swift:658`, grid `:1742`, Recommended `:1735`,
+     each item page `:1162`, Search `:1343`; 192 MiB each, `PlexSession.swift:157`), and a page
+     that is covered gives all its bitmaps up: `syncPages()` (`PlexModel.swift:927-940`) →
+     `PlexHomeModel.setCovered(true)` (`:232-252`), `LibraryModel.swift:1237-1249`,
+     `PlexSearchModel.swift:476-485`, `PlexDetailModel.setActive(false)` (`:350-368`) all call
+     `setWanted([])`, which drops every held image (`PlexKit/PlexArtWindow.swift:136`). The models
+     stay alive but hold nothing; uncovering runs `updateArt(force: true)`: a disk read and an
+     async decode per picture, so fills show. A library switch is worse: `syncLibraryPage`
+     (`PlexModel.swift:1691-1748`) keeps the page only for the same `sectionKey` (`:1698`), else
+     `libraryPage?.close()` (`:1705`); going to Home or Search closes it too (`:1692-1695`), and
+     Search likewise (`:1300-1318`). The prewarm (D22) only puts the first 2 grid rows and 9 cards
+     per Recommended row **on disk** (`Shared/PlexLibraryPrewarmer.swift:73,286-293,323-330`):
+     nothing is decoded before a visit. A held bitmap does show on the first frame (the models
+     read the window's dictionary in `body`: `PlexHomeModel.swift:609-620`, `LibraryModel.swift:313-319`),
+     so keeping bitmaps is enough; no view change is needed. This was a deliberate rule (tests
+     assert it: `PlexDetailModelTests.swift:1146-1182`, `PlexArtReadyTests.swift:429`,
+     `PlexSearchModelTests.swift:733`, `PlexHomeModelTests.swift:438,461`), made to bound memory
+     (D62 (4)); with 16 GB on the mini a session-wide limit of about 1 GiB is affordable. Also
+     found: `PlexArtWarmer` is built (`PlexSession.swift:143`) and never fed (no `setKeys` call in
+     `MMTVL/`): that is F1, not started, so nothing warms the whole library to disk yet.
+     **D49, D50.**
+  2. **A movie's background is slightly late when it opens.** Causes, certain: (a) a decoded
+     background is handed to the page only when it is opened from Home's hero for that item
+     (`PlexHomeModel.seed(for:)`, `:632-652`, `:644`); the grid (`LibraryModel.swift:334-342`)
+     and Search (`PlexSearchModel.swift:568-577`) seed a poster only. (b) The dwell prefetch
+     (`Shared/PlexItemPrefetcher.swift:45`, 400 ms) puts the 3840 × 2160 background on disk,
+     never decoded (`:175-181`); the page then needs a decode (about 33 MB as a bitmap) and
+     fades it in over 0.35 s (`Screens/Detail/DetailViewParts.swift:506`). (c) `openItem`
+     cancels the prefetch first (`PlexModel.swift:696`), which can cancel a fetch that was
+     nearly done; the page starts it again. (d) Home's hero follows the focus after 250 ms
+     (item 5), so a quick Select finds no seed. **What can't be removed:** an item never seen
+     before, selected within a quarter second of landing on it, has to be transcoded by the
+     server; it shows the item's colours and fades. F1's library-wide warming shrinks that case
+     to "new since the last idle hour". **D51.**
+  3. **Tenet (4K): Trailers & Extras pictures very slow.** Extras come inside the page's own
+     metadata call (`includeExtras=1`, `PlexKit/PlexBrowseAPI.swift:54-58,133`), at most 30
+     (`Screens/Detail/DetailContent.swift:114,410`); each picture is the extra's `thumb` through
+     `/photo/:/transcode` at 400 × 225 points (`PlexDetailModel.swift:1207-1208`). They are row 0
+     for a movie and asked right after the background, poster and logo, so the client's order
+     isn't the cause. Likely, **unverified** (needs the real server): the server fetches online
+     extras' pictures from Plex's cloud at first request (the 2026-12-14 finding: every extra
+     was an online one, `/services/iva/assets/…`; 24 of 229 had files); on a 4K page the 33 MB
+     background and logo also take the first of the 8 fetch slots and 4 decode slots. Client
+     faults, certain: the stand-in (D21) shows only **after** the thumb fails or is refused, up
+     to `fetchTimeout = 30` s (`PlexKit/PlexArtStore.swift:68`; `needsFallback`,
+     `PlexDetailModel.swift:1186-1190`); the dwell prefetch warms no extras thumb; each card
+     fades over 0.35 s. **If the server is the slow part, MMTVL can hide the wait (the stand-in
+     at once) and shorten it on later visits (the disk cache), not remove it on the first.**
+     **D52.**
+  4. **Stutter from Trailers & Extras to Related (Breaking Bad).** Nothing was measured; the
+     code shows three costs on that exact move. (a) On a show the blocks are seasons, extras,
+     related, cast, and `wantedCastKeys` (`PlexDetailModel.swift:1388-1397`) asks for the cast
+     only when the cast block is focused or adjacent: Extras → Related is the move that first
+     asks for up to 17 portraits (loads and decodes), and each decode that lands invalidates
+     every view that read any image (one observed dictionary, `PlexKit/PlexArtWindow.swift:54`).
+     (b) `PlexDetailContent.rows`, `extras`, `cast`, `blocks` are computed properties
+     (`DetailContent.swift:383-442`) recomputed many times per card and per person on every move
+     (`cardImage` / `cardShowsFallback` → `content.rows` twice, `PlexDetailModel.swift:1157-1176`;
+     `personImage` → `content.cast`, `:1143-1152`: O(n²) `cleanText` over 40 people). (c) every
+     card is a `.compositingGroup()` with a shadow drawn even when invisible
+     (`Screens/Home/HomeViewParts.swift:314-405`, `Screens/Shell/ShellViewParts.swift:64-67`),
+     the focus zoom re-lays the card out, and 250 ms after the move the focused card is asked
+     again at its zoomed size (`:1228-1242`). No frame meter exists outside Grid Lab
+     (`Lab/PlexGridLabFrameMeter.swift`). **D48 (measure), D55.**
+  5. **Native Home: the hero changes late, after the row has slid.** Certain: `focusMoved()`
+     (`Screens/Home/PlexHomeModel.swift:452-463`) waits `heroDwell = 250 ms` (`:88`) on every
+     move, then the hero fades over 0.35 s (`PlexTokens.swift:128`); the row slide is 0.4 s
+     (`HomeViewParts.swift:74`). So the slide runs 0–400 ms and the hero 250–600 ms; the hero's
+     words (`HomeNativeView.swift:83-123`) swap at 250 ms with no animation. The wait was D11's
+     own rule ("every press restarts the wait, so a held key never changes it mid-hold",
+     `:449-451`), so that a held key doesn't decode a 33 MB picture per card. **The user's wish
+     is right for single presses and the old reason still holds for held keys:** D53 changes the
+     hero at once on a press that isn't a repeat and keeps the wait for repeats. The picture
+     can only move with the slide if it is decoded already: D53 also keeps the four neighbours'
+     backgrounds decoded. **D53.**
+  6. **Back should return to the start of the row (the top of the grid) before the
+     navigation.** Certain: rows and the grid never see Back. `PlexModel.handle`
+     (`PlexModel.swift:356-479`) gives a root page Back only while a menu is open (`:394-405`;
+     `takesBack`, `LibraryModel.swift:271`); otherwise `PlexShellModel.handle`
+     (`Screens/Shell/PlexShellModel.swift:214-240`) pops or shows the navigation. Same code in
+     both styles and both navigation layouts. This is decision 8 as answered on 2026-12-09
+     ("Back shows the navigation in place at any scroll position"); the user now replaces it
+     (decision 35). Reusable: `RowsFocus.focus(row:column:)` (`Shared/RowsFocus.swift:47`),
+     `GridScroller.jump(index:at:)` (`Shared/GridFocus.swift:591`, the A–Z jump's), Search's own
+     `takesBack` / `back()` pattern (`Screens/Search/PlexSearchModel.swift:191,208-216`).
+     **D54.**
+  7. **Native item page: the hero should slide up with the rows and the title shrink.**
+     Certain: the hero block is a fixed frame that only fades (`.opacity(isScrolled ? 0 : 1)`,
+     `Screens/Detail/NativeStyle/DetailNativeView.swift:64-66`), and the small title is a
+     separate `PlexDetailCompactHeader` (`DetailViewParts.swift:805-827`) that fades in at
+     (80, 60) (`DetailNativeView.swift:71-74`). The rows move by a manual offset
+     (`PlexDetailBlocks`, `DetailViewParts.swift:1025-1057`) under `PlexDetailMotion.scroll`
+     (`:432-434`, ease-out 0.2 s). No `matchedGeometryEffect` anywhere in `MMTVL/Plex`. The big
+     title is a clear-logo **image** in a 720 × 144 box for movies and shows
+     (`PlexDetailLogoTitle`, `:1344-1376`) and text at 120 otherwise; the header is text at 48:
+     the shrink has to carry a logo. **D56.**
+  8. **Classic: a hard line where the hero artwork ends** (Home / Recommended, decision 35).
+     Cause, likely: Classic Home's backdrop is a fixed 1240 × 700 box at the top right
+     (`HomeViewParts.swift:23`; `Screens/Home/PlexStyle/HomePlexView.swift:44-69`) with a 700-wide left scrim
+     and a 320-high bottom scrim that end in flat `plexBackground`, drawn over a page that is a
+     vertical gradient from `plexBackground` to the darker `plexBackgroundBottom`
+     (`PlexRootView.swift:164-173`; Classic Dark #15171B → #0B0C0E, `Theme/PlexTokenValues.swift:34-35`):
+     at y = 700 and down the box's left side a flat colour meets a darker one. A library's
+     Recommended reuses the view (`Screens/Library/LibraryRecommendedView.swift:14-16`). Native's
+     scrims run to the canvas edges: no seam. **D57.**
+  9. **Library Recommended: no sign of more rows; the Native row sits too low.** Certain:
+     Recommended is Home's layout pushed down 72 for the library header
+     (`LibraryViewParts.swift:82`). Native, a focused poster row: anchor 562 + 72 = 634, art top
+     706, art bottom 706 + 326 × 1.1 = 1064.6, caption from 1080.6: **off the 1080 canvas**
+     (on Home itself the caption's second line, 1061.6–1093.6, is already partly cut). The next
+     row starts at 1197.6 (invisible) and the row above rests at opacity 0
+     (`PlexHomeGeometry.rowOpacity`, `HomeViewParts.swift:234-238`). Classic: the caption fits
+     (941–1024, past the 1020 safe line) and 8–15 points of the next title show. No pen frame
+     draws Recommended. **D58** (decision 35: a shorter hero, the rows peeking).
+  10. **Search: the first poster is cut, uneven gaps, a hard right edge.** Certain: the results
+     are clipped by their own frame (`Screens/Search/SearchViewParts.swift:263-264`), whose left
+     edge is exactly the first card's x (inset 0; `SearchLayout.swift:114`) and whose right edge
+     is canvas x = 1840, 80 short of the screen: so the focused first card's ring (4, or 6 in
+     High Contrast, drawn outside the art, `HomeViewParts.swift:379-381`) and shadow are cut at
+     the left, and the row ends in a line on the right. Home's and the item page's rows run to
+     the screen edge. Gaps: a poster's slot is 220 for 160 of art, so 60 of empty slot adds to
+     the 60 `groupGap` between groups (about 120 seen) against 92 between posters and 32 between
+     episode cards; bands reserve the focused height, leaving 9–24 empty under unfocused cards
+     on top of the 40 `bandGap`. Not confirmed: whether the user saw the ring cut or a card
+     mid-slide; both go with an inset. **D59.**
+  11. **Search: the caret looks a space away from the text.** Certain: `PlexSearchFieldView`'s
+     inner `HStack(spacing: u(tokens.plexSpace16))` (`SearchViewParts.swift:287`): 16 between
+     the text and the caret. Live TV's field uses 2 (`DesignSystem/OnScreenKeyboardView.swift:31-56`).
+     The pen frame's gap (caret `OO5Ht`) wasn't read. **D59.**
+  12. **A Trailer button; File Info in the ⋯ menu.** Buttons are `PlexDetailButton { play,
+     playFromBeginning, watched, more }` (`DetailContent.swift:21-23,450-458`); "Play Trailer"
+     is a ⋯ row (`:461-475`); `content.trailer` is the first extra of subtype "trailer", else
+     the first extra (`:413-416`). **Nothing plays yet:** the request is stored and logged
+     (`PlexModel.recordPlay`, `:708-714`) and no player exists until E2, for Play as well; the
+     button is built now and plays when E2 lands. File Info: `Part.file` is in the answer the
+     page already gets but is **deliberately not decoded** (`PlexKit/Models/PlexMedia.swift:4,94-96`),
+     the detail cache stores the encoded item (`PlexKit/PlexCacheStore.swift:404`), a test
+     keeps paths off the disk (`PlexCacheStoreTests/aPartsFilePathIsNeverStored`, `:332-349`)
+     and L23 forbids logging a file name. Decision 35: owner only. Decoded today and usable:
+     container, size, duration, bitrate, resolution, codecs and profiles, frame rate, per-stream
+     codec, bit depth, colour fields, Dolby Vision fields, channels, language, titles
+     (`PlexMedia.swift:8-240`); not decoded: stream width / height, sampling rate, level. The
+     menu's rows are one line (`Screens/Shared/PlexMenuView.swift`); no pen frame for File Info.
+     **D61.**
+  13. **The same media chips on every hero.** The chips are `PlexDetailContent.badges`
+     (`DetailContent.swift:369-380`: resolution, HDR, audio, CC), shown only on item pages.
+     Home's Native hero has a resolution word from a second, different function
+     (`HomeViewParts.swift:139-145,165-172`; no "2160"), Classic Home has none. HDR and the audio
+     chip need Streams, which only `/library/metadata/{id}` carries: **a hub item can't give
+     them**, so a title never focused before gets its chips a moment after the hero (a cached
+     one at once). `PlexItemPrefetcher` already reads that metadata for the rested card and
+     throws the result away. Whether hub items carry Media at all is **unverified**. **D62.**
+  14. **Continue Watching should show posters.** Certain: `PlexHomeRow.shape` is landscape for
+     Continue Watching (`Screens/Home/HomeContent.swift:114`); `cardKey`
+     (`PlexHomeModel.swift:666-689`) picks an episode's still (`thumb`) or a movie's background.
+     The rule is repeated in `Shared/PlexLibraryPrewarmer.swift:297-313` (a test pins the two
+     together, `PlexLibraryPrewarmerTests.swift:308`). The progress bar is drawn only on
+     landscape cards (`HomeViewParts.swift:356`). This reverses approval 53 ("episode cards show
+     the still with a caption") and the frames `VnB0C` / `pO3vM`. Whether hub answers always
+     carry `grandparentThumb` is **unverified** (the poster rule already falls back). Item
+     pages' episode rows and Search's Episodes keep stills. **D60.**
+  **Where the user's notes meet a limit (for the user's final call):** item 2's quick-Select
+  case and item 3's first visit (the server's time); item 5's held key (the hero waits until
+  release, on purpose); item 12's Trailer button does nothing visible until phase E; item 13's
+  chips arrive after the hero on a first focus. Everything else is planned as asked.
 
 ## Pending approvals
 
