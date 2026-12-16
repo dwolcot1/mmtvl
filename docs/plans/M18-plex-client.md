@@ -79,7 +79,7 @@
 | D50 | Feedback 4: libraries stay open across switches and are opened ahead (first screen decoded before the first visit) | implementer | ⬜ Not started | – | after D49 |
 | D51 | Feedback 4: an item's background is decoded before it opens (the "ahead" slot from every screen, the fetch handed over, a 250 ms dwell) | implementer | ⬜ Not started | – | after D49 |
 | D52 | Feedback 4: Trailers & Extras pictures (the stand-in at once, thumbs warmed at the dwell, the server's time measured) | implementer | ⬜ Not started | – | after D51; 👤 Tenet on the real server |
-| D53 | Feedback 4: Home's hero changes with the row slide (no wait on a single press; neighbours' backgrounds decoded) | implementer | ⬜ Not started | – | after D49; amends D11's dwell |
+| D53 | Feedback 4: Home's hero changes with the row slide (no wait on a single press); **read-ahead everywhere**: the next two items in the direction of travel and the one behind have their background decoded and their details cached, on Home, Recommended, library grids, Search and item-page rows | implementer | ⬜ Not started | – | after D51; amends D11's dwell; widened 2026-12-16 (decision 41) |
 | D54 | Feedback 4: Back goes to the start of the row or the top of the grid first, then shows the navigation (both styles) | implementer | ⬜ Not started | – | decision 35; amends decision 8 |
 | D55 | Feedback 4: item pages scroll without stutter (rows computed once, cast art asked ahead, less per-card work) | implementer | ⬜ Not started | – | after D48 |
 | D56 | Feedback 4: Native item page: the hero slides up with the rows and the title shrinks into the small header | designer | ⬜ Not started | – | after D55 |
@@ -1762,7 +1762,7 @@ subtype "trailer"; File Info is a full-height panel, not a menu-sized one.
   `PlexArtReadyTests.swift`. Finding 2. After D49.
   - `PlexItemPrefetcher.dwell` 400 → **250 ms** (`PlexHomeModel.heroDwell`'s value; the
     prewarmer's `rest` keeps following it).
-  - **The ahead slot:** `PlexModel` owns one small `PlexArtWindow` (`aheadWindow`, budget 80 MiB:
+  - **The ahead slot** (D53 widens it to the neighbours and raises its budget): `PlexModel` owns one small `PlexArtWindow` (`aheadWindow`, budget 80 MiB:
     two 4K backgrounds, under the ledger). After the prefetcher's disk warm of the rested
     card's background (and Classic's hero poster) it sets those keys wanted there, so they are
     decoded. `openItem` seeds the new page from the ahead window when the rating key matches
@@ -1799,11 +1799,14 @@ subtype "trailer"; File Info is a full-height panel, not a menu-sized one.
     with the lines of D48 and this step copied into *Deviations* (this settles the
     **unverified** cloud-fetch cause).
 
-- [ ] **D53. Home's hero changes with the row slide** `[implementer]`: files
+- [ ] **D53. Home's hero changes with the row slide; read-ahead everywhere** `[implementer]`: files
   `MMTVL/Plex/Screens/Home/PlexHomeModel.swift` (`handle`, `focusMoved`, `updateArt`),
   `HomeViewParts.swift` (`PlexHomeMotion`), `NativeStyle/HomeNativeView.swift`,
-  `PlexStyle/HomePlexView.swift`. Finding 5. After D49. Amends D11. Applies to Home and to a
-  library's Recommended (the same model), both styles.
+  `PlexStyle/HomePlexView.swift`; for the read-ahead also `MMTVL/Plex/Shared/PlexItemPrefetcher.swift`,
+  `PlexModel.swift` (`prefetchKeys`, the ahead window), `LibraryModel.swift`, `PlexSearchModel.swift`,
+  `PlexDetailModel.swift`. Finding 5. After D51 (it widens D51's ahead slot). Amends D11. The hero
+  parts apply to Home and to a library's Recommended (the same model), both styles; **the
+  read-ahead applies to every screen with cards** (decision 41).
   - `PlexHomeModel.handle` already gets `isRepeat` from `PlexModel` (if it doesn't, pass it:
     `AppRouter.handle(_:isRepeat:)` has it). A move that **isn't a repeat** calls `setHero`
     at once; a repeat keeps `focusMoved()`'s 250 ms wait, and the release of a held key ends in
@@ -1811,15 +1814,50 @@ subtype "trailer"; File Info is a full-height panel, not a menu-sized one.
   - The hero's crossfade takes the duration of the motion it accompanies: `rowSlideDuration`
     (0.4 s) for a row change, `plexFocusDuration` for a move along a row; Native's hero words
     (`heroInfo`) get the same crossfade instead of swapping; Classic's backdrop likewise.
-  - **Neighbours decoded:** `updateArt` wants, after the focused card's background and the
-    focused row's cards, the backgrounds of the cards one Left, one Right, one row Up and one
-    row Down (at their remembered columns), in the direction of travel first; Home's window
-    budget rises to `PlexSession.homeArtWindowByteBudget = 320 << 20` to hold five 4K
-    backgrounds and the cards. Classic asks for the same four.
+  - **Read-ahead, one rule for every screen (decision 41).** Each page answers
+    `readAheadItems(travel: MoveDirection?) -> [PlexHomeItem]`: from the focused card, the next
+    **two** in the direction of the last move, then the **one** behind, then one on each side
+    across it (a row's neighbours Left / Right; the rows above and below at their remembered
+    columns; in a grid, Left / Right are index ∓ 1 and Up / Down index ∓ the column count); with
+    no move yet, one in each direction. At most 5 items; items off the end are left out.
+    Implemented by Home and Recommended (`PlexHomeModel`), the library grid, Search's results
+    and an item page's card rows (Seasons, Episodes, Extras are left out: an extra has no
+    page; Related, More in Season).
+    - **What is read ahead for each:** its details (`library.metadata(id:)`, cache first: a
+      cached answer costs nothing; this also gives D62 its chips and D52 its extras list), then
+      its background at the hero's size (and Classic's hero poster) to disk, then **decoded**.
+    - **Where the decoded pictures live:** on Home and Recommended, in the page's own window
+      (they are the hero's next pictures): `updateArt` wants them after the focused card's
+      background and the focused row's cards, travel direction first; Home's window budget
+      rises to `PlexSession.homeArtWindowByteBudget = 320 << 20` (six 4K backgrounds and the
+      cards). On the grid, Search and item-page rows, in D51's ahead window, whose budget rises
+      from 80 to `PlexSession.aheadArtWindowByteBudget = 224 << 20` (the rested item and five
+      more) and which now keeps the rested item plus the current read-ahead set, ranked in the
+      order above; `openItem` seeds from it exactly as D51 says.
+    - **When:** on a move that isn't a repeat, at once for the decodes of what is on disk, and
+      after `readAheadRest = .milliseconds(150)` without a move for anything that needs the
+      server; on the release of a held key or the end of a glide, the same from where it
+      stopped. **Never while a key is held or a glide moves.** One `PlexItemPrefetcher` does it
+      (its single rested target becomes an ordered list; the rested card stays first and keeps
+      D51's 250 ms dwell for its own details).
+    - **Bounds on the server:** at most 2 read-ahead fetches in flight, at a priority after
+      everything the page itself wants and before the idle warmer's; a move cancels the ones
+      for items no longer in the set (a fetch another caller shares survives, as the store
+      does today); the prewarmer and the open of a page take precedence (`yieldToOpen`).
+      Managed users: the items are the page's own, from the current user's token (the image
+      rule holds without change).
+    - One line per rest, debug level: `Plex: read-ahead <n> items (<n> decoded, <n> disk, <n>
+      server) in <ms> ms`; D48's backdrop line then reads `(ahead)` for a neighbour too.
   - Tests to change: `nativesHeroFollowsTheFocusAfterTheDwell` and
     `classicsBackdropFollowsTheFocusAfterTheDwell` split into "a single press changes the hero
     at once" and "a held move changes it after the dwell"; `aHeldMoveNeverChangesTheHero` stays.
-    New: the four neighbours' background keys are in the wanted list, travel direction first.
+    New, per screen (Home, Recommended, grid, Search, an item page's Related row):
+    `readAheadItems` for each direction and at the edges (`PlexReadAheadTests`: two ahead, one
+    behind, the sides; a grid's column arithmetic; nothing past the ends); after one press and
+    the rest, the ahead items' backgrounds are held and their details cached, in order; a held
+    key starts no read-ahead request (the fake server counts none until release); a move
+    cancels fetches for items that left the set; never more than 2 read-ahead fetches at once;
+    opening an ahead item gives `backdrop after 0 ms (ahead)`.
   - Done when: those tests and the suite pass; dev Mac, real server or demo, Native Home: on
     one press the backdrop and words change during the slide (by eye; 👤 D63 on the TV).
 
@@ -2372,6 +2410,10 @@ made-up titles, `.example` hosts and no real ids. Commands: the suite and Stagin
      "extras slow: server" line if it comes.
   5. D53: Native Home, one press Down, one press Right: the hero starts changing as the row
      starts sliding and ends with it. Hold Right: the hero waits until the key is released.
+     Read-ahead: in a library grid, in Search and along an item page's Related row, move one
+     card at a time and open the second card after the one you paused on without resting on
+     it: its background is there at once ("backdrop after 0 ms (ahead)"); arriving on Home
+     cards two presses on, the hero's picture and chips are there with no fade-in.
   6. D54: both styles, side and top navigation: along a row, Back returns to its first card,
      Back again shows the navigation, Back again closes it. In a library grid scrolled down:
      Back goes to the top, Back again shows the navigation. On the first card / top: one Back.
@@ -2452,6 +2494,7 @@ All answered 2026-12-09 unless marked.
 | 33 | Soft text: the real fix (2026-12-14) | **Answered 2026-12-14: real-size layout** (views lay out at the window's size; the 1920 × 1080 canvas stays the design unit), **inside M18, before phase E**, the Plex screens included; **a spike first** (D27); **the full migration is built whatever the spike says** about counter-scaled text (D28–D42). The planner's recommendation was its own milestone after M18; the user chose M18 |
 | 34 | Better backgrounds after D43's answers (2026-12-16) | **Answered 2026-12-16:** a per-item picker and restore in the item menu, Restore All in Settings, and an opt-in idle task that may write as the owner with nobody present once the setting is on; the write is first proven by a Dev-only test on one item; restore = the exact previous entry, else the server's default; movies, shows, seasons and collections; the managed-user audit run is dropped. | – | D44–D47 |
 | 35 | Feedback round 4 (2026-12-16, asked while planning) | **Answered 2026-12-16.** (a) The Classic hard edge was seen on **Home / library Recommended** (D57). (b) **File Info is for the server's owner only** (D61). (c) The new Back rule (start of the row or top of the grid first, then the navigation) applies to **both styles**; it replaces decision 8's "Back shows the navigation in place at any scroll position" (D54). (d) Library Recommended gets a **shorter hero with the rows above and below peeking**, dimmed and fading into the screen's edges (D58). | – | D54, D57, D58, D61 |
+| 41 | Read-ahead (2026-12-16, after the plan was written) | **Answered 2026-12-16:** the user asked for adjacent items to be preloaded "anticipating the scroll", then for D53's neighbour rule to apply **everywhere**, not only Home and Recommended. D53 now reads ahead the next two items in the direction of travel, the one behind and one on each side, on every screen with cards: details cached, background decoded. Two ahead and the details are the planner's reading of "the next 1 or 2 artwork/content". | – | D53 |
 | 36 | Run of feedback round 4 (D48–D63): order and parallel groups | **Recommended:** in the worktree `m18-plex`, in order: D48 → D49 → D50 → D51 → D52 → D53 → D54 → D57 → D58 → D60 → D62 (they share `PlexModel`, `PlexHomeModel`, `HomeViewParts`); beside them, in a worktree cut by hand from `m18-plex` after D49 is committed (`m18-r4-detail`): D55 → D56 → D61 (the item page's files); and in a second one (`m18-r4-search`): D59. Each is merged back with the full suite run after the merge. **Open: asked at the run's start** |
 | 37 | Run of feedback round 4: push `master` (27 ahead of `origin/master`: plan commits and "Build 59 (Dev)") | **Recommended: yes, after the gitleaks scan**, as decisions 15, 20, 22, 26; later plan commits stay local. **Open** |
 | 38 | Run of feedback round 4: a Dev build at the end (D63) | **Recommended: prepare only** (range QA, security review of D61, merge `master`, gitleaks), as decisions 23 and 27; the user runs `scripts/release.sh --dev` in Terminal, and the deploy to the mini (`scripts/deploy-mm.sh --dev`) is asked then. **Open** |
