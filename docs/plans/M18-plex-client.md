@@ -74,8 +74,8 @@
 | D45 | Art: Change Background… and Restore Original Background in the item menu (owner only), with the undo record | designer, implementer, security | ⬜ Not started | – | after D44's answers |
 | D46 | Settings: Restore All Original Backgrounds | implementer | ⬜ Not started | – | after D45 |
 | D47 | Settings: Improve Backgrounds When Idle (off by default; unattended, on the account's tokens) | implementer, security | ⬜ Not started | – | after D46; master plan D68 |
-| D48 | Feedback 4: art and frame timing in the log (open → backdrop, Back → posters, a row's first picture, slow frames on item pages) | implementer | 🔵 In progress (run began 2026-12-16; worktree `m18-plex`) | – | first: D49–D55's "done when" read these lines |
-| D49 | Feedback 4: a covered page keeps its decoded art (parked windows, one session-wide memory limit) | implementer | ⬜ Not started | – | amends D62 (4); reverses "a covered page wants no art" |
+| D48 | Feedback 4: art and frame timing in the log (open → backdrop, Back → posters, a row's first picture, slow frames on item pages) | implementer | ✅ Done | ✅ PASS | `623c1a8` on `m18-plex`; 3580 tests ×3 (QA twice); minors left: limit-line text is "(h/m after 10 s)", a "slow frames 0 of 0" line when no frames; `kept`/`seed` window sources have no producer until D49/D51; 👤 real numbers on the mini |
+| D49 | Feedback 4: a covered page keeps its decoded art (parked windows, one session-wide memory limit) | implementer | 🔵 In progress (worktree `m18-plex`) | – | amends D62 (4); reverses "a covered page wants no art" |
 | D50 | Feedback 4: libraries stay open across switches and are opened ahead (first screen decoded before the first visit) | implementer | ⬜ Not started | – | after D49 |
 | D51 | Feedback 4: an item's background is decoded before it opens (the "ahead" slot from every screen, the fetch handed over, a 250 ms dwell) | implementer | ⬜ Not started | – | after D49 |
 | D52 | Feedback 4: Trailers & Extras pictures (the stand-in at once, thumbs warmed at the dwell, the server's time measured) | implementer | ⬜ Not started | – | after D51; 👤 Tenet on the real server |
