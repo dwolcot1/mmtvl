@@ -10,6 +10,8 @@ struct UpdatePromptRouterTests {
         var answers: [UpdatePromptAction] = []
         var answeredKinds: [UpdatePrompt.Kind] = []
         var installs = 0
+        /// What `onInstallUpdate` answers (false: the update was no longer on offer).
+        var installStarts = true
         var toasts: [String] = []
         var powerPresses = 0
         var powerActions: [PowerMenuAction] = []
@@ -46,7 +48,10 @@ struct UpdatePromptRouterTests {
             recorder.due = nil
             router?.updatePromptPending = false
         }
-        router.onInstallUpdate = { recorder.installs += 1 }
+        router.onInstallUpdate = {
+            recorder.installs += 1
+            return recorder.installStarts
+        }
         router.showToast = { text, _ in recorder.toasts.append(text) }
         router.onPowerButton = { recorder.powerPresses += 1 }
         router.onPowerAction = { recorder.powerActions.append($0) }
@@ -466,6 +471,20 @@ struct UpdatePromptRouterTests {
         #expect(router.screen == .home)
         #expect(recorder.installs == 1)
         #expect(recorder.toasts == ["Updating MMTVL. It will restart."])
+    }
+
+    /// Step 7: the update left `.available`/`.ready` while the PIN screen was up, so the hook started nothing: no toast.
+    @Test func updateNowWhenTheUpdateIsGoneShowsNoToast() {
+        let (router, recorder) = makeRouter(pin: "1357")
+        recorder.installStarts = false
+        present(.update(Self.update), router, recorder)
+        focus(.updateNow, router)
+        #expect(router.handle(.select))
+        #expect(router.screen == .pin(.installUpdate))
+        enterPIN("1357", router)
+        #expect(router.screen == .home)
+        #expect(recorder.installs == 1)
+        #expect(recorder.toasts.isEmpty)
     }
 
     @Test func cancellingTheUpdatePINGoesHomeWithoutInstalling() {

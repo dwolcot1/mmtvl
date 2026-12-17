@@ -65,6 +65,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var powerMenuPresenter: PowerMenuPresenter?
     /// M15: Sparkle updates (off in Debug and `-windowed`, L4).
     private var updater: SoftwareUpdater?
+    /// M24 (D70): the update popup and the after-update notes.
+    private var whatsNew: WhatsNewController?
     /// Step 11: `scheduleSettingsRefresh` coalesces.
     private var settingsRefreshScheduled = false
     /// Step 13e: what the scheduled refresh re-reads.
@@ -118,6 +120,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let directory = LaunchItemStore.defaultDirectory
         let settingsFile = JSONConfigFile(url: directory.appending(path: AppSettings.fileName), defaultValue: AppSettings())
         self.settingsFile = settingsFile
+        // M24 L5 (F13): whether settings.json existed before this launch tells a fresh install from an upgrade.
+        let hadSettings = FileManager.default.fileExists(atPath: settingsFile.url.path)
         settings = settingsFile.load()
         if settings.castDeviceID == nil {
             // M7b L3: the DIAL device uuid, made once.
@@ -294,6 +298,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         startIPTVRefreshTimer()
         startRemoteBatteryPolling()
         setUpUpdater(kiosk: kiosk)
+        setUpWhatsNew(directory: directory, hadSettings: hadSettings)
         #if DEBUG
         showToastDemo()
         showSettingsDemo()
@@ -431,14 +436,82 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard let updater = made else { return }
         self.updater = updater
         // Step 8: Settings' Software Update rows and the home notice follow the status.
-        updater.onStatusChange = { [weak self, weak updater] _ in
+        updater.onStatusChange = { [weak self, weak updater] status in
             guard let router = self?.router else { return }
             router.settings.refreshStatus(.updates)
             router.homeUpdateLabel = updater?.homeLabel
+            // M24: the update popup follows the status (nil before `setUpWhatsNew`, which reads it then).
+            self?.whatsNew?.statusChanged(status)
         }
         updater.start(checks: settings.updateChecks, mode: mode)
         router?.homeUpdateLabel = updater.homeLabel
     }
+
+    /// M24 (D70), after `setUpUpdater`: the controller reads `whats-new-state.json` (Dev has its own folder, and the
+    /// file isn't in the Dev sync, F14), then the router asks it what is due and tells it each answer. Only
+    /// `onInstallUpdate` installs (after the PIN, when one is set), and only while the update is still on offer.
+    /// `-whatsNewPreview <state>` (Debug and Dev, L14) sets the router's hooks instead: nothing is written then.
+    private func setUpWhatsNew(directory: URL, hadSettings: Bool) {
+        let controller = WhatsNewController(
+            catalog: WhatsNewCatalog.bundled(),
+            stateFile: JSONConfigFile(url: directory.appending(path: WhatsNewState.fileName), defaultValue: WhatsNewState()),
+            installed: AppVersion.current, hadSettings: hadSettings)
+        whatsNew = controller
+        guard let router else { return }
+        #if DEBUG || MMTVL_DEV
+        if let preview = WhatsNewPreview.requested {
+            setUpWhatsNewPreview(preview, router: router)
+            return
+        }
+        #endif
+        router.updatePromptProvider = { [weak controller] in controller?.due() }
+        router.onUpdatePromptAnswer = { [weak controller] kind, action in controller?.answered(kind, action) }
+        router.onInstallUpdate = { [weak self] in
+            guard let updater = self?.updater else { return false }
+            guard WhatsNewController.offers(updater.status) else {
+                Logger(subsystem: "dev.mmtvl.launcher", category: "Updater")
+                    .notice("Update popup: Update Now, but the update is no longer offered; nothing to install")
+                return false
+            }
+            updater.install()
+            return true
+        }
+        controller.onChange = { [weak router, weak controller] in
+            guard let router, let controller else { return }
+            if !controller.isUpdateOffered { router.withdrawUpdatePrompt() }
+            router.updatePromptPending = controller.isPending
+            router.updatePromptMayBeDue()
+        }
+        controller.start()
+        if let updater { controller.statusChanged(updater.status) }
+    }
+
+    #if DEBUG || MMTVL_DEV
+    /// M24 L14: `-whatsNewPreview <state>` goes through the real presenting path (the quiet wait on the home screen,
+    /// routing, the PIN); the previewed kind is due once, until it's answered. Answers and Update Now only log, and the
+    /// controller is never started or told an answer, so `whats-new-state.json` isn't written. Also in `-windowed`.
+    /// The screenshot flags: `-whatsNewPreviewNotes`, `-whatsNewPreviewPIN YES`, `-whatsNewPreviewGlass <style>`.
+    private func setUpWhatsNewPreview(_ state: WhatsNewPreview.State, router: AppRouter) {
+        let logger = Logger(subsystem: "dev.mmtvl.launcher", category: "Updater")
+        if let style = WhatsNewPreview.requestedGlassStyle { router.glassStyle = style }
+        router.updatePromptAlwaysShowsPINLock = WhatsNewPreview.showsPINLock
+        var answered = false
+        let kind = WhatsNewPreview.kind(for: state)
+        router.updatePromptProvider = { answered ? nil : kind }
+        router.onUpdatePromptAnswer = { [weak router] _, action in
+            answered = true
+            router?.updatePromptPending = false
+            logger.notice("What's New preview: answered \(action.rawValue, privacy: .public)")
+        }
+        // True: the preview shows the L16 toast too.
+        router.onInstallUpdate = {
+            logger.notice("What's New preview: Update Now (nothing is installed)")
+            return true
+        }
+        logger.notice("What's New preview: \(state.rawValue, privacy: .public)")
+        router.updatePromptPending = true
+    }
+    #endif
 
     private func updaterHooks() -> SoftwareUpdater.Hooks {
         SoftwareUpdater.Hooks(

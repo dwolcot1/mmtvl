@@ -212,8 +212,9 @@ final class AppRouter {
     @ObservationIgnored var updatePromptProvider: (() -> UpdatePrompt.Kind?)?
     /// M24: the controller, told of each answer (L6, L7). A panel closed unanswered is never sent.
     @ObservationIgnored var onUpdatePromptAnswer: ((UpdatePrompt.Kind, UpdatePromptAction) -> Void)?
-    /// M24 L8: Update Now, after the PIN when one is set.
-    @ObservationIgnored var onInstallUpdate: (() -> Void)?
+    /// M24 L8: Update Now, after the PIN when one is set. True when an install was started (the L16 toast shows only
+    /// then); false when there was nothing to install any more (the update left `.available`/`.ready` meanwhile).
+    @ObservationIgnored var onInstallUpdate: (() -> Bool)?
     /// M24: the controller has something due; only then does a command restart the quiet wait (keeps presses cheap).
     @ObservationIgnored var updatePromptPending = false {
         didSet { if updatePromptPending != oldValue { updatePromptMayBeDue() } }
@@ -222,6 +223,10 @@ final class AppRouter {
     /// Injectable (tests use zero or drive `presentUpdatePromptIfDue()` with `idleNow`).
     @ObservationIgnored var updatePromptQuiet: Duration = Theme.updatePromptQuiet
     @ObservationIgnored var updatePromptGrace: Duration = Theme.updatePromptGrace
+    #if DEBUG || MMTVL_DEV
+    /// M24 L14: the preview's `-whatsNewPreviewPIN YES` (set by AppDelegate): Update Now shows the lock without a PIN.
+    @ObservationIgnored var updatePromptAlwaysShowsPINLock = false
+    #endif
     /// The wait before presenting (readable so tests await it).
     @ObservationIgnored private(set) var updatePromptTask: Task<Void, Never>?
     /// M24 L9: when `handle` last ran and when the panel appeared (on `idleNow`'s clock).
@@ -292,31 +297,7 @@ final class AppRouter {
         updateStillness()
         updateIdleTicks()
         observeLiveTVVideo()
-        #if DEBUG || MMTVL_DEV
-        showWhatsNewPreviewIfAsked()
-        #endif
     }
-
-    #if DEBUG || MMTVL_DEV
-    /// M24 L14: `-whatsNewPreview <state>` goes through the real presenting path (the quiet wait on the home screen,
-    /// routing, the PIN); the kind is due until it's answered, and answers and Update Now only log. Step 7 moves this
-    /// to the controller (AppDelegate then sets these hooks itself).
-    private func showWhatsNewPreviewIfAsked() {
-        guard let state = WhatsNewPreview.requested else { return }
-        if let style = WhatsNewPreview.requestedGlassStyle { glassStyle = style }
-        var answered = false
-        let kind = WhatsNewPreview.kind(for: state)
-        updatePromptProvider = { answered ? nil : kind }
-        onUpdatePromptAnswer = { [weak self] _, action in
-            answered = true
-            self?.updatePromptPending = false
-            Self.logger.notice("What's New preview: answered \(action.rawValue, privacy: .public)")
-        }
-        onInstallUpdate = { Self.logger.notice("What's New preview: Update Now (nothing is installed)") }
-        Self.logger.notice("What's New preview: \(state.rawValue, privacy: .public)")
-        updatePromptPending = true
-    }
-    #endif
 
     /// Replaces the tiles (Settings edits), keeping focus on the same tile where possible.
     func setItems(_ newItems: [LaunchItem]) {
@@ -1270,7 +1251,7 @@ final class AppRouter {
         updatePromptShowsPINLock = hasPIN
         #if DEBUG || MMTVL_DEV
         // L14: `-whatsNewPreviewPIN YES` draws the lock for screenshots (the PIN itself is still only asked when set).
-        if WhatsNewPreview.requested != nil, WhatsNewPreview.showsPINLock { updatePromptShowsPINLock = true }
+        if updatePromptAlwaysShowsPINLock { updatePromptShowsPINLock = true }
         #endif
         updatePromptShownAt = idleNow()
         updatePrompt = UpdatePrompt(kind, installedVersion: AppVersion.current.version)
@@ -1369,9 +1350,9 @@ final class AppRouter {
         Self.updaterLogger.notice("\(name, privacy: .public): closed (\(reason, privacy: .public))")
     }
 
-    /// L8, L16: Update Now (after the PIN, when one is set).
+    /// L8, L16: Update Now (after the PIN, when one is set). The toast only when an install was started.
     private func installUpdate() {
-        onInstallUpdate?()
+        guard onInstallUpdate?() == true else { return }
         showToast("Updating MMTVL. It will restart.", "arrow.down.circle")
     }
 
