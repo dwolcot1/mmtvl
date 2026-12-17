@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress 2026-12-16** · 4 / 12 steps done · [issue #25](https://github.com/dwolcot1/mmtvl/issues/25)
+**Overall: 🔵 In progress 2026-12-16** · 5 / 13 steps done · [issue #25](https://github.com/dwolcot1/mmtvl/issues/25)
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -11,9 +11,10 @@
 | 3 | `CECTunnel` listens: read-only RX polling, `CECListening` | implementer, security | 🟡 | ✅ | `692b9f5`; pending approval 1 (back-off) |
 | 4 | Frames to events: `CECRemoteFrame`, `CECUICommand` | implementer | 🟡 | ✅ | `55724d4`; pending approval 2 (padded frames) |
 | 5 | The `cec` trigger, default buttons, revision 4 | implementer | ✅ | ✅ | `955abe2` |
-| 6 | `CECKeyHold` and `CECRemoteInput`: presses become commands | implementer, security | 🔵 | ⬜ | |
-| 7 | Wire it up: `tvRemoteEnabled`, AppDelegate, hot-plug | implementer, security | ⬜ | ⬜ | |
+| 6 | `CECKeyHold` and `CECRemoteInput`: presses become commands | implementer, security | ✅ | ✅ | `3c2b3db`; security: nothing at medium or above in the diff |
+| 7 | Wire it up: `tvRemoteEnabled`, AppDelegate, hot-plug | implementer, security | 🔵 | ⬜ | |
 | 8 | TV standby: stop playback and go home | implementer | ⬜ | ⬜ | |
+| 8a | **Added in the run:** the PIN lockout escalates (security medium from step 6; pending approval 3) | implementer, security | ⬜ | ⬜ | |
 | 9 | Settings → Remote & Input → TV Remote; learning a TV button | implementer | ⬜ | ⬜ | |
 | 10 | Docs: `CLAUDE.md`, README, master plan | doc | ⬜ | – | |
 | 11 | Final QA and security review | qa, security | ⬜ | ⬜ | |
@@ -30,8 +31,9 @@ Legend: ⬜ not started · 🔵 in progress · ✅ done · 🟡 done, pending ap
 
 > **Next session starts here:** step 1 is done (the probe is in `build/probes/`, gitignored: rebuild it with step 1's
 > `swiftc` line if `build/` was cleaned; the source is not in git). Step 2 (👤, the user at the TV) is **after** the
-> build: steps 3–9 are built ahead on the plan's assumptions (run decision, 2026-12-16). Steps 3 (`692b9f5`), 4 (`55724d4`) and 5 (`955abe2`)
-> are done; step 6 is in progress in this tree; then 7, 8, 9, 10, 11 in order, one at a time (no parallel worktrees: see *Deviations*).
+> build: steps 3–9 are built ahead on the plan's assumptions (run decision, 2026-12-16). Steps 3 (`692b9f5`), 4 (`55724d4`), 5 (`955abe2`)
+> and 6 (`3c2b3db`) are done; step 7 is in progress in this tree; then 8, **8a** (added: the PIN lockout), 9, 10, 11
+> in order, one at a time (no parallel worktrees: see *Deviations*).
 > Verify code steps with `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test`.
 
 ## Goal
@@ -431,7 +433,7 @@ last-seen frame equal to what is in the buffer, so the tick doesn't deliver the 
     `aFileWithACECEntryFromANewerBuildIsntCorrupt` stays true for an out-of-range code (`{"cec":{"code":999}}`
     skipped). Update `freshSettingsHaveCurrentRevision` to 4.
   - Done when: the suite passes; `RokuParityTests` untouched.
-- [ ] **6. `CECKeyHold` and `CECRemoteInput`** `[implementer]` `[security]`: files:
+- [x] **6. `CECKeyHold` and `CECRemoteInput`** `[implementer]` `[security]`: files:
   `MMTVL/Input/CECRemote/CECKeyHold.swift`, `CECRemoteInput.swift` (new),
   `MMTVLTests/CECKeyHoldTests.swift`, `CECRemoteInputTests.swift` (new)
   - As designed (L5, L11). The tick loop copies `SiriRemoteInput.updateTicks()`.
@@ -464,6 +466,17 @@ last-seen frame equal to what is in the buffer, so the tick doesn't deliver the 
     category `CEC`): "TV turned off with its own remote; stopping playback and going home".
   - Tests: `aStandbyGoesHomeOnce`; `aStandbyWithin30SecondsOfOwnPowerOffIsIgnored`;
     `aSecondStandbyWithin60SecondsIsIgnored`.
+  - Done when: the suite passes.
+- [ ] **8a. The PIN lockout escalates** `[implementer]` `[security]` (added 2026-12-16 from step 6's security
+  review; pending approval 3): files: `MMTVL/PIN/PINFlow.swift`, its tests
+  - Why: CEC has no sender authentication. With Use TV Remote on, any HDMI device can forge the TV's key frames, also
+    while the TV shows another input or is off, and try PINs with the arrows and Select. The lockout is a flat 5
+    wrong PINs per 60 s, in memory: a 4-digit PIN falls in about 17 h on average. (A USB keyboard on the mini can do
+    the same today; CEC adds reach from a device that is only plugged into the receiver.)
+  - Change: each further round of wrong PINs locks for longer (60 s, 5 min, 15 min, then 1 h each time), for every
+    input source; a correct PIN resets it. In memory, as today. The lockout's text on screen follows the time.
+  - Tests: the first round is unchanged (60 s); 20 wrong PINs leave entry locked for at least 15 min; a correct PIN
+    resets to 60 s; the existing PIN tests stay green.
   - Done when: the suite passes.
 - [ ] **9. Settings → Remote & Input → TV Remote** `[implementer]`: files:
   `MMTVL/Settings/SettingsTypes.swift` (page `.tvRemote`, `TVRemoteSettingsStatus`), `SettingsEnvironment.swift`
@@ -628,6 +641,23 @@ Executors append here: the date, the step, what happened, what is needed.
   Restore Default Buttons, or learn them). The implementer's alternative: a `hasCECBindings` restore at launch like
   `restoreSiriRemoteBindings` (it would also give the defaults back to someone who removed every TV-remote button).
   Not built; for the user to choose.
+- **2026-12-16, step 6 — done, 2313 tests pass (`3c2b3db`).** QA PASS (run 5 times, no flakiness). Security: nothing
+  at medium or above in the diff. Beyond the plan's API: `CECKeyHold.init(repeatsWhileHeld:)` and `holds(_:at:)`;
+  `CECRemoteInput.init` takes `repeatsWhileHeld:` and `capture:` (defaults; a test seam, since `InputRouter.capture`
+  reads `NSApp.isActive`); the frame stream keeps the newest 64 messages (a dropped Released ends at 8 s); a
+  captured (learned) press cancels the hold and its repeats and Released are swallowed. As built, per L5: an
+  identical Pressed restarts the 8 s count. Fixed after review: an unbound **digit** key is logged as "Unbound TV
+  remote key (a digit)", so a PIN typed on the TV remote's number pad isn't in the log.
+  - **Security medium, for the feature (→ step 8a, pending approval 3):** forged frames can try PINs unattended.
+  - **Security lows, not fixed, for the user:** (a) if step 2 sets `repeatsWhileHeld` false (no Released from the
+    TV), a just-learned key stays swallowed until another key is pressed: clear `capturedCode` when learning ends
+    before flipping the flag; (b) a device repeating an identical Pressed every 7 s keeps a hold going forever (an
+    absolute cap, e.g. 30 s from the first Pressed, is one line); (c) if the user *learns* volume or power on the TV
+    remote, forged frames can raise the serial receiver to `receiverMaxDB` or toggle power (neither is a default);
+    (d) both hold modes top out at the bus's own rate, about 10 commands a second.
+  - For step 7: build the TV remote's `ExternalRouter` gated (L9); nothing calls `startListening` while the setting
+    is off; `stop()` on a setting change and at termination (the object has no `deinit` clean-up). For step 8:
+    every forged Standby reaches `onTVStandby`; the 30 s / 60 s rules bound it.
 
 ## Pending approvals
 
@@ -635,3 +665,4 @@ Executors append here: the date, the step, what happened, what is needed.
 |---|---|---|---|---|
 | 1 | 2026-12-16 | 3 | Reads that fail twice in a row back off from 25 ms to 2 s retries (the plan says always 25 ms). Alternative: the plan's 25 ms always (an IOKit reopen 40×/s while the tunnel is broken). Overriding: one constant and one test. | Open |
 | 2 | 2026-12-16 | 4 | `CECRemoteFrame.parse` accepts Released and Standby with extra trailing bytes (up to 16 in all). Alternative: exactly 2 bytes, as the plan writes them. Overriding: one line each and one test. | Open |
+| 3 | 2026-12-16 | 6 → 8a | A security medium on the feature (forged CEC key frames can guess the PIN unattended, ~17 h for 4 digits) is answered by a new step 8a: the PIN lockout escalates (60 s, 5 min, 15 min, 1 h) for every input source. Alternatives: the PIN screen ignores TV-remote keys; leave the flat 60 s lockout and document the risk (the setting is opt-in). Overriding: revert step 8a's commit. | Open |
