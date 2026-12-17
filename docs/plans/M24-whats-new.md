@@ -2,14 +2,14 @@
 
 ## Status
 
-**Overall: 🔵 In progress 2026-12-17** · 2 / 14 steps
+**Overall: 🔵 In progress 2026-12-17** · 3 / 14 steps
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
 | 1 | The notes file and its catalog: `whats-new.json`, `ReleaseNotes`, `WhatsNewCatalog` | implementer | 🟡 | ✅ | e8f4e53 · P1 |
 | 2 | Notes from the feed: `AvailableUpdate.notes`, `SparkleBridge` | implementer, security | 🟡 | ✅ | 0ae4db1 · P2 · security: no medium+ |
-| 3 | State and policy: `whats-new-state.json`, `WhatsNewPolicy` | implementer | 🔵 | ⬜ | |
-| 4 | The panel's model: `UpdatePrompt` | implementer | ⬜ | ⬜ | |
+| 3 | State and policy: `whats-new-state.json`, `WhatsNewPolicy` | implementer | ✅ | ✅ | 8cae470 |
+| 4 | The panel's model: `UpdatePrompt` | implementer | 🔵 | ⬜ | |
 | 5 | The panel's view: `UpdatePromptView`, Theme tokens, `-whatsNewPreview` | designer | ⬜ | ⬜ | |
 | 6 | The router: presenting, routing, the PIN for Update Now | implementer, security | ⬜ | ⬜ | |
 | 7 | `WhatsNewController` and AppDelegate wiring | implementer | ⬜ | ⬜ | |
@@ -32,7 +32,7 @@ Legend: ⬜ not started · 🔵 in progress · ✅ done · 🟡 done, pending ap
 
 ## Next session starts here
 
-- **Next step:** 3 (in the main tree). Steps 1 (e8f4e53) and 2 (0ae4db1) are committed. Step 9's changes sit uncommitted under `scripts/` in the main tree, waiting for QA and the security review; commit them by path.
+- **Next step:** 4 (in the main tree). Steps 1 (e8f4e53), 2 (0ae4db1) and 3 (8cae470) are committed. Step 9's changes sit uncommitted under `scripts/` in the main tree, in a fix round after QA PASS and a security review with no medium+; commit them by path.
 - **Read:** this plan; `MMTVL/Updates/UpdateStatus.swift`, `MMTVL/Updates/SparkleBridge.swift`, `MMTVL/Launcher/PowerMenu.swift` (the pattern every new pure type follows).
 - **Verify with:** `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test` (the last line must read "Test run with N tests … passed").
 - **Branch:** `m24-whats-new`, cut 2026-12-17 from `docs-1.5.0` (`origin/master` + this plan's commit, which travels in the PR).
@@ -348,7 +348,7 @@ Every step ends with the full suite green (`xcodebuild -project MMTVL.xcodeproj 
   - Pitfall: `SoftwareUpdater` compares and stores `AvailableUpdate` values (`knownUpdate`, `set`); a later event for the same update with the same notes must not change the status. Don't log `notes`.
   - Done when: a new test `notesTravelWithTheUpdate` (a `.found` event with notes → `status.update?.notes` equals them through `.available`, `.downloading`, `.ready`) passes and the existing updater suites still pass unchanged.
 
-- [ ] **3. State and policy** `[implementer]`: files: `MMTVL/Updates/WhatsNewState.swift`, `MMTVLTests/WhatsNewPolicyTests.swift`
+- [x] **3. State and policy** `[implementer]`: files: `MMTVL/Updates/WhatsNewState.swift`, `MMTVLTests/WhatsNewPolicyTests.swift`
   - As in *Design* (L4, L5, L11, U-B). `updateToPrompt` returns the update for `.available` and `.ready` when `key(update) != state.promptedUpdate`, in every automatic mode (U-C); nil for every other status.
   - Done when: `WhatsNewPolicyTests` pass.
 
@@ -474,3 +474,4 @@ Executors append here when the plan is wrong or ambiguous: the date, the step, w
 - **2026-12-17, step 1:** the implementer asked what to do with U+2028/U+2029 in feed text (not covered by L3). Taken: line breaks (P1). Also added beyond the plan: `WhatsNewCatalog.empty` and `decoded(from:)` (so a bad file can be tested without a bundle), and the tests `plainCharacterClass`, `versionIsKept`, `unicodeLineAndParagraphSeparatorsSplitLines`. QA PASS, no findings; full suite: "Test run with 2357 tests in 204 suites passed".
 - **2026-12-17, step 2:** QA PASS twice (before and after the fix round), no findings; full suite: "Test run with 2360 tests in 204 suites passed". Security review: nothing at medium or above. Lows: (1) Sparkle would still download a linked notes file: fixed (P2a); (2) combining-mark flood past the 140-character cap: fixed (P2b); (3) forward-looking, open: the feed's version string (`displayVersionString`) is unfiltered and will be drawn in the panel's title ("What's New in MMTVL <version>"); it is signed feed text already shown under the clock. Passed to steps 4 and 5 to draw it with `Text(verbatim:)`; a filter is left for the user to decide. Cosmetic: invisible non-whitespace characters (U+3164, U+2800) can make a blank-looking item; private-use characters are kept.
 - **2026-12-17, step 9:** the agent's worktree was cut from `origin/master` (without step 1) and was removed by the harness while the agent waited; it built the step in the main tree, touching only `scripts/`, while step 2's Swift changes were uncommitted there. No file overlapped; each step is committed by path.
+- **2026-12-17, step 3:** QA PASS; full suite: "Test run with 2375 tests in 205 suites passed". One minor, left for the user: `isNewer` reads a component too large for `Int`, or with a sign ("1.-1"), through `Int($0) ?? 0`, so an oversized one is 0 and a signed one is taken as written; real versions never look like this and nothing crashes.
