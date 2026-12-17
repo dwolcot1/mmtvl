@@ -2,19 +2,19 @@
 
 ## Status
 
-**Overall: 🔵 In progress 2026-12-17** · 0 / 13 steps
+**Overall: 🔵 In progress 2026-12-17** · 1 / 14 steps
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
-| 1 | The notes file and its catalog: `whats-new.json`, `ReleaseNotes`, `WhatsNewCatalog` | implementer | ⬜ | ⬜ | |
-| 2 | Notes from the feed: `AvailableUpdate.notes`, `SparkleBridge` | implementer, security | ⬜ | ⬜ | |
+| 1 | The notes file and its catalog: `whats-new.json`, `ReleaseNotes`, `WhatsNewCatalog` | implementer | 🟡 | ✅ | e8f4e53 · P1 |
+| 2 | Notes from the feed: `AvailableUpdate.notes`, `SparkleBridge` | implementer, security | 🔵 | ⬜ | |
 | 3 | State and policy: `whats-new-state.json`, `WhatsNewPolicy` | implementer | ⬜ | ⬜ | |
 | 4 | The panel's model: `UpdatePrompt` | implementer | ⬜ | ⬜ | |
 | 5 | The panel's view: `UpdatePromptView`, Theme tokens, `-whatsNewPreview` | designer | ⬜ | ⬜ | |
 | 6 | The router: presenting, routing, the PIN for Update Now | implementer, security | ⬜ | ⬜ | |
 | 7 | `WhatsNewController` and AppDelegate wiring | implementer | ⬜ | ⬜ | |
 | 8 | Settings → System → Software Update → What's New | implementer | ⬜ | ⬜ | |
-| 9 | The scripts: notes in the appcast, the release check | implementer, security | ⬜ | ⬜ | |
+| 9 | The scripts: notes in the appcast, the release check | implementer, security | 🔵 | ⬜ | worktree |
 | 10 | Docs: `CLAUDE.md`, README, master plan | doc | ⬜ | – | |
 | 11 | Final QA and security review | qa, security | ⬜ | ⬜ | |
 | 12 | Dev build on the mini; checks on the TV | human, release | ⏭️ | – | No Dev build (R2, 2026-12-17); the TV checks are done by the user after the run, on the 1.6.0 release |
@@ -32,7 +32,7 @@ Legend: ⬜ not started · 🔵 in progress · ✅ done · 🟡 done, pending ap
 
 ## Next session starts here
 
-- **Next step:** 1 (the notes file and its catalog).
+- **Next step:** 2 (in the main tree), with 9 in flight in a worktree (not yet merged back). Step 1 is committed (e8f4e53).
 - **Read:** this plan; `MMTVL/Updates/UpdateStatus.swift`, `MMTVL/Updates/SparkleBridge.swift`, `MMTVL/Launcher/PowerMenu.swift` (the pattern every new pure type follows).
 - **Verify with:** `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test` (the last line must read "Test run with N tests … passed").
 - **Branch:** `m24-whats-new`, cut 2026-12-17 from `docs-1.5.0` (`origin/master` + this plan's commit, which travels in the PR).
@@ -336,7 +336,7 @@ Second note.</description>
 
 Every step ends with the full suite green (`xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test`); quote its result line.
 
-- [ ] **1. The notes file and its catalog** `[implementer]`: files: `MMTVL/Updates/whats-new.json`, `MMTVL/Updates/WhatsNew.swift`, `MMTVLTests/WhatsNewCatalogTests.swift`, `MMTVLTests/ReleaseNotesFeedTests.swift`
+- [x] **1. The notes file and its catalog** `[implementer]`: files: `MMTVL/Updates/whats-new.json`, `MMTVL/Updates/WhatsNew.swift`, `MMTVLTests/WhatsNewCatalogTests.swift`, `MMTVLTests/ReleaseNotesFeedTests.swift`
   - Add the JSON exactly as in *Design* (the 1.5.0 draft). Add `ReleaseNotes` (with `isPlain` and `fromFeed`) and `WhatsNewCatalog`. `fromFeed` works on UTF-16 units for the 2000 cap, splits on `\n`, `\r\n` and `\r`, and removes scalars in general categories Cc and Cf before trimming.
   - Don't touch `project.pbxproj` (F12).
   - Done when: `WhatsNewCatalogTests` and `ReleaseNotesFeedTests` (see *Tests*) pass, including `bundledNotesCoverTheInstalledVersion`.
@@ -464,7 +464,10 @@ Asked once at the start of the run.
 
 | # | Date | Step | What was chosen | Needs |
 |---|---|---|---|---|
+| P1 | 2026-12-17 | 1 | `ReleaseNotes.fromFeed` also treats U+2028 and U+2029 as line breaks (L3 names only `\n`, `\r\n`, `\r`). They aren't Cc or Cf, so they would have stayed inside a line and broken it on screen, past the 6-line cap. Alternatives: remove them like Cf; leave L3 as written. Overriding is a one-line change and one test. | The user's approval |
 
 ## Deviations & questions
 
 Executors append here when the plan is wrong or ambiguous: the date, the step, what happened, and what they need. Do not silently diverge.
+
+- **2026-12-17, step 1:** the implementer asked what to do with U+2028/U+2029 in feed text (not covered by L3). Taken: line breaks (P1). Also added beyond the plan: `WhatsNewCatalog.empty` and `decoded(from:)` (so a bad file can be tested without a bundle), and the tests `plainCharacterClass`, `versionIsKept`, `unicodeLineAndParagraphSeparatorsSplitLines`. QA PASS, no findings; full suite: "Test run with 2357 tests in 204 suites passed".
