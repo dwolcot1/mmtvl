@@ -756,6 +756,13 @@ Executors append here: the date, the step, what happened, what is needed.
     still on. **Open:** whether this also happens with Use TV Remote off (expected: yes, it is macOS's answer, not
     MMTVL's); and whether MMTVL should turn the receiver off itself when it sees the TV's Standby (a new behaviour,
     for the user to decide).
+  - **Answered the same evening: it is macOS, not the listener.** With Use TV Remote **off** ("TV remote: stopped"
+    at 23:46:06) the TV's own power-off at 23:46:16 went the same way: the receiver's `<Request Active Source>`,
+    macOS's `<Active Source>` for the Mac one second later, and the receiver's light stayed on. MMTVL logged nothing
+    and did nothing (check 10: with the setting off the TV's remote and its Standby do nothing in MMTVL). So the
+    receiver staying up follows from the Mac being the TV's selected CEC source, whatever MMTVL's setting is.
+    Still the user's choice: have MMTVL turn the receiver off (serial) when it sees the TV's Standby while the
+    setting is on.
 
 ## Pending approvals
 
