@@ -2,15 +2,15 @@
 
 ## Status
 
-**Overall: 🔵 In progress 2026-12-16** · 2 / 12 steps done · [issue #25](https://github.com/dwolcot1/mmtvl/issues/25)
+**Overall: 🔵 In progress 2026-12-16** · 3 / 12 steps done · [issue #25](https://github.com/dwolcot1/mmtvl/issues/25)
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
 | 1 | Listen probe: a read-only tool that prints incoming CEC frames | implementer, security | ✅ | ✅ | not committed (L12): `build/probes/cec-listen.swift`; QA PASS, security: nothing at medium or above |
 | 2 | Run the probe at the TV; record gates A–F | human | 👤 | – | after this run (build ahead, 2026-12-16) |
 | 3 | `CECTunnel` listens: read-only RX polling, `CECListening` | implementer, security | 🟡 | ✅ | `692b9f5`; pending approval 1 (back-off) |
-| 4 | Frames to events: `CECRemoteFrame`, `CECUICommand` | implementer | 🔵 | ⬜ | |
-| 5 | The `cec` trigger, default buttons, revision 4 | implementer | ⬜ | ⬜ | |
+| 4 | Frames to events: `CECRemoteFrame`, `CECUICommand` | implementer | 🟡 | ✅ | `55724d4`; pending approval 2 (padded frames) |
+| 5 | The `cec` trigger, default buttons, revision 4 | implementer | 🔵 | ⬜ | |
 | 6 | `CECKeyHold` and `CECRemoteInput`: presses become commands | implementer, security | ⬜ | ⬜ | |
 | 7 | Wire it up: `tvRemoteEnabled`, AppDelegate, hot-plug | implementer, security | ⬜ | ⬜ | |
 | 8 | TV standby: stop playback and go home | implementer | ⬜ | ⬜ | |
@@ -30,8 +30,8 @@ Legend: ⬜ not started · 🔵 in progress · ✅ done · 🟡 done, pending ap
 
 > **Next session starts here:** step 1 is done (the probe is in `build/probes/`, gitignored: rebuild it with step 1's
 > `swiftc` line if `build/` was cleaned; the source is not in git). Step 2 (👤, the user at the TV) is **after** the
-> build: steps 3–9 are built ahead on the plan's assumptions (run decision, 2026-12-16). Step 3 is done (`692b9f5`); step 4 is in
-> progress in this tree; then 5, 6, 7, 8, 9, 10, 11 in order, one at a time (no parallel worktrees: see *Deviations*).
+> build: steps 3–9 are built ahead on the plan's assumptions (run decision, 2026-12-16). Steps 3 (`692b9f5`) and 4 (`55724d4`) are done;
+> step 5 is in progress in this tree; then 6, 7, 8, 9, 10, 11 in order, one at a time (no parallel worktrees: see *Deviations*).
 > Verify code steps with `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test`.
 
 ## Goal
@@ -405,7 +405,7 @@ last-seen frame equal to what is in the buffer, so the tick doesn't deliver the 
     `theAwaitedReplyIsNotDeliveredAfterTheQuery`; `aLongFrameIsReadWhole`; `checkRunsAtMostEveryFiveSeconds`
     (count reads of `0x3000`).
   - Done when: the full test suite passes, with `CECTunnelTests` unchanged and green.
-- [ ] **4. Frames to events** `[implementer]`: files: `MMTVL/AVControl/CEC/CECRemoteFrame.swift` (new),
+- [x] **4. Frames to events** `[implementer]`: files: `MMTVL/AVControl/CEC/CECRemoteFrame.swift` (new),
   `MMTVLTests/CECRemoteFrameTests.swift` (new)
   - `parse`: `[0x04, 0x44, code, …]` → `.pressed(code)`; `[0x04, 0x45]` → `.released`; `[0x0F, 0x36]` and
     `[0x04, 0x36]` → `.standby`; anything else nil (other initiators, a broadcast Pressed, a Pressed without an
@@ -615,9 +615,14 @@ Executors append here: the date, the step, what happened, what is needed.
     Without it a broken tunnel meant an IOKit open 40 times a second.
   - For steps 6 and 8 (security lows): hop off the tunnel's queue at once and hold no strong tunnel reference in the
     closures; a spoofed 40-frames-a-second stream must stay bounded by the hold machine and `TVStandbyWatch`.
+- **2026-12-16, step 4 — done, 2284 tests pass.** QA PASS, no findings. **Deviation (pending approval 2):** Released
+  and Standby ignore bytes after the opcode (`04:45:xx` → released), as Pressed does; the plan writes them as exactly
+  2 bytes. Reason: CEC followers ignore extra operands, and a dropped padded Released would leave a hold running to
+  the 8 s cap. Pinned by `releasedAndStandbyIgnoreExtraBytes`.
 
 ## Pending approvals
 
 | # | Date | Step | What was chosen without asking | Status |
 |---|---|---|---|---|
 | 1 | 2026-12-16 | 3 | Reads that fail twice in a row back off from 25 ms to 2 s retries (the plan says always 25 ms). Alternative: the plan's 25 ms always (an IOKit reopen 40×/s while the tunnel is broken). Overriding: one constant and one test. | Open |
+| 2 | 2026-12-16 | 4 | `CECRemoteFrame.parse` accepts Released and Standby with extra trailing bytes (up to 16 in all). Alternative: exactly 2 bytes, as the plan writes them. Overriding: one line each and one test. | Open |
