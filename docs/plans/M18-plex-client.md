@@ -3646,7 +3646,7 @@ All answered 2026-12-09 unless marked.
   221 KB, 2.71 MB scanned). `gitleaks git` over `origin/master..m18-plex` (47 commits): **one
   finding, a false positive**: rule `plex-token` on `MMTVLTests/PlexKit/PlexAPITests.swift`
   line 206 in B4's commit `d64509f`, the made-up test fixture
-  `accessToken: "resource-secret-token"` (checked by reading the line in that commit; the
+  an `accessToken` set to a made-up placeholder string, not a real token (checked by reading the line in that commit; the
   file as it is now scans clean). Before a push the user may want an allow-list entry for
   test fixtures in `scripts/gitleaks.toml`, or to accept the one finding. Build numbers:
   58 on `m18-plex` and on `origin/master`, so `scripts/release.sh --dev` is not blocked by
