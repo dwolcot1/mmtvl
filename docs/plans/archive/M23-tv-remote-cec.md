@@ -2,23 +2,23 @@
 
 ## Status
 
-**Overall: 🟡 Awaiting approval 2026-12-16** · 12 / 13 steps done (TV checks done; the PR, the merge and the reply on issue #25 wait for the user's yes) · [issue #25](https://github.com/dwolcot1/mmtvl/issues/25)
+**Overall: ✅ Done 2026-12-16** · 13 / 13 steps · merged to `master` by the pull request that carries this commit · the reply on issue #25 is drafted and waits for the user's approval of its text · [issue #25](https://github.com/dwolcot1/mmtvl/issues/25)
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
 | 1 | Listen probe: a read-only tool that prints incoming CEC frames | implementer, security | ✅ | ✅ | not committed (L12): `build/probes/cec-listen.swift`; QA PASS, security: nothing at medium or above |
 | 2 | Run the probe at the TV; record gates A–F | human | ✅ | – | 2026-12-16: A, B, C, E, F answered (keys arrive; no design change); D only in part (no 30-minute run) |
-| 3 | `CECTunnel` listens: read-only RX polling, `CECListening` | implementer, security | 🟡 | ✅ | `692b9f5`; pending approval 1 (back-off) |
-| 4 | Frames to events: `CECRemoteFrame`, `CECUICommand` | implementer | 🟡 | ✅ | `55724d4`; pending approval 2 (padded frames) |
+| 3 | `CECTunnel` listens: read-only RX polling, `CECListening` | implementer, security | ✅ | ✅ | `692b9f5`; approval 1 (back-off): approved |
+| 4 | Frames to events: `CECRemoteFrame`, `CECUICommand` | implementer | ✅ | ✅ | `55724d4`; approval 2 (padded frames): approved |
 | 5 | The `cec` trigger, default buttons, revision 4 | implementer | ✅ | ✅ | `955abe2` |
 | 6 | `CECKeyHold` and `CECRemoteInput`: presses become commands | implementer, security | ✅ | ✅ | `3c2b3db`; security: nothing at medium or above in the diff |
 | 7 | Wire it up: `tvRemoteEnabled`, AppDelegate, hot-plug | implementer, security | ✅ | ✅ | `69ef6e6`; security: nothing at medium or above |
 | 8 | TV standby: stop playback and go home | implementer | ✅ | ✅ | `18e1ef8` |
-| 8a | **Added in the run:** the PIN lockout escalates (security medium from step 6; pending approval 3) | implementer, security | 🟡 | ✅ | `63d17a7`; pending approval 3 |
-| 9 | Settings → Remote & Input → TV Remote; learning a TV button | implementer | 🟡 | ✅ | `c31ffb3`; pending approval 4 ("Starting…"); the look in `-windowed` is a 👤 check |
+| 8a | **Added in the run:** the PIN lockout escalates (security medium from step 6) | implementer, security | ✅ | ✅ | `63d17a7`; approval 3: approved |
+| 9 | Settings → Remote & Input → TV Remote; learning a TV button | implementer | ✅ | ✅ | `c31ffb3`; approval 4 ("Starting…"): approved; seen working on the TV in Dev build 60 |
 | 10 | Docs: `CLAUDE.md`, README, master plan | doc | ✅ | – | `7916cf5` |
 | 11 | Final QA and security review | qa, security | ✅ | ✅ | QA PASS (2339 tests); security: nothing at medium or above; gitleaks clean |
-| 12 | Dev build on the mini; TV checks; close-out | human, release | 🔵 | – | `master` pushed and merged in (`e7680ae`); Dev build 60 (`45f7e9d`); TV checks done 2026-12-16 (the 30-minute run skipped by the user); the mini is back on production; **left: PR, merge, issue reply** |
+| 12 | Dev build on the mini; TV checks; close-out | human, release | ✅ | – | `master` pushed and merged in (`e7680ae`); Dev build 60 (`45f7e9d`); TV checks done 2026-12-16 (the 30-minute run skipped by the user); the mini is back on production; PR and squash-merge approved 2026-12-16 |
 
 Legend: ⬜ not started · 🔵 in progress · ✅ done · 🟡 done, pending approval · 🔴 blocked · 👤 waits for the user · ⏭️ skipped
 
@@ -29,17 +29,10 @@ Legend: ⬜ not started · 🔵 in progress · ✅ done · 🟡 done, pending ap
 | Planned | 2026-12-16 |
 | Branch / worktree | `worktree-m23-cec-remote` in `.claude/worktrees/m23-cec-remote` (cut from `origin/master` at `85f1cf4`) |
 
-> **Next session starts here:** step 1 is done (the probe is in `build/probes/`, gitignored: rebuild it with step 1's
-> `swiftc` line if `build/` was cleaned; the source is not in git). Step 2 (👤, the user at the TV) is **after** the
-> build: steps 3–9 are built ahead on the plan's assumptions (run decision, 2026-12-16). Steps 3 (`692b9f5`), 4 (`55724d4`), 5 (`955abe2`),
-> 6 (`3c2b3db`), 7 (`69ef6e6`), 8 (`18e1ef8`), **8a** (`63d17a7`, added: the PIN lockout), 9 (`c31ffb3`) and 10
-> (docs, `7916cf5`) and 11 (final QA and security review) are done: **the code is built and waits for the user.**
-> Next, in this order: (1) the user's answers to *Pending approvals* 1–4; (2) the look at the Settings page in
-> `-windowed YES` (step 9's 👤 check); (3) step 2 at the TV with `build/probes/cec-listen` (rebuild it from step 1's
-> line if `build/` was cleaned; if the source is gone too, step 1 runs again), then any change its gates ask for
-> (`repeatsWhileHeld`, `listenInterval`, the L7 codes); (4) step 12, each outward action with a new yes (push
-> `master`, the Dev build, the PR, the reply on issue #25: not drafted yet, it needs the TV results), one at a time (no parallel worktrees: see *Deviations*).
-> Verify code steps with `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test`.
+> **Next session starts here:** nothing is left to build. M23 is merged and ships with the next production release
+> (off by default). Open ends, none blocking: the reply on issue #25 (posted only after the user approves the
+> text); a 30-minute playback run with the listener on and the dimmed-screen check were not made; the lows listed
+> under steps 6, 7 and 11; MMTVL Dev build 60 is still installed on the mini beside production.
 
 ## Goal
 
@@ -374,7 +367,7 @@ last-seen frame equal to what is in the buffer, so the tick doesn't deliver the 
   - Build: `mkdir -p build/probes && swiftc -O -o build/probes/cec-listen build/probes/cec-listen.swift`.
   - Done when: it builds; `grep -c -i 'write' build/probes/cec-listen.swift` shows no DPCD write code; on the dev
     Mac `build/probes/cec-listen --seconds 3` prints the registers or "no HDMI display" and exits 0.
-- [ ] **2. Run the probe at the TV** `[human]` (with the orchestrator; needs the run's approval to copy the binary
+- [x] **2. Run the probe at the TV** `[human]` (with the orchestrator; needs the run's approval to copy the binary
   to the mini, *Decisions needed* 2)
   - Set-up: receiver at −75 dB; MMTVL on screen on the mini; `scp build/probes/cec-listen mm:/tmp/`; in a second
     shell `ssh mm "/usr/bin/log stream --predicate 'process == \"corercd\"' --info --debug"`, and in a third the
@@ -517,7 +510,7 @@ last-seen frame equal to what is in the buffer, so the tick doesn't deliver the 
     untouched, `CECFrame.allowed` untouched); input injection from the bus (L4, L9, the standby throttle, nothing
     above debug logs a bound key); the parser on hostile bytes.
   - Done when: PASS, and no finding at medium or above is open.
-- [ ] **12. Dev build on the mini, TV checks, close-out** `[human]` `[release]` (each outward action needs its
+- [x] **12. Dev build on the mini, TV checks, close-out** `[human]` `[release]` (each outward action needs its
   approval, *Decisions needed* 4–6)
   - Merge `master` into the branch; `scripts/release.sh --dev` (the user, in Terminal);
     `scripts/deploy-mm.sh --dev`; commit "Build N (Dev)".
@@ -779,7 +772,7 @@ Executors append here: the date, the step, what happened, what is needed.
 
 | # | Date | Step | What was chosen without asking | Status |
 |---|---|---|---|---|
-| 1 | 2026-12-16 | 3 | Reads that fail twice in a row back off from 25 ms to 2 s retries (the plan says always 25 ms). Alternative: the plan's 25 ms always (an IOKit reopen 40×/s while the tunnel is broken). Overriding: one constant and one test. | Open |
-| 2 | 2026-12-16 | 4 | `CECRemoteFrame.parse` accepts Released and Standby with extra trailing bytes (up to 16 in all). Alternative: exactly 2 bytes, as the plan writes them. Overriding: one line each and one test. | Open |
-| 3 | 2026-12-16 | 6 → 8a | A security medium on the feature (forged CEC key frames can guess the PIN unattended, ~17 h for 4 digits) is answered by a new step 8a: the PIN lockout escalates (60 s, 5 min, 15 min, 1 h) for every input source. It applies to everyone, also with the TV remote off. **The cost:** a device that keeps entering wrong PINs, or a child with any remote, can keep Settings, Exit to Desktop, ⌘Q and the power menu's Relaunch/Restart locked for up to 1 h at a time (ways out: unplug the device, CEC off on the TV, or SSH). With it, guessing a 4-digit PIN takes about 6 weeks on average instead of 17 h. Alternatives: the PIN screen ignores TV-remote keys; escalate only while Use TV Remote is on; leave the flat 60 s lockout and document the risk (the setting is opt-in). Overriding: revert `63d17a7` (step 6's medium then stands). | Open |
-| 4 | 2026-12-16 | 9 | The TV Remote page's Status shows "Starting…" until the listener's first report. Alternatives: no Status row until it reports; "Listening" at once. Overriding: one string and one test. | Open |
+| 1 | 2026-12-16 | 3 | Reads that fail twice in a row back off from 25 ms to 2 s retries (the plan says always 25 ms). Alternative: the plan's 25 ms always (an IOKit reopen 40×/s while the tunnel is broken). Overriding: one constant and one test. | Approved 2026-12-16 ("approve all") |
+| 2 | 2026-12-16 | 4 | `CECRemoteFrame.parse` accepts Released and Standby with extra trailing bytes (up to 16 in all). Alternative: exactly 2 bytes, as the plan writes them. Overriding: one line each and one test. | Approved 2026-12-16 ("approve all") |
+| 3 | 2026-12-16 | 6 → 8a | A security medium on the feature (forged CEC key frames can guess the PIN unattended, ~17 h for 4 digits) is answered by a new step 8a: the PIN lockout escalates (60 s, 5 min, 15 min, 1 h) for every input source. It applies to everyone, also with the TV remote off. **The cost:** a device that keeps entering wrong PINs, or a child with any remote, can keep Settings, Exit to Desktop, ⌘Q and the power menu's Relaunch/Restart locked for up to 1 h at a time (ways out: unplug the device, CEC off on the TV, or SSH). With it, guessing a 4-digit PIN takes about 6 weeks on average instead of 17 h. Alternatives: the PIN screen ignores TV-remote keys; escalate only while Use TV Remote is on; leave the flat 60 s lockout and document the risk (the setting is opt-in). Overriding: revert `63d17a7` (step 6's medium then stands). | Approved 2026-12-16 ("approve all") |
+| 4 | 2026-12-16 | 9 | The TV Remote page's Status shows "Starting…" until the listener's first report. Alternatives: no Status row until it reports; "Listening" at once. Overriding: one string and one test. | Approved 2026-12-16 ("approve all") |
