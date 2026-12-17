@@ -2,13 +2,13 @@
 
 ## Status
 
-**Overall: 🔵 In progress 2026-12-16** · 0 / 12 steps done · [issue #25](https://github.com/dwolcot1/mmtvl/issues/25)
+**Overall: 🔵 In progress 2026-12-16** · 1 / 12 steps done · [issue #25](https://github.com/dwolcot1/mmtvl/issues/25)
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
-| 1 | Listen probe: a read-only tool that prints incoming CEC frames | implementer, security | 🔵 | ⬜ | |
+| 1 | Listen probe: a read-only tool that prints incoming CEC frames | implementer, security | ✅ | ✅ | not committed (L12): `build/probes/cec-listen.swift`; QA PASS, security: nothing at medium or above |
 | 2 | Run the probe at the TV; record gates A–F | human | 👤 | – | after this run (build ahead, 2026-12-16) |
-| 3 | `CECTunnel` listens: read-only RX polling, `CECListening` | implementer, security | ⬜ | ⬜ | |
+| 3 | `CECTunnel` listens: read-only RX polling, `CECListening` | implementer, security | 🔵 | ⬜ | |
 | 4 | Frames to events: `CECRemoteFrame`, `CECUICommand` | implementer | ⬜ | ⬜ | |
 | 5 | The `cec` trigger, default buttons, revision 4 | implementer | ⬜ | ⬜ | |
 | 6 | `CECKeyHold` and `CECRemoteInput`: presses become commands | implementer, security | ⬜ | ⬜ | |
@@ -28,11 +28,11 @@ Legend: ⬜ not started · 🔵 in progress · ✅ done · 🟡 done, pending ap
 | Planned | 2026-12-16 |
 | Branch / worktree | `worktree-m23-cec-remote` in `.claude/worktrees/m23-cec-remote` (cut from `origin/master` at `85f1cf4`) |
 
-> **Next session starts here:** step 1. Read this plan's *Research & findings* and *Design*, then
-> `MMTVL/AVControl/CEC/CECTunnel.swift` (the IOKit calls at 426–519 are what the probe copies, read side only).
-> Step 2 needs the user at the TV and **gates the design**: nothing after it is built until gates A–C are recorded.
+> **Next session starts here:** step 1 is done (the probe is in `build/probes/`, gitignored: rebuild it with step 1's
+> `swiftc` line if `build/` was cleaned; the source is not in git). Step 2 (👤, the user at the TV) is **after** the
+> build: steps 3–9 are built ahead on the plan's assumptions (run decision, 2026-12-16). Step 3 is in progress in this
+> tree; then 4, 5, 6, 7, 8, 9, 10, 11 in order, one at a time (no parallel worktrees: see *Deviations*).
 > Verify code steps with `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test`.
-> Run it with `/build-plan docs/plans/M23-tv-remote-cec.md`.
 
 ## Goal
 
@@ -356,7 +356,7 @@ last-seen frame equal to what is in the buffer, so the tick doesn't deliver the 
 
 ## Implementation steps
 
-- [ ] **1. Listen probe** `[implementer]` `[security]`: files: `build/probes/cec-listen.swift` (not committed, L12)
+- [x] **1. Listen probe** `[implementer]` `[security]`: files: `build/probes/cec-listen.swift` (not committed, L12)
   - A single-file Swift command-line tool, read-only: copy `IOKitDPCD.open`'s matching
     (`CECTunnel.swift:456-479`) and the **read** call only. It must not `dlsym` `IODPDeviceWriteDPCD` or contain
     any write.
@@ -585,6 +585,22 @@ Run questions (2026-12-16):
 ## Deviations & questions
 
 Executors append here: the date, the step, what happened, what is needed.
+
+- **2026-12-16, run set-up — the parallel group was dropped.** The step 3 agent's isolated worktree was cut from
+  `origin/master` (without this plan), the session's guard refuses git commands aimed at another worktree, and the
+  harness removed the worktree after the agent's first hand-back. Steps 3, 4, 5 run in order in this tree instead.
+  Nothing needed.
+- **2026-12-16, step 1 — done.** `build/probes/cec-listen` (read-only: only `IODPDeviceCreateWithService` and
+  `IODPDeviceReadDPCD` are looked up; `grep -ci write` on the source is 0). On the dev Mac it prints "no HDMI
+  display" and exits 0, so **its loop has never run**: step 2 is its first real run. Notes for step 2:
+  - With no display at start it exits at once, so the TV must already show the Mac when it starts.
+  - Run it at the default 25 ms (and 10 ms only for gate F); `--interval-ms 1` would mean ~2000 AUX reads a second.
+  - It prints **every** frame on the bus, including other devices' OSD Name / vendor / physical-address frames.
+    Paste only the TV's key and standby frames and the counts into this plan, never raw dumps of name frames.
+  - Unverified (security low 4): that reading `0x3002`–`0x3004` and `0x3010` has no side effect on the IRQ flags.
+    Check at the TV: with the probe running, MMTVL's Test TV / a CEC query still gets its reply.
+  - QA minors, not fixed: Ctrl-C can take up to 2 s during the no-display retry; the probe prints the converter's
+    BranchDeviceID (a chip tag, not a serial).
 
 ## Pending approvals
 
