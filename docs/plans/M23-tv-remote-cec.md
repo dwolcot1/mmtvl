@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress 2026-12-16** · 5 / 13 steps done · [issue #25](https://github.com/dwolcot1/mmtvl/issues/25)
+**Overall: 🔵 In progress 2026-12-16** · 6 / 13 steps done · [issue #25](https://github.com/dwolcot1/mmtvl/issues/25)
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -12,8 +12,8 @@
 | 4 | Frames to events: `CECRemoteFrame`, `CECUICommand` | implementer | 🟡 | ✅ | `55724d4`; pending approval 2 (padded frames) |
 | 5 | The `cec` trigger, default buttons, revision 4 | implementer | ✅ | ✅ | `955abe2` |
 | 6 | `CECKeyHold` and `CECRemoteInput`: presses become commands | implementer, security | ✅ | ✅ | `3c2b3db`; security: nothing at medium or above in the diff |
-| 7 | Wire it up: `tvRemoteEnabled`, AppDelegate, hot-plug | implementer, security | 🔵 | ⬜ | |
-| 8 | TV standby: stop playback and go home | implementer | ⬜ | ⬜ | |
+| 7 | Wire it up: `tvRemoteEnabled`, AppDelegate, hot-plug | implementer, security | ✅ | ✅ | `69ef6e6`; security: nothing at medium or above |
+| 8 | TV standby: stop playback and go home | implementer | 🔵 | ⬜ | |
 | 8a | **Added in the run:** the PIN lockout escalates (security medium from step 6; pending approval 3) | implementer, security | ⬜ | ⬜ | |
 | 9 | Settings → Remote & Input → TV Remote; learning a TV button | implementer | ⬜ | ⬜ | |
 | 10 | Docs: `CLAUDE.md`, README, master plan | doc | ⬜ | – | |
@@ -32,8 +32,8 @@ Legend: ⬜ not started · 🔵 in progress · ✅ done · 🟡 done, pending ap
 > **Next session starts here:** step 1 is done (the probe is in `build/probes/`, gitignored: rebuild it with step 1's
 > `swiftc` line if `build/` was cleaned; the source is not in git). Step 2 (👤, the user at the TV) is **after** the
 > build: steps 3–9 are built ahead on the plan's assumptions (run decision, 2026-12-16). Steps 3 (`692b9f5`), 4 (`55724d4`), 5 (`955abe2`)
-> and 6 (`3c2b3db`) are done; step 7 is in progress in this tree; then 8, **8a** (added: the PIN lockout), 9, 10, 11
-> in order, one at a time (no parallel worktrees: see *Deviations*).
+> 6 (`3c2b3db`) and 7 (`69ef6e6`) are done; step 8 is in progress in this tree; then **8a** (added: the PIN
+> lockout), 9, 10, 11 in order, one at a time (no parallel worktrees: see *Deviations*).
 > Verify code steps with `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test`.
 
 ## Goal
@@ -445,7 +445,7 @@ last-seen frame equal to what is in the buffer, so the tick doesn't deliver the 
     `standbyCancelsTheHoldAndCallsOnTVStandby`; `stopCancelsTheHold`; `statusFollowsTheListener`;
     `framesKeepTheirOrder` (Pressed, Released, Pressed delivered from the queue in a burst give two commands).
   - Done when: the suite passes.
-- [ ] **7. Wire it up** `[implementer]` `[security]`: files: `MMTVL/App/AppSettings.swift`, `AppDelegate.swift`,
+- [x] **7. Wire it up** `[implementer]` `[security]`: files: `MMTVL/App/AppSettings.swift`, `AppDelegate.swift`,
   `MMTVL/Settings/SettingsTypes.swift` (`SettingKey.tvRemoteEnabled` + key path),
   `MMTVLTests/AppSettingsTests.swift`
   - `var tvRemoteEnabled = false`, decoded with the tolerant form (`AppSettings.swift:172-173`).
@@ -658,6 +658,15 @@ Executors append here: the date, the step, what happened, what is needed.
   - For step 7: build the TV remote's `ExternalRouter` gated (L9); nothing calls `startListening` while the setting
     is off; `stop()` on a setting change and at termination (the object has no `deinit` clean-up). For step 8:
     every forged Standby reaches `onTVStandby`; the 30 s / 60 s rules bound it.
+- **2026-12-16, step 7 — done, 2321 tests pass (`69ef6e6`).** QA PASS; security: nothing at medium or above.
+  Mechanical: `onPower` is set in `setUpPower` (the presenter exists only there), as the Siri Remote's is; a new
+  `MMTVLTests/TVRemoteWiringTests.swift` and two static helpers on AppDelegate (`applyTVRemoteSetting`,
+  `externalPoster`) pin "off → never `startListening`" and "the gated router posts nothing when the gate refuses".
+  Hot-plug needed no code: `HDMICEC.noteDisplayChange()` invalidates the shared tunnel whatever `tvBrand` is.
+  **Lows, not fixed, for the user:** a key the kiosk gate blocks gives no toast (the phone shows one) and the
+  router still reports it as posted; no test pins that the real wiring passes `gated: true` for the TV remote
+  (the helpers are tested, the two call sites only read); the gate closure fails open if the app delegate were
+  gone (as the phone's does).
 
 ## Pending approvals
 
