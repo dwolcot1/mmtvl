@@ -42,6 +42,7 @@ nonisolated struct InputBinding: Codable, Hashable, Sendable {
         case media(key: MediaKey)
         case controller(button: ControllerButton)
         case siriRemote(button: SiriRemoteButton)            // M7h L2: `{"siriRemote":{"button":"tv"}}`
+        case cec(code: UInt8)                                 // M23 L6: a TV remote key's UI command, `{"cec":{"code":1}}`
     }
 
     var trigger: Trigger
@@ -80,6 +81,17 @@ nonisolated extension InputBinding.Trigger {
     var isSiriRemote: Bool {
         if case .siriRemote = self { return true }
         return false
+    }
+
+    /// M23 L6: a key of the TV's remote over HDMI-CEC.
+    var isCEC: Bool {
+        if case .cec = self { return true }
+        return false
+    }
+
+    /// M7h L2, M23 L8: Siri Remote and TV remote bindings always work in other apps.
+    var isAlwaysGlobal: Bool {
+        isSiriRemote || isCEC
     }
 
     /// M7h L9: a letter or digit key without modifiers (`kVK_ANSI_A…Z`, `kVK_ANSI_0…9`). It can't be global:

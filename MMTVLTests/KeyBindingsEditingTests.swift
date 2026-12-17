@@ -11,7 +11,7 @@ struct KeyBindingsEditingTests {
     @Test func bindingsForACommandKeepFileOrder() {
         let select = KeyBindings.defaults.bindings(for: .select).map(\.trigger)
         #expect(select == [returnKey, .key(keyCode: UInt16(kVK_ANSI_KeypadEnter), modifiers: []), .controller(button: .a),
-                           .siriRemote(button: .select)])
+                           .siriRemote(button: .select), .cec(code: 0x00), .cec(code: 0x2B)])
     }
 
     @Test func addingMovesATriggerFromAnotherCommand() {
@@ -51,6 +51,8 @@ struct KeyBindingsEditingTests {
             .removing(.key(keyCode: UInt16(kVK_ANSI_KeypadEnter), modifiers: []))
             .removing(.controller(button: .a))
             .removing(.siriRemote(button: .select))
+            .removing(.cec(code: 0x00))
+            .removing(.cec(code: 0x2B))
         #expect(!onlyReturn.canRemove(returnKey))
         // A second Select can go.
         #expect(KeyBindings.defaults.canRemove(returnKey))
@@ -104,6 +106,30 @@ struct KeyBindingsEditingTests {
         #expect(edited == KeyBindings.defaults)
         // Other Home buttons can still be turned off.
         #expect(KeyBindings.defaults.settingGlobal(false, for: homeKey).binding(matching: homeKey)?.isGlobal == false)
+    }
+
+    /// M23 L8: TV remote bindings are always global.
+    @Test func cecBindingsStayGlobal() {
+        let rootMenu = InputBinding.Trigger.cec(code: 0x09)
+        let edited = KeyBindings.defaults.settingGlobal(false, for: rootMenu)
+        #expect(edited.binding(matching: rootMenu)?.isGlobal == true)
+        #expect(edited == KeyBindings.defaults)
+        #expect(InputBinding.Trigger.cec(code: 1).isAlwaysGlobal)
+        #expect(!InputBinding.Trigger.key(keyCode: UInt16(kVK_Home), modifiers: []).isAlwaysGlobal)
+    }
+
+    @Test func addingACECButtonIsGlobal() {
+        let blue = InputBinding.Trigger.cec(code: 0x71)
+        let edited = KeyBindings.defaults.adding(blue, for: .menu)
+        let added = edited.binding(matching: blue)
+        #expect(added?.command == .menu)
+        #expect(added?.isGlobal == true)
+        #expect(added?.label == "TV Remote Blue")
+        // Moving a default code takes it from its old command.
+        let moved = KeyBindings.defaults.adding(.cec(code: 0x0D), for: .home)
+        #expect(moved.binding(cec: 0x0D)?.command == .home)
+        #expect(moved.binding(cec: 0x0D)?.isGlobal == true)
+        #expect(moved.bindings(for: .back).allSatisfy { $0.trigger != .cec(code: 0x0D) })
     }
 
     @Test func addingASiriRemoteButtonIsGlobal() {

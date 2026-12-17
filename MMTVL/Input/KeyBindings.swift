@@ -64,11 +64,39 @@ nonisolated struct KeyBindings: Equatable, Sendable {
         siriRemote(.volumeDown, .volumeDown),
         siriRemote(.mute, .mute),
         siriRemote(.power, .power),
+    ] + cecDefaults
+
+    /// M23 L7: revision 4, the TV's remote over HDMI-CEC, always global (L8). Stop, the colour keys, digits, volume and
+    /// power have none; Play and Pause are both the toggle.
+    static let cecDefaults: [InputBinding] = [
+        cec(0x01, .up),
+        cec(0x02, .down),
+        cec(0x03, .left),
+        cec(0x04, .right),
+        cec(0x00, .select),
+        cec(0x2B, .select),
+        cec(0x0D, .back),
+        cec(0x09, .home),
+        cec(0x0A, .menu),
+        cec(0x0B, .menu),
+        cec(0x44, .playPause),
+        cec(0x46, .playPause),
+        cec(0x60, .playPause),
+        cec(0x61, .playPause),
+        cec(0x49, .fastForward),
+        cec(0x4B, .fastForward),
+        cec(0x48, .rewind),
+        cec(0x4C, .rewind),
+        cec(0x30, .channelUp),
+        cec(0x37, .channelUp),
+        cec(0x31, .channelDown),
+        cec(0x38, .channelDown),
     ]
 
     /// M7 L7: `settings.json` `keyBindingsRevision` below this gets the newer defaults once.
     /// 2: Menu and Channel Up/Down (M7). 3: the Siri Remote, and no plain letter/digit global bindings (M7h L2, L9).
-    static let currentRevision = 3
+    /// 4: the TV remote over HDMI-CEC (M23 L7).
+    static let currentRevision = 4
 
     /// Appends each default binding of `commands` (and passing `include`) whose trigger matches no existing binding,
     /// in the defaults' order.
@@ -96,7 +124,8 @@ nonisolated struct KeyBindings: Equatable, Sendable {
         var result = self
         var removed: [InputBinding] = []
         if revision < 2 {
-            result = result.addingDefaults(for: [.menu, .channelUp, .channelDown])
+            // The keyboard and controller defaults revision 2 brought (the TV remote's come with revision 4).
+            result = result.addingDefaults(for: [.menu, .channelUp, .channelDown], where: { !$0.trigger.isCEC })
         }
         if revision < 3 {
             // M7h L2: the Siri Remote defaults only (their commands' other default triggers aren't brought back).
@@ -104,6 +133,10 @@ nonisolated struct KeyBindings: Equatable, Sendable {
             // M7h L9: a global plain letter fired while typing in other apps (Remote Buddy's "a" as Home).
             removed = result.bindings.filter { $0.isGlobal && $0.trigger.isPlainLetterOrDigit }
             result.bindings.removeAll { $0.isGlobal && $0.trigger.isPlainLetterOrDigit }
+        }
+        if revision < 4 {
+            // M23 L7: the TV remote defaults whose code isn't bound yet.
+            result = result.addingCECDefaults()
         }
         return Migration(bindings: result, removedGlobal: removed)
     }
@@ -142,6 +175,17 @@ nonisolated struct KeyBindings: Equatable, Sendable {
         bindings.first { $0.trigger == .siriRemote(button: siriRemote) }
     }
 
+    /// M23 L7: the TV remote default bindings whose code isn't bound yet (no other default comes back).
+    func addingCECDefaults() -> KeyBindings {
+        let cecCommands = Set(Self.cecDefaults.map(\.command))
+        return addingDefaults(for: cecCommands, where: { $0.trigger.isCEC })
+    }
+
+    /// M23 L6.
+    func binding(cec code: UInt8) -> InputBinding? {
+        bindings.first { $0.trigger == .cec(code: code) }
+    }
+
     /// Convenience kept for tests and the local monitor.
     func command(keyCode: UInt16, modifiers: NSEvent.ModifierFlags) -> RemoteCommand? {
         binding(keyCode: keyCode, modifiers: KeyModifier.set(from: modifiers))?.command
@@ -157,6 +201,11 @@ nonisolated struct KeyBindings: Equatable, Sendable {
 
     private static func siriRemote(_ button: SiriRemoteButton, _ command: RemoteCommand) -> InputBinding {
         let trigger = InputBinding.Trigger.siriRemote(button: button)
+        return InputBinding(trigger: trigger, command: command, isGlobal: true, label: TriggerName.describe(trigger))
+    }
+
+    private static func cec(_ code: UInt8, _ command: RemoteCommand) -> InputBinding {
+        let trigger = InputBinding.Trigger.cec(code: code)
         return InputBinding(trigger: trigger, command: command, isGlobal: true, label: TriggerName.describe(trigger))
     }
 }

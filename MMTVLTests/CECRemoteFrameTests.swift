@@ -168,9 +168,11 @@ import Testing
     }
 
     @Test func everyDefaultCodeHasAName() {
-        // L7's table (step 5's `cecDefaults`).
-        let defaults: [UInt8] = [0x01, 0x02, 0x03, 0x04, 0x00, 0x2B, 0x0D, 0x09, 0x0A, 0x0B,
-                                 0x44, 0x46, 0x60, 0x61, 0x49, 0x4B, 0x48, 0x4C, 0x30, 0x37, 0x31, 0x38]
+        // L7's table.
+        let defaults: [UInt8] = KeyBindings.cecDefaults.compactMap {
+            if case .cec(let code) = $0.trigger { code } else { nil }
+        }
+        #expect(defaults.count == KeyBindings.cecDefaults.count)
         for code in defaults {
             #expect(!CECUICommand.name(code).hasPrefix("Key 0x"), "code \(code)")
         }

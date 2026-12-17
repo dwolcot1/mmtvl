@@ -64,8 +64,8 @@ struct AppSettingsTests {
     }
 
     @Test func freshSettingsHaveCurrentRevision() {
-        #expect(AppSettings().keyBindingsRevision == 3)   // M7h: revision 3
-        #expect(KeyBindings.currentRevision == 3)
+        #expect(AppSettings().keyBindingsRevision == 4)   // M23: revision 4
+        #expect(KeyBindings.currentRevision == 4)
     }
 
     @Test func keyBindingsRevisionRoundTrips() throws {

@@ -1216,9 +1216,9 @@ extension SettingsModel {
 
     private func remoteBindingSections(_ command: RemoteCommand, _ trigger: InputBinding.Trigger) -> [SettingsSection] {
         var rows: [SettingsRow] = []
-        // M7h L2: Siri Remote buttons always work in other apps, so they have no row. M7h step 12 (follow-up to U2):
+        // M7h L2, M23 L8: Siri Remote and TV remote buttons always work in other apps, so they have no row. M7h step 12 (follow-up to U2):
         // Power and Power Menu buttons can work in other apps too, so the power menu opens over Plex.
-        if let description = Self.globalDescription(command), !trigger.isSiriRemote {
+        if let description = Self.globalDescription(command), !trigger.isAlwaysGlobal {
             if KeyBindings.canSetGlobal(trigger) {
                 let isGlobal = bindings.binding(matching: trigger)?.isGlobal == true
                 rows.append(SettingsRow(id: "binding.global", title: "Works in Other Apps", value: Self.onOff(isGlobal),

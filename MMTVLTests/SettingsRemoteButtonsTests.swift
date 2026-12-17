@@ -41,14 +41,16 @@ struct SettingsRemoteButtonsTests {
         // M7h U2: every command, Power and Power Menu included.
         let commandRowIDs = RemoteCommand.allCases.map { "command.\($0.rawValue)" }
         #expect(Array(model.actionRowIDs.prefix(commandRowIDs.count)) == commandRowIDs)
-        #expect(model.row(id: "command.select")?.value == "Return · Keypad Enter +2")   // M7h: + Siri Remote Select
-        #expect(model.row(id: "command.channelUp")?.value == "Page Up · Controller Right Trigger")
+        // M7h: + Siri Remote Select; M23: + TV Remote Select and Enter.
+        #expect(model.row(id: "command.select")?.value == "Return · Keypad Enter +4")
+        #expect(model.row(id: "command.channelUp")?.value == "Page Up · Controller Right Trigger +2")   // M23: TV Remote
         #expect(model.row(id: "command.menu")?.title == "Menu")
         #expect(model.row(id: "restoreButtons")?.action == .push(.confirmRestoreButtons))
 
         let (empty, _) = makeSettingsModel(bindings: KeyBindings.defaults.removing(.controller(button: .x))
             .removing(.key(keyCode: UInt16(kVK_Space), modifiers: [])).removing(.media(key: .playPause))
-            .removing(.siriRemote(button: .playPause)))
+            .removing(.siriRemote(button: .playPause))
+            .removing(.cec(code: 0x44)).removing(.cec(code: 0x46)).removing(.cec(code: 0x60)).removing(.cec(code: 0x61)))
         empty.perform(.push(.remoteButtons))
         #expect(empty.row(id: "command.playPause")?.value == "None")
     }
@@ -108,8 +110,9 @@ struct SettingsRemoteButtonsTests {
         let applied = try #require(recorder.appliedBindings.last)
         #expect(applied.binding(matching: f5)?.command == .select)
         #expect(model.bindings == applied)
-        #expect(model.focusedRowID == "binding.4")   // after Return, Keypad Enter, Controller A, Siri Remote Select
-        #expect(model.row(id: "binding.4")?.title == "F5")
+        // After Return, Keypad Enter, Controller A, Siri Remote Select, TV Remote Select and Enter.
+        #expect(model.focusedRowID == "binding.6")
+        #expect(model.row(id: "binding.6")?.title == "F5")
     }
 
     /// M7h U2 (2026-11-06): Power and Power Menu can learn a button again; the long press note stays.
@@ -144,7 +147,7 @@ struct SettingsRemoteButtonsTests {
         clock.now += 1
         model.press(.select)
         #expect(model.bindings.binding(matching: escape)?.command == .menu)
-        #expect(model.bindings.bindings(for: .back).count == 3)   // Delete, Controller B and Siri Remote Back stay
+        #expect(model.bindings.bindings(for: .back).count == 4)   // Delete, Controller B, Siri Remote and TV Remote Back stay
     }
 
     @Test func aButtonAlreadyUsedForTheSameCommand() throws {
@@ -204,6 +207,8 @@ struct SettingsRemoteButtonsTests {
         let only = KeyBindings.defaults.removing(.controller(button: .a))
             .removing(.key(keyCode: UInt16(kVK_ANSI_KeypadEnter), modifiers: []))
             .removing(.siriRemote(button: .select))
+            .removing(.cec(code: 0x00))
+            .removing(.cec(code: 0x2B))
         let (model, recorder, _) = onCommandPage(bindings: only)
         let returnKey = InputBinding.Trigger.key(keyCode: UInt16(kVK_Return), modifiers: [])
         model.perform(.push(.remoteBinding(.select, returnKey)))

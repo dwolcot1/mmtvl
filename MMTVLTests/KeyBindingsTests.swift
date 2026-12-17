@@ -111,7 +111,8 @@ struct KeyBindingsTests {
         let old = KeyBindings(KeyBindings.defaultBindings.filter { !new.contains($0.command) }
             + [InputBinding(trigger: .key(keyCode: UInt16(kVK_Tab), modifiers: []), command: .select)])
         let migrated = old.addingDefaults(for: new)
-        #expect(migrated.bindings.count == old.bindings.count + 6)
+        // 6 keyboard and controller defaults, 6 TV remote ones (M23 L7).
+        #expect(migrated.bindings.count == old.bindings.count + 12)
         // Tab stays Select.
         #expect(migrated.binding(keyCode: UInt16(kVK_Tab), modifiers: [])?.command == .select)
         #expect(migrated.binding(keyCode: UInt16(kVK_PageUp), modifiers: [])?.command == .channelUp)
@@ -172,20 +173,20 @@ struct KeyBindingsTests {
         #expect(bindings.bindings(for: .powerMenu).isEmpty)
     }
 
-    @Test func currentRevisionIsThree() {
-        #expect(KeyBindings.currentRevision == 3)
+    @Test func currentRevisionIsFour() {
+        #expect(KeyBindings.currentRevision == 4)
     }
 
     /// The mini's file before M7h: revision 2 defaults plus Remote Buddy's "a" as a global Home (M7e).
     private var revision2WithGlobalA: KeyBindings {
-        KeyBindings(KeyBindings.defaultBindings.filter { !$0.trigger.isSiriRemote }
+        KeyBindings(KeyBindings.defaultBindings.filter { !$0.trigger.isAlwaysGlobal }
             + [InputBinding(trigger: .key(keyCode: 0, modifiers: []), command: .home, isGlobal: true, label: "A")])
     }
 
     @Test func revision2MigratesWithoutGlobalLetterAndWithSiriRemote() throws {
         let json = #"[{ "command" : "home", "isGlobal" : true, "label" : "A", "trigger" : { "key" : { "keyCode" : 0, "modifiers" : [ ] } } }]"#
         let fromFile = try JSONDecoder().decode([InputBinding].self, from: Data(json.utf8))
-        let old = KeyBindings(KeyBindings.defaultBindings.filter { !$0.trigger.isSiriRemote } + fromFile)
+        let old = KeyBindings(KeyBindings.defaultBindings.filter { !$0.trigger.isAlwaysGlobal } + fromFile)
         #expect(old == revision2WithGlobalA)
 
         let migration = old.migrated(fromRevision: 2)
@@ -202,16 +203,17 @@ struct KeyBindingsTests {
         #expect(again.removedGlobal.isEmpty)
     }
 
-    @Test func migrationAddsOnlySiriRemoteTriggers() {
-        // The user removed the Home key and Escape; revision 3 doesn't bring them back.
+    @Test func migrationAddsOnlySiriRemoteAndTVRemoteTriggers() {
+        // The user removed the Home key and Escape; revisions 3 and 4 don't bring them back.
         let old = KeyBindings(KeyBindings.defaultBindings.filter {
-            !$0.trigger.isSiriRemote && $0.label != "Home key (fn+←)" && $0.label != "Escape"
+            !$0.trigger.isAlwaysGlobal && $0.label != "Home key (fn+←)" && $0.label != "Escape"
         })
         let migrated = old.migrated(fromRevision: 2).bindings
         #expect(migrated.binding(keyCode: UInt16(kVK_Home), modifiers: []) == nil)
         #expect(migrated.binding(keyCode: UInt16(kVK_Escape), modifiers: []) == nil)
-        #expect(migrated.bindings.count == old.bindings.count + SiriRemoteButton.allCases.count)
-        #expect(migrated.bindings.suffix(SiriRemoteButton.allCases.count).allSatisfy { $0.trigger.isSiriRemote })
+        let added = SiriRemoteButton.allCases.count + KeyBindings.cecDefaults.count
+        #expect(migrated.bindings.count == old.bindings.count + added)
+        #expect(migrated.bindings.suffix(added).allSatisfy { $0.trigger.isAlwaysGlobal })
     }
 
     @Test func migrationKeepsLocalLettersAndModifiedGlobals() {
@@ -219,7 +221,7 @@ struct KeyBindingsTests {
         let global7 = InputBinding(trigger: .key(keyCode: UInt16(kVK_ANSI_7), modifiers: []), command: .home, isGlobal: true)
         let globalShiftA = InputBinding(trigger: .key(keyCode: UInt16(kVK_ANSI_A), modifiers: [.shift]), command: .home, isGlobal: true)
         let globalF13 = InputBinding(trigger: .key(keyCode: UInt16(kVK_F13), modifiers: []), command: .home, isGlobal: true)
-        let old = KeyBindings(KeyBindings.defaultBindings.filter { !$0.trigger.isSiriRemote } + [localA, global7, globalShiftA, globalF13])
+        let old = KeyBindings(KeyBindings.defaultBindings.filter { !$0.trigger.isAlwaysGlobal } + [localA, global7, globalShiftA, globalF13])
         let migration = old.migrated(fromRevision: 2)
         #expect(migration.removedGlobal == [global7])
         #expect(migration.bindings.bindings.contains(localA))
@@ -227,9 +229,9 @@ struct KeyBindingsTests {
         #expect(migration.bindings.bindings.contains(globalF13))
     }
 
-    @Test func revision1GetsBothMigrations() {
+    @Test func revision1GetsAllMigrations() {
         let old = KeyBindings(KeyBindings.defaultBindings.filter {
-            !$0.trigger.isSiriRemote && ![.menu, .channelUp, .channelDown].contains($0.command)
+            !$0.trigger.isAlwaysGlobal && ![.menu, .channelUp, .channelDown].contains($0.command)
         })
         #expect(old.migrated(fromRevision: 1).bindings == KeyBindings.defaults)
     }
@@ -340,13 +342,14 @@ struct KeyBindingsTests {
     }
 
     @Test func aRevision3FileWithoutSiriRemoteGetsOnlyItsDefaults() {
-        // What an older build writes after a rollback: its own defaults (no Siri Remote), revision 3 kept.
-        let rolledBack = KeyBindings(KeyBindings.defaultBindings.filter { !$0.trigger.isSiriRemote })
+        // What an older build writes after a rollback: its own defaults (no Siri Remote, no TV remote), its revision
+        // kept.
+        let rolledBack = KeyBindings(KeyBindings.defaultBindings.filter { !$0.trigger.isAlwaysGlobal })
         #expect(!rolledBack.hasSiriRemoteBindings)
-        #expect(rolledBack.migrated(fromRevision: 3).bindings == rolledBack)   // migration doesn't run
+        #expect(rolledBack.migrated(fromRevision: KeyBindings.currentRevision).bindings == rolledBack)   // migration doesn't run
         let restored = rolledBack.addingSiriRemoteDefaults()
         #expect(restored.hasSiriRemoteBindings)
-        #expect(restored == KeyBindings.defaults)
+        #expect(restored == KeyBindings(KeyBindings.defaultBindings.filter { !$0.trigger.isCEC }))
         #expect(Array(restored.bindings.prefix(rolledBack.bindings.count)) == rolledBack.bindings)
         #expect(restored.bindings.dropFirst(rolledBack.bindings.count).allSatisfy { $0.trigger.isSiriRemote })
         // The user's other edits stay: a removed Home key isn't brought back.
@@ -357,7 +360,105 @@ struct KeyBindingsTests {
     }
 
     @Test func currentRevisionMigratesToItself() {
-        #expect(revision2WithGlobalA.migrated(fromRevision: 3).bindings == revision2WithGlobalA)
-        #expect(revision2WithGlobalA.migrated(fromRevision: 3).removedGlobal.isEmpty)
+        #expect(revision2WithGlobalA.migrated(fromRevision: 4).bindings == revision2WithGlobalA)
+        #expect(revision2WithGlobalA.migrated(fromRevision: 4).removedGlobal.isEmpty)
+    }
+
+    // MARK: M23 (L6, L7, L8)
+
+    @Test func cecTriggerJSONRoundTrips() throws {
+        let binding = InputBinding(trigger: .cec(code: 1), command: .up, isGlobal: true, label: "TV Remote Up")
+        let data = try JSONEncoder().encode(binding)
+        let object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let trigger = try #require(object["trigger"] as? [String: Any])
+        #expect((trigger["cec"] as? [String: Int]) == ["code": 1])
+        #expect(try JSONDecoder().decode(InputBinding.self, from: data) == binding)
+
+        let json = #"{ "command" : "home", "isGlobal" : true, "trigger" : { "cec" : { "code" : 9 } } }"#
+        let decoded = try JSONDecoder().decode(InputBinding.self, from: Data(json.utf8))
+        #expect(decoded == InputBinding(trigger: .cec(code: 0x09), command: .home, isGlobal: true))
+        #expect(TriggerName.describe(.cec(code: 0x09)) == "TV Remote Root Menu")
+        #expect(TriggerName.describe(.cec(code: 0x71)) == "TV Remote Blue")
+        #expect(TriggerName.describe(.cec(code: 0x52)) == "TV Remote Key 0x52")
+        #expect(TriggerName.kind(.cec(code: 1)) == "TV Remote")
+    }
+
+    @Test func cecDefaults() throws {
+        let expected: [(UInt8, RemoteCommand, String)] = [
+            (0x01, .up, "TV Remote Up"), (0x02, .down, "TV Remote Down"),
+            (0x03, .left, "TV Remote Left"), (0x04, .right, "TV Remote Right"),
+            (0x00, .select, "TV Remote Select"), (0x2B, .select, "TV Remote Enter"),
+            (0x0D, .back, "TV Remote Back"),
+            (0x09, .home, "TV Remote Root Menu"),
+            (0x0A, .menu, "TV Remote Setup Menu"), (0x0B, .menu, "TV Remote Contents Menu"),
+            (0x44, .playPause, "TV Remote Play"), (0x46, .playPause, "TV Remote Pause"),
+            (0x60, .playPause, "TV Remote Play Function"), (0x61, .playPause, "TV Remote Pause-Play Function"),
+            (0x49, .fastForward, "TV Remote Fast Forward"), (0x4B, .fastForward, "TV Remote Skip Forward"),
+            (0x48, .rewind, "TV Remote Rewind"), (0x4C, .rewind, "TV Remote Skip Backward"),
+            (0x30, .channelUp, "TV Remote Channel Up"), (0x37, .channelUp, "TV Remote Page Up"),
+            (0x31, .channelDown, "TV Remote Channel Down"), (0x38, .channelDown, "TV Remote Page Down"),
+        ]
+        #expect(KeyBindings.cecDefaults.count == expected.count)
+        #expect(KeyBindings.cecDefaults.allSatisfy { $0.trigger.isCEC })
+        #expect(Array(KeyBindings.defaultBindings.suffix(expected.count)) == KeyBindings.cecDefaults)
+        for (code, command, label) in expected {
+            let binding = try #require(bindings.binding(cec: code))
+            #expect(binding.command == command)
+            #expect(binding.isGlobal)
+            #expect(binding.label == label)
+        }
+        // L7: no volume, power, Stop, colour keys or digits.
+        let unbound: [UInt8] = [0x40, 0x41, 0x42, 0x43, 0x45, 0x71, 0x72, 0x73, 0x74, 0x20, 0x29]
+        for code in unbound {
+            #expect(bindings.binding(cec: code) == nil, "code \(code)")
+        }
+        let cecCommands = Set(KeyBindings.cecDefaults.map(\.command))
+        #expect(cecCommands.isDisjoint(with: [.volumeUp, .volumeDown, .mute, .power, .powerMenu]))
+    }
+
+    @Test func revision3GetsTheCECDefaultsAndNothingElseChanges() {
+        // A revision 3 file with the user's edits: the Home key removed, a global plain letter (kept: L9's removal
+        // is revision 3's), and Blue learned for Menu and Select (0x00) moved to Back.
+        let globalA = InputBinding(trigger: .key(keyCode: UInt16(kVK_ANSI_A), modifiers: []), command: .home, isGlobal: true)
+        let blue = InputBinding(trigger: .cec(code: 0x71), command: .menu, isGlobal: true)
+        let selectAsBack = InputBinding(trigger: .cec(code: 0x00), command: .back, isGlobal: true)
+        let old = KeyBindings(KeyBindings.defaultBindings.filter { !$0.trigger.isCEC && $0.label != "Home key (fn+←)" }
+            + [globalA, blue, selectAsBack])
+        let migration = old.migrated(fromRevision: 3)
+        let migrated = migration.bindings
+        #expect(migration.removedGlobal.isEmpty)
+        #expect(Array(migrated.bindings.prefix(old.bindings.count)) == old.bindings)
+        #expect(migrated.bindings.dropFirst(old.bindings.count).allSatisfy { $0.trigger.isCEC })
+        // Every default but the code already bound; the user's 0x00 stays Back.
+        #expect(migrated.bindings.count == old.bindings.count + KeyBindings.cecDefaults.count - 1)
+        #expect(migrated.binding(cec: 0x00)?.command == .back)
+        #expect(migrated.binding(cec: 0x71) == blue)
+        #expect(migrated.binding(keyCode: UInt16(kVK_Home), modifiers: []) == nil)
+        // A plain revision 3 file ends up as the defaults; a second run changes nothing.
+        let plain = KeyBindings(KeyBindings.defaultBindings.filter { !$0.trigger.isCEC })
+        #expect(plain.migrated(fromRevision: 3).bindings == KeyBindings.defaults)
+        #expect(migrated.migrated(fromRevision: 3).bindings == migrated)
+        #expect(plain.addingCECDefaults() == KeyBindings.defaults)
+    }
+
+    @Test func aFileWithACECEntryFromANewerBuildIsntCorrupt() throws {
+        let (file, directory) = try temporaryBindingsFile()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let original = Data("""
+        [
+          { "command" : "home", "isGlobal" : true, "trigger" : { "cec" : { "code" : 999 } } },
+          { "command" : "up", "isGlobal" : true, "trigger" : { "cec" : { "code" : 1 } } },
+          { "command" : "menu", "trigger" : { "key" : { "keyCode" : 96, "modifiers" : [ ] } } }
+        ]
+        """.utf8)
+        try original.write(to: file.url)
+        let loaded = file.load()
+        #expect(loaded.bindings == [
+            InputBinding(trigger: .cec(code: 1), command: .up, isGlobal: true),
+            InputBinding(trigger: .key(keyCode: 96, modifiers: []), command: .menu),
+        ])
+        #expect(loaded.skippedCount == 1)
+        #expect(try Data(contentsOf: file.url) == original)
+        #expect(!FileManager.default.fileExists(atPath: file.backupURL.path))
     }
 }
