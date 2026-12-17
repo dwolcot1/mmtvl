@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: ⬜ Planned 2026-12-17** · 0 / 10 steps
+**Overall: 🔵 In progress 2026-12-17** · 0 / 10 steps
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -28,7 +28,7 @@ Legend: ⬜ not started · 🔵 in progress · ✅ done · 🟡 done, pending ap
 
 ## Next session starts here
 
-- **Next step:** 1. Nothing is built yet.
+- **Next step:** 1. Nothing is built yet. The run's answers (R1–R7, 2026-12-17) are under *Decisions needed from the user*. Steps run in order, none in parallel (each needs the one before it).
 - **Read:** this plan; `roku/package.json`; `CLAUDE.md` → "Roku (M12)" → Commands and "Versions and nightlies".
 - **Verify with:** `cd roku && npm ci && npm run build && npm run lint && npm run test:local && npm run test:tools && npm run build:release` (the gates), then `npm audit`.
 - **Branches:** step 1 works on a local checkout of PR #24's head (`git fetch origin pull/24/head:m25-pr24`); steps 3–5 on `m25-roku-tools`, cut from `origin/master` **after** step 2's merge. This plan's commit sits on `version-1.6.0` (= `origin/master` + the plan); push it to `master` before cutting (see *Git* in the user's habits: doc commits first, or the squash swallows them).
@@ -184,14 +184,17 @@ Answered while planning (2026-12-17):
 
 Asked at the start of the run:
 
-| # | Question | Recommended |
-|---|---|---|
-| R1 | Squash-merge PR #24 into `master` once step 1 passes? (No CI exists; the gates are the check.) | Yes |
-| R2 | Open the tool-bump PR and squash-merge it once steps 3–5 pass, without a pause for you to read it? | Yes, unless step 3 had to change a `.bs` file; then stop and show the diff first |
-| R3 | Dismiss alert #5 on GitHub with reason "not used" and L3's comment? | Yes |
-| R4 | Build Roku nightly 8 (spends the number; commit "Roku build 8") when the compiled app is byte-identical before and after the bump? | No: only when the compiled app changed |
-| R5 | If a nightly is built: push the build commit, install it on the Roku (`deploy:nightly`) and publish the prerelease (`publish:nightly -- 8`)? | Push and deploy yes, with you at the TV; publish only after your device check |
-| R6 | May the run push this plan's commit (and later doc commits) straight to `master`? | Yes (the project's habit for plan commits) |
+| # | Question | Recommended | Answer (user, 2026-12-17) |
+|---|---|---|---|
+| R1 | ~~Squash-merge PR #24 into `master` once step 1 passes? (No CI exists; the gates are the check.)~~ | Yes | **Yes, merge** |
+| R2 | ~~Open the tool-bump PR and squash-merge it once steps 3–5 pass, without a pause for you to read it?~~ | Yes, unless step 3 had to change a `.bs` file; then stop and show the diff first | **Yes, unless a `.bs` file changed** (then the PR is opened and left unmerged) |
+| R3 | ~~Dismiss alert #5 on GitHub with reason "not used" and L3's comment?~~ | Yes | **Yes, dismiss** |
+| R4 | ~~Build Roku nightly 8 (spends the number; commit "Roku build 8") when the compiled app is byte-identical before and after the bump?~~ | No: only when the compiled app changed | **Yes, build one regardless** |
+| R5 | ~~If a nightly is built: push the build commit, install it on the Roku (`deploy:nightly`) and publish the prerelease (`publish:nightly -- 8`)?~~ | Push and deploy yes, with you at the TV; publish only after your device check | **Build, commit and push the build commit.** `deploy:nightly` and `publish:nightly` wait for the user |
+| R6 | ~~May the run push this plan's commit (and later doc commits) straight to `master`?~~ | Yes (the project's habit for plan commits) | **Yes** |
+| R7 | ~~Delete each merged PR's branch (local and remote) and the local check branches `m25-pr24` / `m25-pr24-merged`?~~ | Yes | **Yes** |
+
+Parallel groups: none. Every step needs the one before it (merge → branch → bump → review → docs → PR → dismissal → QA → nightly). `[human]` checks (step 9's on the Roku): after the run, as a checklist.
 
 ## Risks & fallbacks
 
