@@ -1,5 +1,5 @@
 #!/bin/zsh
-# M15 step 5 (L9, L10): writes MMTVL's one-item Sparkle appcast for a release zip, and signs it.
+# M15 step 5 (L9), M24 (D70): writes MMTVL's one-item Sparkle appcast for a release zip, and signs it.
 #
 #   scripts/make-appcast.sh <zip> <tag> <version> <build> <out.xml>
 #
@@ -7,11 +7,16 @@
 # sparkle:shortVersionString = <version>, sparkle:minimumSystemVersion 26.0.0, a link to the release page
 # (https://github.com/dwolcot1/mmtvl/releases/tag/<tag>) and the enclosure
 # https://github.com/dwolcot1/mmtvl/releases/download/<tag>/<zip name>, with its length and sparkle:edSignature from
-# Sparkle's sign_update. Then sign_update signs the feed itself (SURequireSignedFeed). No release notes (no
-# description, no releaseNotesLink: L10), no deltas (L9), and only a .zip (never a .pkg or .dmg, and never
-# sparkle:installationType: GHSA-gcjm-h3jh-p2vc, N5), holding MMTVL.app with that version and build, and only a
-# v<version>… tag (D58). Checks: xmllint --noout, sign_update --verify on the zip and the feed. The private key is
-# read from the login Keychain by sign_update; this script never reads or prints it.
+# Sparkle's sign_update. Then sign_update signs the feed itself (SURequireSignedFeed). M24 (D70, replacing M15 L10):
+# the item's <description sparkle:format="plain-text"> holds the version's What's New notes, one per line, read out of
+# the zip's own MMTVL.app/Contents/Resources/whats-new.json (L1: the feed says exactly what the shipped app says) and
+# checked against L2 by whats_new_items (scripts/release-checks.zsh): 1 to 6 items of 1 to 140 characters from
+# A-Z a-z 0-9, space and . , ; : ' " ( ) / + % ! ? # -, so nothing needs escaping. It fails when the file, the
+# version's entry or its items are missing or break that rule. Still no releaseNotesLink (a linked page would need its
+# own signature), no deltas (L9), and only a .zip (never a .pkg or .dmg, and never sparkle:installationType:
+# GHSA-gcjm-h3jh-p2vc, N5), holding MMTVL.app with that version and build, and only a v<version>… tag (D58). Checks:
+# xmllint --noout, sign_update --verify on the zip and the feed. The private key is read from the login Keychain by
+# sign_update; this script never reads or prints it.
 #
 # The tools: MMTVL_SPARKLE_BIN, else build/SourcePackages/artifacts/sparkle/Sparkle/bin (the derived data that
 # scripts/release.sh archives with, -derivedDataPath build).
@@ -19,9 +24,13 @@
 set -euo pipefail
 
 fail() { print -u2 -- "make-appcast.sh: $*"; exit 1; }
+# whats_new_items (M24 L2), shared with release.sh's pre-bump check. Functions and constants only.
+source "${0:A:h}/release-checks.zsh"
 
 (( $# == 5 )) || fail "usage: make-appcast.sh <zip> <tag> <version> <build> <out.xml>"
 zip=$1 tag=$2 version=$3 build=$4 out=$5
+# A relative path gets "./", so no tool (unzip, stat, sign_update, mv) can take it for an option.
+[[ $zip == /* ]] || zip=./$zip; [[ $out == /* ]] || out=./$out
 repo=https://github.com/dwolcot1/mmtvl
 unsigned=${MMTVL_APPCAST_UNSIGNED:-}
 bin=${MMTVL_SPARKLE_BIN:-"${0:A:h:h}/build/SourcePackages/artifacts/sparkle/Sparkle/bin"}
@@ -50,6 +59,11 @@ zip_version=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$tm
     || zip_version=''
 [[ $zip_build == "$build" ]] || fail "${name} holds build ${zip_build:-?}, not ${build}."
 [[ $zip_version == "$version" ]] || fail "${name} holds version ${zip_version:-?}, not ${version}."
+
+# M24 (D70, L1, L2): the version's notes, from the zip's own whats-new.json; one item per line, each checked.
+unzip -p "$zip" MMTVL.app/Contents/Resources/whats-new.json > "$tmp/whats-new.json" 2> /dev/null \
+    && [[ -s $tmp/whats-new.json ]] || fail "${name} has no MMTVL.app/Contents/Resources/whats-new.json."
+notes=$(whats_new_items "$tmp/whats-new.json" "$version") || exit 1
 
 length=$(stat -f %z "$zip")
 signature=''
@@ -86,6 +100,7 @@ cat > "$feed" <<EOF
             <sparkle:version>${build}</sparkle:version>
             <sparkle:shortVersionString>${version}</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>26.0.0</sparkle:minimumSystemVersion>
+            <description sparkle:format="plain-text">${notes}</description>
             <enclosure url="${repo}/releases/download/${tag}/${name}" length="${length}" type="application/octet-stream"${enclosure_signature}/>
         </item>
     </channel>
