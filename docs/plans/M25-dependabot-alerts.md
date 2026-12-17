@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress 2026-12-17** · 8 / 11 steps (step 8a added on the user's request, so step 9 can run from a worktree)
+**Overall: 🔵 In progress 2026-12-17** · 9 / 11 steps (step 8a added on the user's request, so step 9 can run from a worktree)
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -14,8 +14,8 @@
 | 6 | PR for steps 3–5, squash-merge | release | ✅ | – | R2 yes · PR #28 MERGED as `299a247`, branch deleted |
 | 7 | Dismiss alert #5 (glob) as "not used"; read it back | release | ✅ | – | R3 yes · reads `dismissed`, `not_used`, L3's comment; 0 open alerts (run by the orchestrator, see Deviations) |
 | 8 | Final QA: `npm audit`, the open-alert list, every gate on `master` | qa | ✅ | ✅ PASS | On `31c837c`: 752 tests, 129 files, 0 open alerts, RokuParityTests 10 pass |
-| 8a | Nightlies from a detached `origin/master` (worktree sessions): `roku.mjs`, tests, docs; PR and merge | implementer, security, release | 🔵 | ✅ PASS (2 rounds) | U4 · built and committed; security: 1 medium fixed, re-review clean; PR next |
-| 9 | Roku nightly with the new compiler; device check | release, human | ⬜ | – | R4 yes (build regardless), R5 (commit and push); runs in this worktree once 8a is merged |
+| 8a | Nightlies from a detached `origin/master` (worktree sessions): `roku.mjs`, tests, docs; PR and merge | implementer, security, release | ✅ | ✅ PASS (2 rounds) | U4 · PR #29 MERGED as `0008573`; security: 1 medium fixed, re-review clean |
+| 9 | Roku nightly with the new compiler; device check | release, human | 🔵 | – | R4 yes (build regardless), R5 (commit and push); runs in this worktree once 8a is merged |
 | 10 | Close-out: archive the plan, master plan row Done | doc | ⬜ | – | |
 
 Legend: ⬜ not started · 🔵 in progress · ✅ done · 🟡 done, pending approval · 🔴 blocked · 👤 waits for the user · ⏭️ skipped
@@ -29,7 +29,7 @@ Legend: ⬜ not started · 🔵 in progress · ✅ done · 🟡 done, pending ap
 
 ## Next session starts here
 
-- **Next step:** 8a (branch `m25-nightly-detached`, cut from `origin/master`): let `npm run nightly` and `publish:nightly` run from a detached HEAD at `origin/master` (F6, L7). Then 9 in this worktree: `git switch --detach origin/master` → `cd roku && npm ci && npm run nightly` → commit `roku/manifest` as "Roku build 8" → gitleaks → `git push origin HEAD:master` (R4, R5 approved; `deploy:nightly` and `publish:nightly` are not). Then 10.
+- **Next step:** 9, in this worktree (8a is merged, PR #29 `0008573`): `git fetch origin && git switch --detach origin/master` → `cd roku && npm ci && npm run nightly` → commit `roku/manifest` as "Roku build 8" → gitleaks (`origin/master..HEAD`) → `git push origin HEAD:refs/heads/master` (R4, R5 approved; `deploy:nightly` and `publish:nightly` are not). Then 10.
 - **Done:** steps 1–8. PR #24 (`5a39428`) and PR #28 (`299a247`) merged, alerts 4 and 6 fixed, alert 5 dismissed as not used, 0 open alerts; final QA PASS on `31c837c` (752 local tests, 129 release files, RokuParityTests 10 pass).
 - **Read:** this plan; `roku/package.json`; `CLAUDE.md` → "Roku (M12)" → Commands and "Versions and nightlies".
 - **Verify with:** `cd roku && npm ci && npm run build && npm run lint && npm run test:local && npm run test:tools && npm run build:release` (the gates), then `npm audit`.
