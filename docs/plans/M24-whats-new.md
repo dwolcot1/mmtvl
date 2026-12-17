@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress 2026-12-17** · 10 / 14 steps
+**Overall: 🔵 In progress 2026-12-17** · 11 / 14 steps
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -16,9 +16,9 @@
 | 8 | Settings → System → Software Update → What's New | implementer | ✅ | ✅ | e38442f |
 | 9 | The scripts: notes in the appcast, the release check | implementer, security | 🟡 | ✅ | 177602e · P3 · security: no medium+ |
 | 10 | Docs: `CLAUDE.md`, README, master plan | doc | ✅ | – | with this commit; the master plan row turns Done at close-out |
-| 11 | Final QA and security review | qa, security | 🔵 | ⬜ | |
+| 11 | Final QA and security review | qa, security | ✅ | ✅ | f1e9063 · QA PASS · security: no medium+ |
 | 12 | Dev build on the mini; checks on the TV | human, release | ⏭️ | – | No Dev build (R2, 2026-12-17); the TV checks are done by the user after the run, on the 1.6.0 release |
-| 13 | Close-out: PR, merge on green, archive the plan | release, doc | ⬜ | – | |
+| 13 | Close-out: PR, merge on green, archive the plan | release, doc | 🔵 | – | |
 | 14 | Release 1.6.0 (R3, added 2026-12-17): Version commit with the notes entry, `scripts/release.sh`, push, tag, publish | release | ⬜ | – | |
 
 Legend: ⬜ not started · 🔵 in progress · ✅ done · 🟡 done, pending approval · 🔴 blocked · 👤 waits for the user · ⏭️ skipped
@@ -32,7 +32,7 @@ Legend: ⬜ not started · 🔵 in progress · ✅ done · 🟡 done, pending ap
 
 ## Next session starts here
 
-- **Next step:** 11 (final QA and security review over `origin/master...HEAD`), then 13 (PR, merge on green, archive), then 14 (release 1.6.0). Steps 1–10 are committed (12 skipped). Nothing is in a worktree.
+- **Next step:** 13 (PR from `m24-whats-new`, watch CI, squash-merge on green, delete the branch and local `docs-1.5.0`), then 14 (on `master`: the "Version 1.6.0" commit with the approved `whats-new.json` entry, `scripts/release.sh`, push, tag `v1.6.0`, publish). The plan is archived once P1–P6 are approved and the TV checks are done. Steps 1–11 are committed (12 skipped).
 - **Read:** this plan; `MMTVL/Updates/UpdateStatus.swift`, `MMTVL/Updates/SparkleBridge.swift`, `MMTVL/Launcher/PowerMenu.swift` (the pattern every new pure type follows).
 - **Verify with:** `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test` (the last line must read "Test run with N tests … passed").
 - **Branch:** `m24-whats-new`, cut 2026-12-17 from `docs-1.5.0` (`origin/master` + this plan's commit, which travels in the PR).
@@ -387,7 +387,7 @@ Every step ends with the full suite green (`xcodebuild -project MMTVL.xcodeproj 
   - Master plan: M24 → Done when the run reaches close-out; D70 is already there.
   - Done when: `gitleaks dir --config scripts/gitleaks.toml --redact --no-banner docs` finds nothing, and the three files read correctly.
 
-- [ ] **11. Final QA and security review** `[qa]` `[security]`
+- [x] **11. Final QA and security review** `[qa]` `[security]`
   - QA: the full suite; the script tests; every "Done when" above re-checked; the four preview states looked at in `-windowed` mode.
   - Security review of the whole diff (threshold: report medium and above; stop when the listed areas are covered): the feed text path (L3), the PIN gate on Update Now (L8), the scripts (step 9), the state file (read through `JSONConfigFile`; a hostile file can at worst hide or repeat a popup), logs (no note text).
   - gitleaks: `gitleaks git --config scripts/gitleaks.toml --log-opts="origin/master..m24-whats-new" --redact --no-banner .` and `gitleaks dir` over `scripts`, `MMTVLTests` and `docs`.
@@ -486,3 +486,4 @@ Executors append here when the plan is wrong or ambiguous: the date, the step, w
 - **2026-12-17, step 7:** QA PASS; full suite: "Test run with 2445 tests in 208 suites passed"; Debug, Staging and (signing off) Release build. Launches on this Mac, read from the `Updater` log and the state file: no state → "What's New: 1.5.0 shown (after the update)" about 3.1 s after it became due, before any update popup; `seenVersion` 1.5.0 → "Update popup: 1.5.0 build 60 shown" about 3.1 s after the update was found; `promptedUpdate` "1.5.0+60" → no popup in 12 s; `-whatsNewPreview update` → shown, no state file written. The user's `whats-new-state.json` (absent before) was removed again. **Not exercised (no key presses possible here), for the user:** What's New shows the notes, Back, Later writes `promptedUpdate`, OK writes `seenVersion`, Update Now with and without a PIN. Minors, left: `(.afterUpdate, .ok)` sets `seenVersion` without the `isNewer` guard (as the plan's table; it can't go backwards today); a failed save logs on every attempt, not once per run.
 - **2026-12-17, step 8:** QA PASS, no findings; full suite: "Test run with 2448 tests in 208 suites passed"; Debug and Staging build. Following the plan's row order, the Software Update page now opens focused on **What's New** (the first action row) and no longer on Check Now / Install; noted for the user (alternative: the row after the status and install rows). **Not verified:** the row on screen and Select opening the panel over Settings (no screenshot or key presses possible here).
 - **2026-12-17, step 10:** `CLAUDE.md` (the What's New paragraph, `whats-new-state.json`, the feed description and the notes check in the release text, the release checklist line, `-whatsNewPreview`, the log lines) and `README.md` (Updates). `gitleaks dir … docs`: no leaks found.
+- **2026-12-17, step 11:** Final QA PASS over `origin/master...HEAD`: Debug and Staging build; "Test run with 2448 tests in 208 suites passed"; the four `-whatsNewPreview` states each logged "shown" 3.1 s after the home screen and wrote no state; gitleaks (the branch's commits; `scripts`, `MMTVLTests`, `docs`): no leaks found; `project.pbxproj` and `Package.resolved` untouched; no test weakened. Security review of the range: nothing at medium or above. Its low L-1 (a repeated JSON key: `plutil` takes the last, `JSONDecoder` the first, so the feed could differ from the bundled notes) is fixed in f1e9063; the orchestrator re-ran the script suites: "variant: 143 checks passed", "release-checks: 149 checks passed", "make-appcast: 119 checks passed". **Open lows for the user:** (L-2) Update Now checks that *an* update is on offer, not the same version and build the popup named, and in Automatic Updates Off `install()` runs a fresh check and installs what that finds (always signed and newer); (L-3) mouse clicks don't restart the 3 s quiet wait, only commands do; (L-4, Dev only) `defaults write dev.mmtvl.launcher.dev whatsNewPreview …` persists and keeps the preview on in Dev until deleted. Minor: the notes panel opened from the popup logs the same "Update popup: … shown" line. **Not verified by anyone:** the panels on a real screen (screen capture isn't available to this shell), Glass Clear, key presses, the signed feed path, U1.
