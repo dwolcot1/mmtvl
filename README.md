@@ -13,7 +13,7 @@ A full-screen TV launcher for the Mac, styled after tvOS. Put a Mac on your TV a
 - **YouTube** in its TV interface, with casting from phones
 - **Live TV** from your own IPTV playlist and guides, or an HDHomeRun antenna: guide, search, timeshift, Multiview (up to 5 channels) and My Teams
 - **Remotes:** Siri Remote (buttons and touch surface), phone remote with a trackpad, keyboard, controllers
-- **The TV's own remote** over HDMI-CEC (Settings → Remote & Input → TV Remote; off by default, and whether it works depends on the TV passing its buttons to the Mac). HDMI-CEC has no pairing: with this on, any device on the HDMI chain can send these buttons, so set a PIN
+- **The TV's own remote** over HDMI-CEC, from 1.5.0 (Settings → Remote & Input → TV Remote; off by default): the arrows, OK, Back, Play, Pause, Fast Forward, Rewind and Channel Up/Down work as they are, and any other key the TV sends can be assigned in Remote Buttons. The TV sends its buttons only once it has selected the Mac's own input (behind a receiver, the Mac itself, not just the receiver), and many TV remotes have no Home key, so assign one (a color key works). Checked on one Panasonic TV; other TVs may send different keys. HDMI-CEC has no pairing: with this on, any device on the HDMI chain can send these buttons, so set a PIN
 - **Receiver and TV control** over serial, network or HDMI-CEC, with a power menu
 - **Kiosk mode** that keeps other apps out, with an optional PIN
 
@@ -40,6 +40,10 @@ From 1.4.0, MMTVL updates itself from this repository's releases. When a new ver
 - MMTVL starts full screen in **kiosk mode**. Leave with the **Exit to Desktop** tile, or ⌘Q (both ask for the PIN if one is set).
 - To try it in a normal window: `open /Applications/MMTVL.app --args -windowed YES`
 - Settings live in `~/Library/Application Support/MMTVL`. Secrets (playlist and guide URLs, PIN, Plex tokens, paired phones) are in the login Keychain under `dev.mmtvl.launcher`; remove one with `security delete-generic-password -s dev.mmtvl.launcher -a <account>`.
+
+## Live TV on Roku
+
+MMTVL's Live TV is also being built as a separate Roku app, in [`roku/`](roku/README.md). It runs by itself on the Roku and needs no Mac. It is a work in progress: nightly builds are published as pre-releases here (`roku-v…` tags), and it installs only by sideloading on a Roku in developer mode. It is not in the Roku channel store.
 
 ## Network
 
