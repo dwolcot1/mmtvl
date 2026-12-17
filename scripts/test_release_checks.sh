@@ -165,6 +165,115 @@ check "release.sh: Dev works in build/release/dev" "$(grep -c '^if \[\[ \$varian
 check "release.sh: rm -rf \"\$out\" only in production's branch" \
     "$(awk '/^if \[\[ \$variant == dev \]\]; then$/ { d = 1 } /^else$/ { d = 0 } /rm -rf "\$out"/ && d { print "in dev" }' "$release")" ""
 
+# --- check_whats_new (M24 D70, L2): the pre-bump check on MMTVL/Updates/whats-new.json -------------------------
+# The real file has plain notes for the project's MARKETING_VERSION (a version bump without its notes fails here, as
+# WhatsNewCatalogTests.bundledNotesCoverTheInstalledVersion does).
+repo=${0:A:h:h}
+project_version=$(grep -o -m1 'MARKETING_VERSION = [^;]*;' "$repo/MMTVL.xcodeproj/project.pbxproj" \
+    | sed 's/^MARKETING_VERSION = //; s/;$//')
+run check_whats_new "$repo/MMTVL/Updates/whats-new.json" "$project_version"
+check "the real whats-new.json has notes for ${project_version}" "$rc" 0
+check "check_whats_new: one line with the count" \
+    "$([[ $output == "What's New in "*": "<1-6>" notes for ${project_version}" ]] && echo yes)" yes
+wn() {  # $1: file, $2: JSON text
+    print -r -- "$2" > "$1"
+}
+wn "$tmp/wn-good.json" '{"releases": [{"version": "2.0.0", "items": ["New: a thing (A/B) +5% #1!", "Fixed it; ok? Yes: done-"]}, {"version": "1.9.0", "items": ["Old."]}]}'
+run check_whats_new "$tmp/wn-good.json" 2.0.0
+check "check_whats_new: a good entry passes" "$rc" 0
+run whats_new_items "$tmp/wn-good.json" 1.9.0
+check "whats_new_items: an older entry is found" "$output" "Old."
+run whats_new_items "$tmp/wn-good.json" 2.0.0
+check "whats_new_items: the items, one per line" "$output" $'New: a thing (A/B) +5% #1!\nFixed it; ok? Yes: done-'
+run check_whats_new "$tmp/wn-good.json" 2.0.1
+check "check_whats_new: no entry for the version fails" "$rc" 1
+check "no entry: says what to add" "$([[ $err == *"no entry for version 2.0.1"*"MMTVL/Updates/whats-new.json"* ]] && echo yes)" yes
+run check_whats_new "$tmp/wn-missing.json" 2.0.0
+check "check_whats_new: a missing file fails" "$rc" 1
+wn_refused() {  # $1: description, $2: JSON text
+    wn "$tmp/wn-bad.json" "$2"
+    run check_whats_new "$tmp/wn-bad.json" 2.0.0
+    check "check_whats_new: $1 fails" "$rc" 1
+    check "check_whats_new: $1 prints no count" "$output" ""
+}
+wn_refused "not JSON" 'releases'
+wn_refused "no items" '{"releases": [{"version": "2.0.0", "items": []}]}'
+wn_refused "7 items" '{"releases": [{"version": "2.0.0", "items": ["1.", "2.", "3.", "4.", "5.", "6.", "7."]}]}'
+wn_refused "an empty item" '{"releases": [{"version": "2.0.0", "items": ["One.", ""]}]}'
+wn_refused "a 141-character item" '{"releases": [{"version": "2.0.0", "items": ["'$(printf 'a%.0s' {1..141})'"]}]}'
+wn_refused "an item with <" '{"releases": [{"version": "2.0.0", "items": ["a <b> c"]}]}'
+wn_refused "an item with &" '{"releases": [{"version": "2.0.0", "items": ["a & c"]}]}'
+wn_refused "an item with an arrow" '{"releases": [{"version": "2.0.0", "items": ["a → c"]}]}'
+wn_refused "an item with a line break" '{"releases": [{"version": "2.0.0", "items": ["a\nc"]}]}'
+wn_refused "an item that is a number" '{"releases": [{"version": "2.0.0", "items": [2]}]}'
+wn_refused "a bidi override" '{"releases": [{"version": "2.0.0", "items": ["a‮c"]}]}'
+# Security review finding 1: NUL bytes (zsh's =~ stops at one), and plists that aren't JSON (plutil reads them too).
+wn_refused "an item with a NUL" '{"releases": [{"version": "2.0.0", "items": ["Hi\u0000x"]}]}'
+wn_refused "an item with a NUL before <" '{"releases": [{"version": "2.0.0", "items": ["Hi\u0000</description><evil/>"]}]}'
+wn_refused "a version with a NUL" '{"releases": [{"version": "2.0.0\u0000x", "items": ["One."]}, {"version": "2.0.0", "items": ["One."]}]}'
+plist_notes() {  # $1: file, $2: plistlib format (FMT_BINARY, FMT_XML), $3: the 2.0.0 item
+    python3 -I -c 'import plistlib, sys
+with open(sys.argv[1], "wb") as f:
+    plistlib.dump({"releases": [{"version": "2.0.0", "items": [sys.argv[3].replace("\\0", "\0")]}]}, f,
+                  fmt=getattr(plistlib, sys.argv[2]))' "$1" "$2" "$3"
+}
+plist_notes "$tmp/wn-binary.json" FMT_BINARY 'Hi\0<b>'
+run check_whats_new "$tmp/wn-binary.json" 2.0.0
+check "check_whats_new: a binary plist holding \"Hi\\0<b>\" fails" "$rc" 1
+check "a binary plist: says it isn't JSON" "$([[ $err == *"isn't UTF-8 JSON"* ]] && echo yes)" yes
+check "a binary plist: prints nothing" "$output" ""
+plist_notes "$tmp/wn-xml.json" FMT_XML 'A good note.'
+run check_whats_new "$tmp/wn-xml.json" 2.0.0
+check "check_whats_new: an XML plist with good content fails" "$rc" 1
+check "an XML plist: says it isn't JSON" "$([[ $err == *"isn't UTF-8 JSON"* ]] && echo yes)" yes
+# Security L-1: a key repeated in any object (plutil reads the last, the app's JSONDecoder the first).
+wn_dup() {  # $1: description, $2: JSON text
+    wn_refused "$1" "$2"
+    check "check_whats_new: $1 says a key is repeated" "$([[ $err == *"wn-bad.json repeats a key"* ]] && echo yes)" yes
+    check "check_whats_new: $1 names no value" "$([[ $err == *"Good one"* || $err == *"Other one"* ]] && echo named || echo none)" none
+}
+wn_dup "a repeated items key" '{"releases": [{"version": "2.0.0", "items": ["Good one."], "items": ["Other one."]}]}'
+wn_dup "a repeated version key" '{"releases": [{"version": "1.0.0", "version": "2.0.0", "items": ["Good one."]}]}'
+wn_dup "a repeated releases key" '{"releases": [{"version": "2.0.0", "items": ["Good one."]}], "releases": [{"version": "2.0.0", "items": ["Other one."]}]}'
+wn_dup "a repeated key in a nested object" '{"releases": [{"version": "2.0.0", "items": ["Good one."], "x": {"a": 1, "a": 2}}]}'
+run check_whats_new "$repo/MMTVL/Updates/whats-new.json" "$project_version"
+check "the real whats-new.json still passes the repeated-key check" "$rc" 0
+# QA finding 2: blank items and spaces at either end (stricter than ReleaseNotes.isPlain).
+wn_refused "a blank item" '{"releases": [{"version": "2.0.0", "items": [" "]}]}'
+wn_refused "an item with a leading space" '{"releases": [{"version": "2.0.0", "items": [" x"]}]}'
+wn_refused "an item with a trailing space" '{"releases": [{"version": "2.0.0", "items": ["x "]}]}'
+# QA finding 3: a version listed twice, even when the first entry is good.
+wn_refused "a version listed twice" '{"releases": [{"version": "2.0.0", "items": ["Good."]}, {"version": "2.0.0", "items": ["a <b>"]}]}'
+wn_refused "another version listed twice" '{"releases": [{"version": "2.0.0", "items": ["Good."]}, {"version": "1.0.0", "items": ["x"]}, {"version": "1.0.0", "items": ["x"]}]}'
+run whats_new_items "$tmp/wn-bad.json" 2.0.0
+check "a version listed twice: says so" "$([[ $err == *"lists version 1.0.0 twice"* ]] && echo yes)" yes
+# QA finding 4: a size cap, checked before any parsing.
+python3 -I -c 'import json, sys
+r = [{"version": "0.%d" % i, "items": ["x."]} for i in range(3000)]
+r.insert(0, {"version": "2.0.0", "items": ["One."]})
+open(sys.argv[1], "w").write(json.dumps({"releases": r}))' "$tmp/wn-big.json"
+start=$SECONDS
+run check_whats_new "$tmp/wn-big.json" 2.0.0
+check "check_whats_new: a file over ${whats_new_max_bytes} bytes fails" "$rc" 1
+check "an oversized file: says so" "$([[ $err == *"bytes; at most ${whats_new_max_bytes}"* ]] && echo yes)" yes
+check "an oversized file: refused within 2 s" "$(( SECONDS - start < 2 ))" 1
+# Security finding 5: a relative path that starts with "-" is a file, not an option.
+cp "$tmp/wn-good.json" "$tmp/-wn.json"
+run eval 'cd "$tmp" && check_whats_new -wn.json 2.0.0'
+check "check_whats_new: a file named -wn.json passes" "$rc" 0
+# The limits are allowed: 6 items, 140 characters.
+wn "$tmp/wn-limits.json" '{"releases": [{"version": "2.0.0", "items": ["'$(printf 'a%.0s' {1..140})'", "2.", "3.", "4.", "5.", "6."]}]}'
+run check_whats_new "$tmp/wn-limits.json" 2.0.0
+check "check_whats_new: 6 items, one of 140 characters, pass" "$rc" 0
+# In release.sh it runs for production, next to the updater keys, before the bump.
+whats_new_line=$(line_of 'check_whats_new MMTVL/Updates/whats-new.json "$marketing"')
+check "release.sh: check_whats_new comes right after the pre-bump updater-key check" \
+    "$([[ -n $whats_new_line && -n $pre ]] && (( pre < whats_new_line && whats_new_line < pre + 5 )) && echo yes)" yes
+check "release.sh: check_whats_new comes before the bump" \
+    "$([[ -n $whats_new_line && -n $bump ]] && (( whats_new_line < bump )) && echo yes)" yes
+check "release.sh: check_whats_new only in production's branch" \
+    "$(sed -n "$((pre - 1))p" "$release")" 'if [[ $variant == prod ]]; then'
+
 # --- check_build_counter: temporary git repos (security M-1) ---------------------------------------------------
 # One counter for production and Dev: the number the bump starts from must be the highest on origin/master, local
 # master and every local branch.

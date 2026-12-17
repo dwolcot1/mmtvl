@@ -11,8 +11,11 @@ enum UpdatePreview {
     }
 
     static let logger = Logger(subsystem: "dev.mmtvl.launcher", category: "Updater")
-    /// The update the preview offers.
-    static let update = AvailableUpdate(version: "1.5.0", build: "60")
+    /// The update the preview offers, with two sample notes (M24), so the update popup's What's New row shows.
+    static let update = AvailableUpdate(version: "1.5.0", build: "60", notes: ReleaseNotes(version: "1.5.0", items: [
+        "Sample note: this is how the update's first line looks.",
+        "Sample note: a second line, to show the list.",
+    ]))
 
     /// The `-updatePreview` argument, if it names a state.
     static var requested: State? {

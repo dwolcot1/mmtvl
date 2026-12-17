@@ -4,6 +4,9 @@ import Foundation
 nonisolated struct AvailableUpdate: Equatable, Sendable {
     var version: String
     var build: String
+    /// M24 (D70, L3): the item's plain-text description, already cleaned by `ReleaseNotes.fromFeed`; nil when the feed
+    /// has none. Untrusted text even though the feed is signed: never logged, drawn only with `Text(verbatim:)`.
+    var notes: ReleaseNotes? = nil
 }
 
 /// Why an update check or install failed (M15 L12). Carries no URL and no error text: Sparkle's

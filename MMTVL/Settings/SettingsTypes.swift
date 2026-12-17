@@ -355,6 +355,8 @@ nonisolated enum SettingsAction: Hashable, Sendable {
     case restartMac
     /// M15 step 8: Settings → System → Software Update's Check Now and Install (`SoftwareUpdater`).
     case checkForUpdates, installUpdate
+    /// M24 U-D, L13: Software Update's What's New (the installed version's notes, over Settings).
+    case showWhatsNew
     /// M15 step 8: Software Update → Automatic Updates (`settings.json` `automaticUpdates`).
     case setAutomaticUpdates(AutomaticUpdates)
     case exitToDesktop

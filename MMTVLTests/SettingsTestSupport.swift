@@ -16,6 +16,9 @@ final class SettingsRecorder {
     var updateTestFeedHost: String?
     var updateChecks = 0
     var updateInstalls = 0
+    /// M24 U-D: the installed version's notes (nil hides What's New), and each press on the row.
+    var whatsNewNotes: ReleaseNotes?
+    var whatsNewShows = 0
     var exits = 0
     var trusted: Bool
     var loginStatus: LoginItemStatus
@@ -161,6 +164,8 @@ func makeSettingsModel(
             recorder.updateStatus = .checking
         },
         installUpdate: { recorder.updateInstalls += 1 },
+        whatsNewNotes: { recorder.whatsNewNotes },
+        showWhatsNew: { recorder.whatsNewShows += 1 },
         exitToDesktop: { recorder.exits += 1 },
         tileTitle: { $0.title },
         isInstalled: { _ in true },

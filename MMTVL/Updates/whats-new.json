@@ -1,0 +1,12 @@
+{
+  "releases": [
+    {
+      "version": "1.5.0",
+      "items": [
+        "Added support for the TV's own remote over HDMI-CEC.",
+        "MMTVL's Live TV is now also available as a Roku app.",
+        "Security: repeated wrong PINs now lock for longer each time."
+      ]
+    }
+  ]
+}

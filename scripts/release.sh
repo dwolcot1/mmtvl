@@ -10,7 +10,8 @@
 # exact list per item; scripts/release-checks.zsh), notarizes, staples, checks Gatekeeper's verdict, zips the app to
 # build/release/MMTVL-<version>-build<N>.zip, printing its SHA-256 (for the release notes), and writes the signed
 # Sparkle appcast build/release/appcast.xml for it (scripts/make-appcast.sh; the release tag is MMTVL_RELEASE_TAG,
-# default v<version>; the EdDSA key is read from the login Keychain). Everything it makes is in build/release/ (logs
+# default v<version>; the EdDSA key is read from the login Keychain; M24: its plain-text description is the version's
+# notes from the app's whats-new.json, checked before the bump). Everything it makes is in build/release/ (logs
 # too). The archive uses only the package versions in Package.resolved. The version (MARKETING_VERSION) is changed by
 # hand. The bump is left uncommitted.
 # It never tags, pushes or publishes anything: those steps are done by hand once the release is confirmed.
@@ -82,6 +83,9 @@ marketing=$({ grep -o 'MARKETING_VERSION = [^;]*;' "$project" || true; } | sed '
     "configuration; ${project} has: ${${marketing//$'\n'/, }:-none}"
 if [[ $variant == prod ]]; then
     check_source_updater_keys Config/Updater-Info.plist "$sparkle_bin"
+    # M24 (D70): the appcast's notes come from the zip's whats-new.json (make-appcast.sh), so the version's entry must
+    # be there and plain (L2) before a build number is spent.
+    check_whats_new MMTVL/Updates/whats-new.json "$marketing"
 fi
 
 # 1. Only the committed state of master is released (Dev: of any branch, below).

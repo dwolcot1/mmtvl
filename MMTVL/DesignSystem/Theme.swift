@@ -469,6 +469,26 @@ enum Theme {
     static let menuDim = Color.black.opacity(0.4)
     static let menuFadeAnimation = Animation.easeInOut(duration: 0.2)
 
+    // MARK: Update popup and What's New (M24, D70)
+
+    /// The panel with notes (`UpdatePromptView`): wide enough that a 140-character note wraps to two lines in
+    /// `updatePromptNoteFont`. The update popup without notes keeps the menus' `liveMenuWidth`.
+    static let updatePromptWidth: CGFloat = 1040
+    /// One step under `settingsRowFont`, regular weight, so a list of sentences reads quietly under the title.
+    static let updatePromptNoteFont = Font.system(size: 28)
+    /// Between two notes, and the extra leading inside a wrapped note.
+    static let updatePromptNoteSpacing: CGFloat = 18
+    static let updatePromptNoteLineSpacing: CGFloat = 6
+    /// The bullet's column, left of each note.
+    static let updatePromptBulletWidth: CGFloat = 28
+    /// Under the subtitle or the notes, above the rows.
+    static let updatePromptSectionSpacing: CGFloat = 28
+    static let updatePromptSubtitleFont = Font.system(size: 26)
+    /// L9: the popup appears only after this long without a command on the home screen...
+    static let updatePromptQuiet: Duration = .seconds(3)
+    /// ...and presses within this long after it appears do nothing.
+    static let updatePromptGrace: Duration = .milliseconds(500)
+
     // MARK: On-screen keyboard (M7f L11)
 
     static let keyboardWidth: CGFloat = 600

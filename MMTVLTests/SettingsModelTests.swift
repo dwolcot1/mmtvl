@@ -432,6 +432,61 @@ struct SettingsModelTests {
         #expect(model.page == .softwareUpdate)
     }
 
+    // MARK: What's New (M24 step 8, U-D)
+
+    private static let installedNotes = ReleaseNotes(version: "1.1.0", items: ["Added a thing."])
+
+    /// U-D: right after Installed, in every updater state, Updates Are Off included.
+    @Test func softwareUpdateHasWhatsNewRow() {
+        let statuses: [UpdateStatus] = [
+            .idle(lastChecked: nil), .checking, .upToDate(lastChecked: Date()), .available(Self.update),
+            .downloading(Self.update, fraction: 0.5), .ready(Self.update), .installing(Self.update),
+            .failed(.checkFailed), .off(.developmentBuild), .off(.windowed), .off(.devVariant),
+        ]
+        for status in statuses {
+            let (model, recorder) = makeSettingsModel()
+            recorder.whatsNewNotes = Self.installedNotes
+            recorder.updateStatus = status
+            model.refreshStatus()
+            model.open(.system)
+            model.activate(rowID: "softwareUpdate")
+            #expect(model.page == .softwareUpdate)
+            #expect(model.sections[0].rows.map(\.id).prefix(2) == ["update.installed", "update.whatsNew"])
+            let row = model.row(id: "update.whatsNew")
+            #expect(row?.title == "What's New")
+            #expect(row?.action == .showWhatsNew)
+            #expect(row?.description == "What changed in this version of MMTVL.")
+            #expect(row?.value == nil)
+            #expect(row?.isDimmed == false)
+        }
+    }
+
+    /// No notes for the installed version: no row (the page is as before M24).
+    @Test func softwareUpdateHidesWhatsNewWithoutNotes() {
+        let (model, recorder) = onSoftwareUpdate(.upToDate(lastChecked: Date()))
+        #expect(recorder.whatsNewNotes == nil)
+        #expect(model.row(id: "update.whatsNew") == nil)
+        #expect(model.sections[0].rows.map(\.id) == ["update.installed", "update.status", "update.checkNow"])
+        let (off, _) = onSoftwareUpdate(.off(.developmentBuild))
+        #expect(off.row(id: "update.whatsNew") == nil)
+    }
+
+    /// L13: Select asks the app to show the panel; Settings stays on the page under it.
+    @Test func whatsNewRowCallsTheEnvironment() {
+        let (model, recorder) = makeSettingsModel()
+        recorder.whatsNewNotes = Self.installedNotes
+        recorder.updateStatus = .upToDate(lastChecked: Date())
+        model.refreshStatus()
+        model.open(.system)
+        model.activate(rowID: "softwareUpdate")
+        model.activate(rowID: "update.whatsNew")
+        #expect(recorder.whatsNewShows == 1)
+        #expect(recorder.updateChecks == 0)
+        #expect(recorder.updateInstalls == 0)
+        #expect(model.page == .softwareUpdate)
+        #expect(model.focusedRowID == "update.whatsNew")
+    }
+
     @Test func checksToggleSavesUpdateChecks() {
         let (model, recorder) = onSoftwareUpdate(.idle(lastChecked: nil))
         model.activate(rowID: "update.checks")

@@ -443,6 +443,8 @@ final class SettingsModel {
         case .installUpdate:
             environment.installUpdate()
             refreshStatus(.updates)
+        case .showWhatsNew:
+            environment.showWhatsNew()
         case .setAutomaticUpdates(let mode):
             // Like Glass: saved and applied at once (`SoftwareUpdater.apply(checks:mode:)`), then back.
             if settings.automaticUpdates != mode {

@@ -215,3 +215,93 @@ check_source_updater_keys() {
             "with the login Keychain's key after the archive (no ${bin}/generate_keys yet)"
     fi
 }
+
+# M24 (D70, L1, L2): What's New. MMTVL/Updates/whats-new.json is {"releases": [{"version": "1.5.0", "items": [...]}]};
+# the app shows a version's items after an update, and make-appcast.sh writes them into the feed's plain-text
+# description. Each item: 1 to 140 characters, all from this class (the same as ReleaseNotes.isPlain in
+# MMTVL/Updates/WhatsNew.swift), so nothing in the feed needs escaping, and (stricter than the app) not blank and no
+# space at either end. 1 to 6 items per version; each version listed once; the file at most 64 KB of real JSON.
+whats_new_max_items=6
+whats_new_max_length=140
+whats_new_max_bytes=65536
+whats_new_pattern='^[A-Za-z0-9 .,;:'\''"()/+%!?#-]+$'
+
+# True when all of $1 matches whats_new_pattern, byte by byte (C locale: any non-ASCII byte is outside the class),
+# with no NUL (zsh's =~ stops at one) and no space at either end (so not blank).
+whats_new_plain() {
+    local LC_ALL=C
+    [[ $1 != *$'\0'* && $1 != ' '* && $1 != *' ' && $1 =~ $whats_new_pattern ]]
+}
+
+# Prints the items of version $2 in the whats-new.json $1, one per line, after checking them against L2. The file must
+# be JSON (plutil would also read a binary or XML plist) of at most whats_new_max_bytes. Read with plutil (each value's
+# type is checked, and the exact string is kept: a trailing line break can't be lost); the JSON is never evaluated.
+# Fails naming the problem (never quoting an item's text).
+whats_new_items() {
+    local json=$1 version=$2 count found=-1 i n v item size
+    local -a items
+    local -A seen
+    [[ $json == /* ]] || json=./$json   # never taken as an option
+    [[ -f $json && -s $json ]] || fail "No What's New file at ${json}."
+    size=$(stat -f %z "$json") || fail "Can't read the size of ${json:t}."
+    (( size <= whats_new_max_bytes )) || fail "${json:t} has ${size} bytes; at most ${whats_new_max_bytes}."
+    # Real JSON, and no key repeated in any object: plutil takes the last of a repeated key and the app's JSONDecoder
+    # the first, so the feed could say something the bundled notes don't (security L-1). Exit 3: a repeated key.
+    local json_rc=0
+    python3 -I -c 'import json, sys
+def pairs(items):
+    keys = [k for k, _ in items]
+    if len(keys) != len(set(keys)):
+        sys.exit(3)
+    return dict(items)
+try:
+    json.loads(open(sys.argv[1], "rb").read().decode("utf-8"), object_pairs_hook=pairs)
+except ValueError:
+    sys.exit(1)' "$json" 2> /dev/null || json_rc=$?
+    (( json_rc != 3 )) || fail "${json:t} repeats a key in one of its objects."
+    (( json_rc == 0 )) || fail "${json:t} isn't UTF-8 JSON."
+    count=$(plutil -extract releases raw -expect array -o - "$json" 2> /dev/null) \
+        || fail "${json:t} has no \"releases\" array."
+    [[ $count == <-> ]] || fail "Can't count the releases in ${json:t}."
+    for (( i = 0; i < count; i++ )); do
+        # The '.' keeps a trailing line break in the value from being stripped by $(...).
+        v=$(plutil -extract "releases.${i}.version" raw -expect string -n -o - "$json" 2> /dev/null && print -n .) \
+            || fail "Release ${i} in ${json:t} has no \"version\" string."
+        v=${v%.}
+        [[ -n $v && $v != *$'\0'* ]] || fail "Release ${i} in ${json:t} has an empty version or one with a NUL."
+        (( ! ${+seen[$v]} )) || fail "${json:t} lists version ${v} twice (releases ${seen[$v]} and ${i})."
+        seen[$v]=$i
+        if [[ $v == "$version" ]]; then found=$i; fi
+    done
+    (( found >= 0 )) || fail "${json:t} has no entry for version ${version}: add its notes (at most" \
+        "${whats_new_max_items} plain sentences) to MMTVL/Updates/whats-new.json."
+    n=$(plutil -extract "releases.${found}.items" raw -expect array -o - "$json" 2> /dev/null) \
+        || fail "The ${version} entry in ${json:t} has no \"items\" array."
+    [[ $n == <-> ]] || fail "Can't count the ${version} items in ${json:t}."
+    (( n >= 1 )) || fail "The ${version} entry in ${json:t} has no items."
+    (( n <= whats_new_max_items )) || fail "The ${version} entry in ${json:t} has ${n} items; at most" \
+        "${whats_new_max_items}."
+    for (( i = 0; i < n; i++ )); do
+        item=$(plutil -extract "releases.${found}.items.${i}" raw -expect string -n -o - "$json" 2> /dev/null \
+            && print -n .) || fail "Item $((i + 1)) of ${version} in ${json:t} isn't a string."
+        item=${item%.}
+        [[ -n $item ]] || fail "Item $((i + 1)) of ${version} in ${json:t} is empty."
+        # The whole item must match (anchored), byte by byte.
+        whats_new_plain "$item" \
+            || fail "Item $((i + 1)) of ${version} in ${json:t} has a character outside" \
+                "A-Z a-z 0-9, space and . , ; : ' \" ( ) / + % ! ? # - (no <, > or &, no line breaks, no symbols," \
+                "no NUL), or a space at either end."
+        (( ${#item} <= whats_new_max_length )) || fail "Item $((i + 1)) of ${version} in ${json:t} has ${#item}" \
+            "characters; at most ${whats_new_max_length}."
+        items+=("$item")
+    done
+    print -r -l -- "${items[@]}"
+}
+
+# Before the bump, so a missing or bad entry spends no build number: the source whats-new.json $1 must have plain
+# notes for version $2 (the MARKETING_VERSION being released), as make-appcast.sh will require of the zip.
+check_whats_new() {
+    local notes
+    notes=$(whats_new_items "$1" "$2") || exit 1
+    echo "What's New in ${1}: ${#${(f)notes}} notes for ${2}"
+}
