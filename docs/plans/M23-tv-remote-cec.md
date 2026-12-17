@@ -1,0 +1,579 @@
+# M23 — The TV's own remote over HDMI-CEC
+
+## Status
+
+**Overall: ⬜ Planned 2026-12-16** · 0 / 12 steps done · [issue #25](https://github.com/dwolcot1/mmtvl/issues/25)
+
+| # | Step | Role | Status | QA | Commit / note |
+|---|---|---|---|---|---|
+| 1 | Listen probe: a read-only tool that prints incoming CEC frames | implementer, security | ⬜ | ⬜ | |
+| 2 | Run the probe at the TV; record gates A–F | human | ⬜ | – | |
+| 3 | `CECTunnel` listens: read-only RX polling, `CECListening` | implementer, security | ⬜ | ⬜ | |
+| 4 | Frames to events: `CECRemoteFrame`, `CECUICommand` | implementer | ⬜ | ⬜ | |
+| 5 | The `cec` trigger, default buttons, revision 4 | implementer | ⬜ | ⬜ | |
+| 6 | `CECKeyHold` and `CECRemoteInput`: presses become commands | implementer, security | ⬜ | ⬜ | |
+| 7 | Wire it up: `tvRemoteEnabled`, AppDelegate, hot-plug | implementer, security | ⬜ | ⬜ | |
+| 8 | TV standby: stop playback and go home | implementer | ⬜ | ⬜ | |
+| 9 | Settings → Remote & Input → TV Remote; learning a TV button | implementer | ⬜ | ⬜ | |
+| 10 | Docs: `CLAUDE.md`, README, master plan | doc | ⬜ | – | |
+| 11 | Final QA and security review | qa, security | ⬜ | ⬜ | |
+| 12 | Dev build on the mini; TV checks; close-out | human, release | ⬜ | – | |
+
+Legend: ⬜ not started · 🔵 in progress · ✅ done · 🟡 done, pending approval · 🔴 blocked · 👤 waits for the user · ⏭️ skipped
+
+| | |
+|---|---|
+| Depends on | M7h (the CEC tunnel, D44; the Siri Remote's input path, D43), M7m (still screens, D51), M15 (Power-off goes home, D45 amended), M17 (MMTVL Dev, D65) |
+| Master plan decisions used | D20, D27, D36, D43, D44, D45, D51, D65; new **D69** |
+| Planned | 2026-12-16 |
+| Branch / worktree | `worktree-m23-cec-remote` in `.claude/worktrees/m23-cec-remote` (cut from `origin/master` at `85f1cf4`) |
+
+> **Next session starts here:** step 1. Read this plan's *Research & findings* and *Design*, then
+> `MMTVL/AVControl/CEC/CECTunnel.swift` (the IOKit calls at 426–519 are what the probe copies, read side only).
+> Step 2 needs the user at the TV and **gates the design**: nothing after it is built until gates A–C are recorded.
+> Verify code steps with `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test`.
+> Run it with `/build-plan docs/plans/M23-tv-remote-cec.md`.
+
+## Goal
+
+With **Settings → Remote & Input → TV Remote → Use TV Remote** on, the TV's own remote drives MMTVL: the arrows,
+Select, Back, Play/Pause, fast forward, rewind and channel up/down work on the home screen, in Live TV, YouTube and
+Settings, and in other apps the same way the Siri Remote's buttons do. The buttons show in **Remote Buttons** as
+"TV Remote Up" and so on, can be removed, and any other key the TV sends (colour keys, digits) can be learned with
+*Add a Button*. When the TV is turned off with its own remote, MMTVL stops its playback and goes home. The setting is
+**off by default** (user, 2026-12-16).
+
+The request (issue #25, 2026-12-16): "Would you consider supporting the TV's remote for navigation (arrows, Select,
+Back, Play/Pause) over the same CEC tunnel?" The reporter's findings came from reading the code and macOS without a
+TV attached; this plan treats them as **unverified** until step 2.
+
+## Out of scope
+
+- **Sending anything new on the bus.** `CECFrame.allowed` is unchanged. MMTVL doesn't answer Menu Request, doesn't
+  announce itself and doesn't Feature Abort; corercd keeps doing what macOS does. If step 2 shows a TV sends keys
+  only after an answer MMTVL would have to send, that is a new decision for the user, not part of this plan.
+- **Remotes of other CEC devices** (a receiver's remote passed on from address 5). Only frames from the TV (logical
+  address 0) count (L4).
+- **Long presses** (hold Select for Menu, as on the Siri Remote). TV remotes have menu keys; Select acts on press.
+- **Volume and power defaults.** A TV handles its own volume and power keys; they get no default binding. They can
+  be learned.
+- **The Roku app.**
+- **Turning the setting on by default.** A later decision, after it has run on several TVs.
+
+## Research & findings
+
+### What the code does today
+
+1. **Nothing listens for incoming frames.** `CECTunnel` reads the RX side only inside `queryNow`
+   (`MMTVL/AVControl/CEC/CECTunnel.swift:371-411`), while it waits up to 1 s for the reply to a frame MMTVL just
+   sent. It reads the IRQ flags `0x3004` every 5 ms (`flagsPollMicroseconds`, :131) and RX info `0x3002` plus 3
+   bytes of the RX buffer `0x3010` every second tick (:389-395). A frame that doesn't match the awaited reply is
+   logged at debug level and dropped (:403). So the issue's "already reads incoming frames" is right, and "a small
+   step" is right for decoding, but a continuous reader is new.
+2. **One tunnel, one serial queue.** `private let cecLink = CECTunnel()` (`MMTVL/App/AppDelegate.swift:53`) is shared
+   by `HDMICEC` (`setUpTV()`, :705-712) and `CECAudioSystem` (`setUpReceiver()`, :645-651). All work runs on
+   `DispatchQueue(label: "dev.mmtvl.launcher.cec")` (`CECTunnel.swift:138`) through `onQueue` (:205); sends and
+   queries block that queue with `usleep`. A listener must share the queue without blocking it.
+3. **`check()` is too heavy to run per tick.** It reads `0x3000`, `0x3001`, `0x300E`, `0x300F` on every call and the
+   revision once per opened device (:218-267). The listener keeps the device from a successful check and checks again
+   only every few seconds or after a failed read.
+4. **The write fence is in two places** and must stay as it is: `CECTunnel.writeAllowed` (:158-164) and
+   `IOKitDPCDDevice.write` (:508-518). `CECTunnelTests.nothingIsEverWrittenToTheIRQFlags`
+   (`MMTVLTests/CECTunnelTests.swift:375`) pins it. The listener makes **no write at all**.
+5. **Hot-plug:** `DisplayHotplugMonitor` → `AppDelegate.observeDisplayHotplugs()` (:1304-1313) →
+   `cec?.noteDisplayChange()` → `link.invalidate()` (`CECTunnel.swift:199-201`), which drops the device. No AVControl
+   object is told about wake; a stale device shows as a failed read.
+6. **The Siri Remote's path is the model to copy** (`MMTVL/Input/SiriRemote/SiriRemoteInput.swift`):
+   - `handle(_:)` (:143-180): on a press, learning first (`inputRouter.capture(.siriRemote(button:))`, :173-176),
+     then the binding (`inputRouter.bindings.binding(siriRemote:)`, :177), then the gesture state machine.
+   - `route(_:isRepeat:)` (:296-311): volume commands go to `onVolume`, `.power` / `.powerMenu` to `onPower` (never
+     on a repeat), everything else to `externalRouter.route(command, isRepeat:)`.
+   - Repeats: `SiriRemoteTiming` (`SiriRemoteGestures.swift:4-16`): `repeatDelay` 0.45 s, `repeatInterval` 0.12 s,
+     `tickInterval` 30 ms; the tick loop is `updateTicks()` (`SiriRemoteInput.swift:315-332`).
+7. **`ExternalRouter`** (`MMTVL/Input/ExternalRouter.swift:4`, `route` at :36-50) decides, in order: end the screen
+   saver; MMTVL in front → `dispatch(command, false, isRepeat)`; Home → `dispatch(.home, true, false)`; no
+   Accessibility → `.needsAccessibility`; no key for the command → `.unmapped`; else `postExternal(key)`. The Siri
+   Remote's instance is `AppDelegate.makeExternalRouter(inputRouter:)` (:743-756) and posts keys to other apps
+   **without** the kiosk gate; the phone's (`MMTVL/RemoteServer/PhoneRemote.swift:353-373`) wraps `postExternal` in
+   `AppDelegate.remoteInputGate()` (:887).
+8. **Activity and idle come for free** through that path: `InputRouter.dispatch` → `onCommandDispatched` →
+   `router.noteActivity()` (`AppDelegate.swift:240-243`), and `AppRouter.handle(_:isRepeat:)`
+   (`MMTVL/Launcher/AppRouter.swift:873-886`) swallows a press that only wakes a dimmed screen.
+9. **Triggers:** `InputBinding.Trigger` (`MMTVL/Input/InputBinding.swift:40-45`) has `key`, `media`, `controller`,
+   `siriRemote`; Codable is synthesized (`{"siriRemote":{"button":"tv"}}`). Exhaustive switches that need the new
+   case: `TriggerName.describe` (`MMTVL/Input/TriggerName.swift:7`) and `kind` (:24). "Always global" is enforced by
+   `isSiriRemote` in `KeyBindings+Editing.swift:19-25` and :39-46, and Settings hides *Works in Other Apps* at
+   `MMTVL/Settings/SettingsModel+Pages.swift:1225`.
+10. **Defaults and migration:** `KeyBindings.defaultBindings` (`MMTVL/Input/KeyBindings.swift:19-67`),
+    `currentRevision = 3` (:71), `migrated(fromRevision:)` (:95-109), `addingDefaults(for:where:)` (:75).
+    `StoredBindings` (:169-217) decodes entry by entry, so an older build skips an unknown trigger kind (and copies
+    the file to `.bak`) instead of calling the file corrupt. `AppDelegate.migrateBindings` (:535-552) saves both
+    files and bumps `keyBindingsRevision`. Tests that name the revision: `KeyBindingsTests.currentRevisionIsThree`
+    (:175), `currentRevisionMigratesToItself` (:359), `AppSettingsTests.freshSettingsHaveCurrentRevision` (:66).
+11. **Settings:** `AppSettings` (`MMTVL/App/AppSettings.swift:2`) with property defaults and a tolerant
+    `init(from:)` (:120; the newer form at :172-173). `SettingKey` (`MMTVL/Settings/SettingsTypes.swift:292`), the
+    Siri Remote page `siriRemoteSections` (`SettingsModel+Pages.swift:1396-1427`), its entry row in
+    `remoteInputSections` (:204-238), status through `SettingsEnvironment` (`siriRemoteStatus`, :100) and
+    `StatusParts` (`SettingsModel.swift:247`). Live changes: `AppDelegate.applySettings` (:1437; the Siri Remote's
+    start/stop at :1476-1483).
+12. **"The TV turned off by itself" already has a shape:** `ReceiverPowerWatch`
+    (`MMTVL/AVControl/ReceiverController.swift:713-760`): ignores an "off" within 30 s of MMTVL's own Power-off
+    (`ownPowerOffWindow`), acts at most once in 60 s (`turnedOffInterval`, security L-1), and
+    `turnedOffHandler(stopPlayback:goHome:)` is what AppDelegate runs (:826-832).
+13. **Tests to build on:** `FakeDPCD` and `FakeCECTime` (`MMTVLTests/CECTunnelTests.swift:6-114`),
+    `FakeCECLink` (`MMTVLTests/PowerControllerTests.swift:457`), `SiriRemoteInputTests`
+    (`MMTVLTests/SiriRemoteGesturesTests.swift:451`), `ExternalRouterTests` (:201),
+    `SettingsSiriRemoteTests`, `SettingsRemoteButtonsTests`.
+
+### The tunnel's receive side (verified sources)
+
+- Registers (Linux [`include/drm/display/drm_dp.h`](https://github.com/torvalds/linux/blob/master/include/drm/display/drm_dp.h),
+  read 2026-12-16): `0x3002` RX_MESSAGE_INFO: bits 0–3 length − 1, bit 4 HPD state, bit 5 HPD lost, bit 6 acked,
+  bit 7 ended. `0x3004` IRQ_FLAGS: bit 0 RX valid, bit 1 RX overflow. `0x3010…0x301F` the RX buffer. **There is no
+  frame counter**: two identical frames in a row look the same in `0x3002` and `0x3010`; only the RX valid bit tells
+  them apart, and macOS (DCP) clears it within about 10 ms (M7h, `CECTunnel.swift:130`).
+- On the mini (M7h step 14b, 2026-11-08): tunneling is on and owned by corercd, mask `0x8010` (address 4 and
+  broadcast), so the RX buffer holds frames addressed to 4 or to all. Reads need no root, entitlement or prompt. The
+  RX buffer keeps the last frame (`04:90:00` was still there after the reply), which matches the issue's "the kernel
+  doesn't appear to clear the RX buffer".
+- Frame timing (CEC 1.4: start bit 4.5 ms, 2.4 ms per bit, 10 bits per byte): a 2-byte frame takes about 52 ms, a
+  3-byte one about 76 ms. So two frames can't end less than about 50 ms apart, and a 25 ms poll sees every frame
+  that differs from the one before it. Pressed (`04:44:<key>`) and Released (`04:45`) alternate, so a tap is always
+  seen; only repeated identical Presseds of a held key can be missed.
+- Keys: User Control Pressed `0x44` with a UI command code, Released `0x45`. Codes (Linux
+  [`include/uapi/linux/cec.h`](https://github.com/torvalds/linux/blob/master/include/uapi/linux/cec.h)): Select
+  `0x00`, Up `0x01`, Down `0x02`, Left `0x03`, Right `0x04`, Root Menu `0x09`, Setup Menu `0x0A`, Contents Menu
+  `0x0B`, Favorite Menu `0x0C`, Back/Exit `0x0D`, Media Top Menu `0x10`, digits `0x20`–`0x29`, Dot `0x2A`, Enter
+  `0x2B`, Clear `0x2C`, Channel Up `0x30`, Channel Down `0x31`, Previous Channel `0x32`, Display Information `0x35`,
+  Page Up `0x37`, Page Down `0x38`, Power `0x40`, Volume Up/Down/Mute `0x41`–`0x43`, Play `0x44`, Stop `0x45`,
+  Pause `0x46`, Record `0x47`, Rewind `0x48`, Fast Forward `0x49`, Skip Forward `0x4B`, Skip Backward `0x4C`, EPG
+  `0x53`, Play Function `0x60`, Pause-Play Function `0x61`, Blue `0x71`, Red `0x72`, Green `0x73`, Yellow `0x74`,
+  F5 `0x75`.
+- Linux's own handling ([`cec-adap.c`](https://github.com/torvalds/linux/blob/master/drivers/media/cec/core/cec-adap.c),
+  `CEC_MSG_USER_CONTROL_PRESSED`): ignores a broadcast Pressed/Released, and reports one key-down per Pressed frame.
+- The TV's own remote broadcasts Standby when it turns the TV off (M7h probe 2: "The TV's own remote broadcasts
+  standby, which takes both down"), i.e. `0F:36`.
+
+### Unverified (step 2 answers each)
+
+| | Question | How |
+|---|---|---|
+| A | Does the user's Panasonic (TC-P55VT50) send `04:44:<key>` to the Mac at all, and for which keys? VIERA Link may need the Mac chosen under *VIERA Link Control*, and the receiver sits between TV and Mac. | Probe, each key once |
+| B | Does Released follow every press? While a key is held, does the TV repeat Pressed (how often), or send one Pressed and a Released at the end? | Probe timestamps |
+| C | Does macOS do anything with these frames: a Feature Abort from corercd (the issue says no), or a key event delivered to apps (the issue says no)? Either changes the design. | corercd's log; MMTVL's "Unbound key" lines |
+| D | What do about 80 DPCD reads a second cost: CPU, and any picture, sound or HDCP glitch over 30 minutes of playback? | Probe `--seconds 1800` with Live TV playing; `top`; mpv's Stats lines |
+| E | Is `0F:36` seen when the TV is turned off with its remote? Does MMTVL's own `4F:36` show in the RX buffer? | Probe while pressing the TV's power, then the Siri Remote's Power |
+| F | Are frames missed at 25 ms compared with 10 ms? | Probe at both intervals, counting presses |
+
+Also unverified: the reporter's M3 Pro MacBook Pro. On the dev Mac in November the mask held no address
+(`0x0000`), which `CECTunnel.check()` reports as not available; whether corercd claims one when a CEC TV is attached
+is unknown.
+
+## Design
+
+### Decisions
+
+- **D69 (master plan):** MMTVL may **listen** on the Mac's CEC tunnel, read-only, to use the TV's remote as an input
+  source. It reads `0x3002`–`0x3004` and the RX buffer, never writes for it, sends no new frame, and still never
+  enables tunneling, changes the mask, claims an address or clears a flag (D44's rules stand). Opt-in
+  (`tvRemoteEnabled`, default off).
+- **L1 — One listener inside `CECTunnel`,** on its queue, rescheduled with `queue.asyncAfter` (never a blocking
+  loop), so sends and queries run between ticks. Frames `queryNow` sees and skips are handed to the same listener,
+  so a key pressed during a 1 s query isn't lost.
+- **L2 — 25 ms ticks, two reads each:** `0x3002` × 3 bytes (RX info, TX info, IRQ flags in one read) and `0x3010`
+  × 4 bytes. A frame is new when RX info or those 4 bytes changed, or RX valid rose. Step 2 (D, F) may change the
+  interval; it is one constant.
+- **L3 — The frame in the buffer when listening starts, or when the device is reopened, is never delivered** (it is
+  old).
+- **L4 — Only the TV's frames count:** Pressed and Released from address 0 to address 4; Standby from address 0 to
+  all or to 4. Everything else is ignored (debug log, hex only).
+- **L5 — Holds are MMTVL's own:** a Pressed emits the command once; while the key is held, direction and channel
+  commands repeat with the Siri Remote's timing (0.45 s, then every 0.12 s). The hold ends on Released, on another
+  key, or after 8 s (a lost Released can't scroll forever). An identical Pressed seen again only keeps the hold
+  alive. **If step 2 (B) shows the TV sends no Released**, `CECRemoteTiming.repeatsWhileHeld` is set to `false`:
+  every Pressed seen is one command and nothing repeats.
+- **L6 — The trigger carries the raw code:** `{"cec": {"code": 1}}`. Any key a TV sends can be learned; names come
+  from a table ("TV Remote Up", "TV Remote Blue", "TV Remote Key 0x52").
+- **L7 — Defaults** (revision 4; user, 2026-12-16: Root Menu is Home, else learn a key):
+
+  | Code | Key | Command |
+  |---|---|---|
+  | `0x01`–`0x04` | Up, Down, Left, Right | `up`, `down`, `left`, `right` |
+  | `0x00`, `0x2B` | Select, Enter | `select` |
+  | `0x0D` | Back / Exit | `back` |
+  | `0x09` | Root Menu | `home` |
+  | `0x0A`, `0x0B` | Setup Menu, Contents Menu | `menu` |
+  | `0x44`, `0x46`, `0x60`, `0x61` | Play, Pause, Play Function, Pause-Play | `playPause` |
+  | `0x49`, `0x4B` | Fast Forward, Skip Forward | `fastForward` |
+  | `0x48`, `0x4C` | Rewind, Skip Backward | `rewind` |
+  | `0x30`, `0x37` | Channel Up, Page Up | `channelUp` |
+  | `0x31`, `0x38` | Channel Down, Page Down | `channelDown` |
+
+  Stop, the colour keys, digits, volume and power have none. Play and Pause are both the toggle, so Play while
+  playing pauses.
+- **L8 — `cec` bindings are always global,** like the Siri Remote's: the TV sends keys only while it shows the Mac,
+  and another app may be in front.
+- **L9 — Keys for other apps go through the kiosk gate** (`remoteInputGate()`, as the phone's do), because the
+  source is a bus any HDMI device can write to, not a paired remote.
+- **L10 — TV standby reuses `ReceiverPowerWatch`'s rules** (not within 30 s of MMTVL's own Power-off, at most once
+  in 60 s) and its `turnedOffHandler`. It acts only while the setting is on.
+- **L11 — Logs,** category `CEC`: notice for "TV remote: listening", "TV remote: stopped", "TV remote: HDMI-CEC not
+  available" and "TV turned off with its own remote"; info for `Unbound TV remote key <name>` (how a user finds a
+  key, like "Unbound key"); debug for each bound press and every ignored frame. Bound presses are never logged
+  above debug (the PIN is entered with the arrows).
+- **L12 — The probe is not committed** (M7h's weren't): source and binary live in `build/probes/` (gitignored);
+  its results go into *Deviations & questions*.
+- **L13 — Runs in kiosk and `-windowed` mode alike,** like the Siri Remote. MMTVL Dev gets the setting through the
+  sync; only one variant runs at a time (D65).
+
+### Files
+
+| File | New | Responsibility |
+|---|---|---|
+| `MMTVL/AVControl/CEC/CECTunnel.swift` | | `CECListening`; the listen tick; `queryNow` hands skipped frames over |
+| `MMTVL/AVControl/CEC/CECRemoteFrame.swift` | ✓ | Pure: bytes → `CECRemoteEvent`; `CECUICommand` names |
+| `MMTVL/Input/CECRemote/CECKeyHold.swift` | ✓ | Pure hold and repeat state machine; `CECRemoteTiming` |
+| `MMTVL/Input/CECRemote/CECRemoteInput.swift` | ✓ | Main actor: events → learning, binding, volume/power, `ExternalRouter`; status |
+| `MMTVL/AVControl/CEC/TVStandbyWatch.swift` | ✓ | The 30 s / 60 s rules for a Standby from the TV |
+| `MMTVL/Input/InputBinding.swift`, `TriggerName.swift`, `KeyBindings.swift`, `KeyBindings+Editing.swift` | | `Trigger.cec`, names, defaults, revision 4 |
+| `MMTVL/App/AppSettings.swift`, `AppDelegate.swift` | | `tvRemoteEnabled`; set-up, start/stop, standby |
+| `MMTVL/Settings/SettingsTypes.swift`, `SettingsEnvironment.swift`, `SettingsModel.swift`, `SettingsModel+Pages.swift` | | The TV Remote page |
+
+### Types
+
+```swift
+// CECTunnel.swift
+nonisolated enum CECListenState: Equatable, Sendable { case listening, notAvailable, noDisplay }
+
+nonisolated protocol CECListening: AnyObject, Sendable {
+    /// Starts (or replaces) the one listener. Both closures run on the tunnel's queue.
+    func startListening(onFrame: @escaping @Sendable ([UInt8]) -> Void,
+                        onState: @escaping @Sendable (CECListenState) -> Void)
+    func stopListening()
+}
+extension CECTunnel: CECListening {}
+
+// in CECTunnel
+static let listenInterval: DispatchTimeInterval = .milliseconds(25)
+static let listenRetryInterval: DispatchTimeInterval = .seconds(2)   // no display / not available
+static let listenRecheckNanoseconds: UInt64 = 5_000_000_000          // check() again this often while listening
+```
+
+```swift
+// CECRemoteFrame.swift
+nonisolated enum CECRemoteEvent: Equatable, Sendable {
+    case pressed(UInt8)   // UI command code
+    case released
+    case standby
+}
+nonisolated enum CECRemoteFrame {
+    /// L4. nil for anything else. Pure.
+    static func parse(_ bytes: [UInt8]) -> CECRemoteEvent?
+}
+nonisolated enum CECUICommand {
+    /// "Up", "Blue", "Key 0x52". Pure.
+    static func name(_ code: UInt8) -> String
+}
+```
+
+```swift
+// CECKeyHold.swift
+nonisolated enum CECRemoteTiming {
+    static let repeatDelay: TimeInterval = SiriRemoteTiming.repeatDelay
+    static let repeatInterval: TimeInterval = SiriRemoteTiming.repeatInterval
+    static let maxHold: TimeInterval = 8
+    static let repeatsWhileHeld = true          // L5; step 2 (B) may set it false
+    static let tickInterval: Duration = SiriRemoteTiming.tickInterval
+}
+nonisolated struct CECKeyHold: Sendable {
+    struct Emit: Equatable { var command: RemoteCommand; var isRepeat: Bool }
+    /// `command` nil = unbound: tracked (so its release is consumed), emits nothing.
+    mutating func press(_ code: UInt8, command: RemoteCommand?, at now: TimeInterval) -> [Emit]
+    mutating func release(at now: TimeInterval)
+    mutating func tick(at now: TimeInterval) -> [Emit]
+    mutating func cancel()
+    var needsTicks: Bool { get }
+    var heldCode: UInt8? { get }
+}
+```
+
+Repeating commands: `up`, `down`, `left`, `right`, `channelUp`, `channelDown`. With `repeatsWhileHeld` false,
+`press` emits on every call (a repeat of the held code as `isRepeat: true`) and `tick` emits nothing.
+
+```swift
+// CECRemoteInput.swift — main actor
+enum CECRemoteStatus: Equatable { case off, listening, notAvailable, noDisplay }
+
+final class CECRemoteInput {
+    init(inputRouter: InputRouter, externalRouter: ExternalRouter, listener: any CECListening,
+         now: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime })
+    var onVolume: (VolumeAction) -> Void
+    var onPower: (RemoteCommand) -> Void
+    var onTVStandby: () -> Void
+    var onStatusChange: () -> Void
+    private(set) var status: CECRemoteStatus          // .off until start()
+    private(set) var lastKey: (code: UInt8, at: TimeInterval)?
+    func start()
+    func stop()                                        // cancels the hold; status .off
+    func handle(_ event: CECRemoteEvent)               // internal, for tests
+}
+```
+
+`handle(.pressed(code))`, in the Siri Remote's order: record `lastKey`; if
+`inputRouter.capture(.cec(code: code))` → remember the code as captured and return; look up
+`inputRouter.bindings.binding(cec: code)?.command`; with none, log the unbound key (once per press, not per repeat);
+feed `CECKeyHold.press`; route each `Emit`. `route`: volume commands → `onVolume`; `.power` / `.powerMenu` →
+`onPower` when not a repeat; otherwise `externalRouter.route(command, isRepeat:)` (log `.needsAccessibility` once
+per run). `handle(.released)` ends the hold. `handle(.standby)` cancels the hold and calls `onTVStandby`. The
+listener's closures hop to the main actor with `Task { @MainActor in … }`, keeping frame order (one `AsyncStream`
+consumed by one task, or a serial hop; never one unordered `Task` per frame).
+
+```swift
+// TVStandbyWatch.swift — main actor
+final class TVStandbyWatch {
+    init(now: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime })
+    var onTurnedOff: () -> Void
+    func noteOwnPowerOff()
+    func standbySeen()        // ReceiverPowerWatch's two windows (reuse its constants)
+}
+```
+
+### The listen tick (on the tunnel's queue)
+
+1. Not listening → return (no reschedule).
+2. No kept device, or 5 s since the last check: `check()`. No device → `onState(.noDisplay | .notAvailable)` when it
+   changed, reschedule in 2 s, return. A device that is new since the last tick → read it once to prime the
+   last-seen frame (L3), `onState(.listening)`.
+3. Read `0x3002` × 3 and `0x3010` × 4. A failed read → drop the device (`self.device = nil`), reschedule in 25 ms
+   (step 2 then reopens).
+4. New frame (L2) → read the whole frame when its length is over 4 (`(info & 0xF) + 1` bytes, at most 16), remember
+   it, call `onFrame(bytes)`.
+5. Reschedule in 25 ms.
+
+`invalidate()` already drops the device; the next tick reopens and primes. `queryNow`, where it logs "received …
+while waiting for an answer", calls the same "remember and deliver" function, and when it returns it leaves the
+last-seen frame equal to what is in the buffer, so the tick doesn't deliver the awaited reply as a new frame.
+
+## Implementation steps
+
+- [ ] **1. Listen probe** `[implementer]` `[security]`: files: `build/probes/cec-listen.swift` (not committed, L12)
+  - A single-file Swift command-line tool, read-only: copy `IOKitDPCD.open`'s matching
+    (`CECTunnel.swift:456-479`) and the **read** call only. It must not `dlsym` `IODPDeviceWriteDPCD` or contain
+    any write.
+  - Arguments: `--seconds N` (default 60), `--interval-ms N` (default 25), `--flags` (also print RX-valid edges).
+  - At start print DPCD `0x0000`, `0x3000`, `0x3001`, the mask and the current RX frame. Then loop as in *The
+    listen tick* and print one line per new frame: milliseconds since start, the hex, and a decode for `44`, `45`,
+    `36` and Feature Abort (`00`). At the end print frames seen, reads made, and reads per second.
+  - Build: `mkdir -p build/probes && swiftc -O -o build/probes/cec-listen build/probes/cec-listen.swift`.
+  - Done when: it builds; `grep -c -i 'write' build/probes/cec-listen.swift` shows no DPCD write code; on the dev
+    Mac `build/probes/cec-listen --seconds 3` prints the registers or "no HDMI display" and exits 0.
+- [ ] **2. Run the probe at the TV** `[human]` (with the orchestrator; needs the run's approval to copy the binary
+  to the mini, *Decisions needed* 2)
+  - Set-up: receiver at −75 dB; MMTVL on screen on the mini; `scp build/probes/cec-listen mm:/tmp/`; in a second
+    shell `ssh mm "/usr/bin/log stream --predicate 'process == \"corercd\"' --info --debug"`, and in a third the
+    MMTVL log stream from `CLAUDE.md`.
+  - A: `ssh mm /tmp/cec-listen --seconds 120`; on the TV's remote press each of Up, Down, Left, Right, OK, Return,
+    Exit, Menu, the colour keys, Play, Pause, Stop, FF, Rew, CH ±, a digit, once each, saying which. If nothing
+    arrives, try the TV's VIERA Link menu (VIERA Link Control → the Mac / player) and HDMI-CEC settings, and note
+    what was needed.
+  - B: hold Down for 3 s; tap Down quickly 5 times.
+  - C: read corercd's lines for the same presses (any Feature Abort, any "TX"), and MMTVL's log for "Unbound key"
+    or focus moving on its own.
+  - D: Live TV playing; `ssh mm /tmp/cec-listen --seconds 1800`; watch for picture or sound glitches;
+    `ssh mm "top -l 3 -pid \$(pgrep cec-listen) -stats cpu"`; afterwards the mpv Stats lines (`CLAUDE.md`).
+  - E: with the probe running, turn the TV off with its own remote, on again; then the Siri Remote's Power off and
+    on.
+  - F: `--interval-ms 10` and 20 taps; compare the count with a 25 ms run.
+  - Record every answer in *Deviations & questions* with the raw lines (hex only). Then: set
+    `CECRemoteTiming.repeatsWhileHeld` and `listenInterval` in this plan if B, D or F say so; correct L7 if a key
+    sends another code. TV and receiver off when done; `ssh mm rm /tmp/cec-listen`.
+  - **Gates:** A fails (no key frames) → *Decisions needed* 3. C shows macOS delivering keys itself or a Feature
+    Abort that stops the TV sending → stop and ask. D shows a glitch → try 50 ms; still glitching → stop and ask.
+  - Done when: A–F each have a recorded answer and the gates are passed or decided.
+- [ ] **3. `CECTunnel` listens** `[implementer]` `[security]`: files: `MMTVL/AVControl/CEC/CECTunnel.swift`,
+  `MMTVLTests/CECTunnelTests.swift`
+  - Add `CECListenState`, `CECListening`, the constants and the tick as designed (L1–L3). The tick takes its delay
+    through a new injectable `schedule: @Sendable (DispatchTimeInterval, @escaping @Sendable () -> Void) -> Void`
+    on `CECTunnel.init` (default `queue.asyncAfter`), so tests drive ticks by hand. Don't change `CECLink`, the
+    write fence, `sendNow`, or what `queryNow` returns.
+  - Extend `FakeDPCD` with `func receive(_ bytes: [UInt8], edge: Bool)` (sets `0x3010…`, `0x3002`, and RX valid).
+  - Tests (suite `CECTunnelListenTests`): `aNewFrameIsDeliveredOnce`; `theFrameAlreadyInTheBufferIsNeverDelivered`;
+    `anIdenticalFrameIsDeliveredOnlyOnAnRXValidEdge`; `pressedThenReleasedBothArrive`;
+    `listeningWritesNothing` (`writes.isEmpty` after 100 ticks and frames);
+    `noDisplayReportsStateAndRetries`; `aFailedReadReopensAndPrimesWithoutDelivering`;
+    `invalidateReopensAndPrimes`; `stopListeningEndsTheTicks`; `aFrameSkippedByAQueryReachesTheListener`;
+    `theAwaitedReplyIsNotDeliveredAfterTheQuery`; `aLongFrameIsReadWhole`; `checkRunsAtMostEveryFiveSeconds`
+    (count reads of `0x3000`).
+  - Done when: the full test suite passes, with `CECTunnelTests` unchanged and green.
+- [ ] **4. Frames to events** `[implementer]`: files: `MMTVL/AVControl/CEC/CECRemoteFrame.swift` (new),
+  `MMTVLTests/CECRemoteFrameTests.swift` (new)
+  - `parse`: `[0x04, 0x44, code, …]` → `.pressed(code)`; `[0x04, 0x45]` → `.released`; `[0x0F, 0x36]` and
+    `[0x04, 0x36]` → `.standby`; anything else nil (other initiators, a broadcast Pressed, a Pressed without an
+    operand, longer than 16 bytes, empty).
+  - `CECUICommand.name` for every code listed under *Research*; others "Key 0x%02X".
+  - Tests: one per rule above, plus `everyDefaultCodeHasAName` and a loop over all 256 first operands that never
+    traps.
+  - Done when: the suite passes.
+- [ ] **5. The `cec` trigger, defaults, revision 4** `[implementer]`: files: `MMTVL/Input/InputBinding.swift`,
+  `TriggerName.swift`, `KeyBindings.swift`, `KeyBindings+Editing.swift`,
+  `MMTVL/Settings/SettingsModel+Pages.swift` (:1225 only), `MMTVLTests/KeyBindingsTests.swift`,
+  `KeyBindingsEditingTests.swift`, `AppSettingsTests.swift`
+  - `case cec(code: UInt8)`; `var isCEC: Bool`; a shared `var isAlwaysGlobal: Bool { isSiriRemote || isCEC }` used
+    at the three places finding 9 names. `TriggerName.describe` → "TV Remote " + `CECUICommand.name`; `kind` →
+    "TV Remote".
+  - `KeyBindings`: `func binding(cec code: UInt8) -> InputBinding?`; the L7 table as `cecDefaults` appended to
+    `defaultBindings` (all `isGlobal: true`); `addingCECDefaults()` through `addingDefaults(for:where:)`;
+    `currentRevision = 4`; `migrated(fromRevision:)` adds the CEC defaults when `revision < 4`, and adds none for a
+    trigger the file already has.
+  - Tests: `cecTriggerJSONRoundTrips` (`{"cec":{"code":1}}`); `cecDefaults` (the whole L7 table; no volume, power,
+    Stop or colour key); `revision3GetsTheCECDefaultsAndNothingElseChanges`; `revision1GetsAllMigrations`;
+    `currentRevisionIsFour` (rename); `addingACECButtonIsGlobal`; `cecBindingsStayGlobal`;
+    `aFileWithACECEntryFromANewerBuildIsntCorrupt` stays true for an out-of-range code (`{"cec":{"code":999}}`
+    skipped). Update `freshSettingsHaveCurrentRevision` to 4.
+  - Done when: the suite passes; `RokuParityTests` untouched.
+- [ ] **6. `CECKeyHold` and `CECRemoteInput`** `[implementer]` `[security]`: files:
+  `MMTVL/Input/CECRemote/CECKeyHold.swift`, `CECRemoteInput.swift` (new),
+  `MMTVLTests/CECKeyHoldTests.swift`, `CECRemoteInputTests.swift` (new)
+  - As designed (L5, L11). The tick loop copies `SiriRemoteInput.updateTicks()`.
+  - Tests, hold: `aTapEmitsOnce`; `aHeldDirectionRepeatsAfterTheDelay`; `selectAndBackNeverRepeat`;
+    `releaseStopsRepeats`; `anotherKeyEndsTheFirstHold`; `anIdenticalPressedKeepsTheHoldAndEmitsNothing`;
+    `aHoldEndsAfterEightSeconds`; `anUnboundKeyEmitsNothing`.
+  - Tests, input (a fake `CECListening`, a recording `ExternalRouter`): `learningTakesThePressFirst` (and its
+    release does nothing); `aBoundKeyRoutesItsCommand`; `volumeGoesToOnVolume`; `powerNeverRepeats`;
+    `standbyCancelsTheHoldAndCallsOnTVStandby`; `stopCancelsTheHold`; `statusFollowsTheListener`;
+    `framesKeepTheirOrder` (Pressed, Released, Pressed delivered from the queue in a burst give two commands).
+  - Done when: the suite passes.
+- [ ] **7. Wire it up** `[implementer]` `[security]`: files: `MMTVL/App/AppSettings.swift`, `AppDelegate.swift`,
+  `MMTVL/Settings/SettingsTypes.swift` (`SettingKey.tvRemoteEnabled` + key path),
+  `MMTVLTests/AppSettingsTests.swift`
+  - `var tvRemoteEnabled = false`, decoded with the tolerant form (`AppSettings.swift:172-173`).
+  - `AppDelegate.setUpTVRemote(inputRouter:)` next to `setUpSiriRemote` (:570-610): a `CECRemoteInput` on
+    `cecLink`; `onVolume` → `performVolume`; `onPower` → `powerMenuPresenter?.handle`; an `ExternalRouter` from
+    `makeExternalRouter`, changed to take `source: String` (for the screen saver's "by" text: "Siri Remote" /
+    "TV remote") and `gated: Bool` (L9: `postExternal` wrapped as in `PhoneRemote.swift:353-373`; the Siri
+    Remote passes `false`, unchanged). Start when the setting is on; `applySettings` (:1476-1483) starts and
+    stops on a change; `stop()` at termination (:529).
+  - Tests: `tvRemoteEnabledDefaultsOffAndRoundTrips`, `aNonBooleanTvRemoteEnabledReadsAsOff`.
+  - Done when: the suite passes; with the setting off (the default) `log stream` shows no "TV remote:" line and
+    the app makes no DPCD read beyond today's (check: no `startListening` call when off, by test or by reading).
+- [ ] **8. TV standby** `[implementer]`: files: `MMTVL/AVControl/CEC/TVStandbyWatch.swift` (new),
+  `MMTVL/App/AppDelegate.swift`, `MMTVLTests/TVStandbyWatchTests.swift` (new)
+  - `power.onPowerOff` (:819-826) also calls `tvStandbyWatch.noteOwnPowerOff()`;
+    `tvRemote.onTVStandby = { tvStandbyWatch.standbySeen() }`; `onTurnedOff` runs
+    `ReceiverPowerWatch.turnedOffHandler(stopPlayback:goHome:)` with the same closures as :826-832. Log (notice,
+    category `CEC`): "TV turned off with its own remote; stopping playback and going home".
+  - Tests: `aStandbyGoesHomeOnce`; `aStandbyWithin30SecondsOfOwnPowerOffIsIgnored`;
+    `aSecondStandbyWithin60SecondsIsIgnored`.
+  - Done when: the suite passes.
+- [ ] **9. Settings → Remote & Input → TV Remote** `[implementer]`: files:
+  `MMTVL/Settings/SettingsTypes.swift` (page `.tvRemote`, `TVRemoteSettingsStatus`), `SettingsEnvironment.swift`
+  (`tvRemoteStatus`), `SettingsModel.swift` (`StatusParts.tvRemote`, refresh), `SettingsModel+Pages.swift`,
+  `AppDelegate.swift` (the environment hook; `onStatusChange` → `scheduleSettingsRefresh`),
+  `MMTVLTests/SettingsTVRemoteTests.swift` (new), `SettingsRemoteButtonsTests.swift`
+  - Entry row "TV Remote" in `remoteInputSections` after Siri Remote; value "On" / "Off".
+  - Page rows: **Use TV Remote** (toggle; description "Use the TV's own remote for the arrows, Select, Back and
+    Play/Pause, over HDMI-CEC. HDMI-CEC must be on in the TV's settings."); when on: **Status** (info:
+    "Listening", "HDMI-CEC Not Available", "No HDMI Display") and **Last Button** (info: the key's name and "just
+    now" / "N s ago" / "N min ago", or "None Yet"; description "Press a button on the TV's remote. If nothing
+    shows here, the TV isn't sending its buttons to the Mac."). Footer: "MMTVL only listens: it shares the Mac's
+    HDMI-CEC with macOS."
+  - The learn prompt (`SettingsModel+Pages.swift:1253-1258`) says "On a remote, a keyboard or a game
+    controller"; binding rows show "TV Remote Up" with kind "TV Remote" and no *Works in Other Apps* row.
+  - Tests: `theTVRemoteRowShowsOnRemoteAndInput`; `offShowsOnlyTheToggle`; `onShowsStatusAndLastButton` (each
+    status string); `aLearnedCECButtonIsConfirmedByName` ("Use TV Remote Blue for Home?");
+    `aCECBindingRowHasNoWorksInOtherAppsRow`.
+  - Done when: the suite passes (`CanvasLengthSourceTests` included), and in `-windowed YES` the page shows, the
+    toggle saves `tvRemoteEnabled` to `settings.json`, and Status reads "No HDMI Display" or "HDMI-CEC Not
+    Available" on the dev Mac.
+- [ ] **10. Docs** `[doc]`: files: `CLAUDE.md`, `README.md`, `docs/plans/MASTER_PLAN.md`
+  - `CLAUDE.md`: a **TV remote (M23, D69)** paragraph after *Receiver & TV* (what is read, that nothing is
+    written, L4, L5, L9, the standby rule, the log lines); `tvRemoteEnabled` in the `settings.json` list; the
+    `cec` trigger and `keyBindingsRevision` 4 in the `key-bindings.json` paragraph; "Unbound TV remote key" next
+    to the "find a new remote's key codes" line; a `log stream` line for category `CEC` at debug level.
+  - README: one line under the remotes it lists, with "off by default" and "depends on the TV".
+  - Master plan: M23's row, and D69 if the wording changed during the run.
+  - Done when: `git diff` shows only those files; no address, MAC or host name in them.
+- [ ] **11. Final QA and security review** `[qa]` `[security]`
+  - QA: the full suite, quoted result line; the default-off path makes no listener; a Debug run in `-windowed YES`.
+  - Security review (threshold: medium and above block): the listener is read-only (no new write path, fence
+    untouched, `CECFrame.allowed` untouched); input injection from the bus (L4, L9, the standby throttle, nothing
+    above debug logs a bound key); the parser on hostile bytes.
+  - Done when: PASS, and no finding at medium or above is open.
+- [ ] **12. Dev build on the mini, TV checks, close-out** `[human]` `[release]` (each outward action needs its
+  approval, *Decisions needed* 4–6)
+  - Merge `master` into the branch; `scripts/release.sh --dev` (the user, in Terminal);
+    `scripts/deploy-mm.sh --dev`; commit "Build N (Dev)".
+  - At the TV, with Use TV Remote on in Dev (receiver at −75 dB):
+    1. Home screen: arrows, OK, Back; hold Right along a row (repeats, stops on release).
+    2. Live TV: OK shows the banner, Back opens the guide, CH ± zaps, hold Down in the guide, Play/Pause.
+    3. Root Menu (or the learned key) goes Home from Live TV and from Plex HTPC.
+    4. Remote Buttons → Home → Add a Button → the blue key: "Use TV Remote Blue for Home?"; it works; remove it.
+    5. Plex HTPC in front: arrows and OK reach Plex.
+    6. A dimmed still screen: the first press only wakes.
+    7. TV off with its own remote while Live TV plays: on again, MMTVL is on its home screen, nothing playing.
+    8. The Siri Remote's Power off and on: no extra trip home, and no key acts while the TV is off.
+    9. The Siri Remote and the phone still work; 30 minutes of Live TV with the setting on: no glitch;
+       `log show … category == "CEC"` shows "TV remote: listening" and no fault.
+    10. Setting off: "TV remote: stopped"; the TV's remote does nothing.
+  - Then `scripts/deploy-mm.sh --switch prod`; TV and receiver off.
+  - Close-out: PR to `master`, watch CI, squash-merge on the user's yes; reply on issue #25 (the user's wording or
+    approval); master plan M23 → Done; `git mv` this plan to `docs/plans/archive/`.
+  - Done when: the ten checks are recorded here, and the PR is read back merged (`gh pr view`).
+
+## Tests
+
+New suites: `CECTunnelListenTests`, `CECRemoteFrameTests`, `CECKeyHoldTests`, `CECRemoteInputTests`,
+`TVStandbyWatchTests`, `SettingsTVRemoteTests`; additions to `KeyBindingsTests`, `KeyBindingsEditingTests`,
+`AppSettingsTests`, `SettingsRemoteButtonsTests`. Nothing in them touches IOKit.
+
+```sh
+xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test
+xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test -only-testing:MMTVLTests/CECTunnelListenTests
+```
+
+## Manual verification
+
+- Dev Mac (`-windowed YES`): step 9's page; the setting off makes no listener.
+- The TV: step 2 (the probe, one sitting) and step 12 (one Dev build, one sitting).
+
+## Risks & fallbacks
+
+| Risk | Signal | Fallback |
+|---|---|---|
+| The user's Panasonic doesn't pass its remote to the Mac | Step 2 A: no `04:44` frames | *Decisions needed* 3 |
+| macOS starts handling these keys itself (now or in an update) | Step 2 C; later, double moves | Stop and ask; the setting is off by default, and users can turn it off |
+| Continuous DPCD reads disturb the link | Step 2 D: glitches, HDCP failures, CPU | 50 ms ticks; then stop and ask |
+| A TV sends no Released | Step 2 B | `repeatsWhileHeld = false` (L5) |
+| A lost Released | A key scrolls on | The 8 s cap; any other frame ends the hold |
+| corercd doesn't hold address 4 on some Macs or TVs | Status "HDMI-CEC Not Available" | As today for CEC power: MMTVL never claims an address |
+| A TV wants Menu Status or a vendor answer before it sends keys | Works on some TVs only | Out of scope; a new decision (it would add a frame to send) |
+| A rollback to an older build rewrites `key-bindings.json` without the `cec` entries | No TV-remote buttons after updating again | Restore Default Buttons, or learn them; the older build keeps a `.bak` |
+| A hostile HDMI device injects keys or Standby | — | L4, L9, the 60 s standby rule; opt-in |
+| A private IOKit signature changes in a macOS update | Reads fail | The revision check and "not available"; no write is involved |
+
+## Decisions needed from the user
+
+Asked once at the start of the run; the recommended answer is first.
+
+1. **Branch and PR:** one branch (`worktree-m23-cec-remote`), commits per step, one PR at step 12, squash-merged
+   on green after your yes. (Or: a PR per step.)
+2. **The probe on the mini (step 2):** copy the read-only probe binary to the mini's `/tmp` and run it over SSH,
+   with you at the TV; it is ad-hoc signed, not notarized, and is not MMTVL. (Or: you run it yourself in the
+   mini's Terminal; or: skip the mini and ask the issue's reporter to run it.)
+3. **If your TV sends no keys (gate A):** build it anyway behind the default-off setting, verify what can be
+   verified (the standby step, the tests), and ask the reporter to test a Dev or release build. (Or: stop after
+   step 2 and answer the issue with what was found.)
+4. **Dev build at step 12:** one `release.sh --dev` run (you, in Terminal) and `deploy-mm.sh --dev`; yes or no,
+   asked again when the run gets there.
+5. **Replying on issue #25:** the run drafts the comment and posts only after you approve the text. (Or: you
+   post it.)
+6. **Release:** none in this plan; M23 ships with the next production release. (Or: cut one after the merge.)
+
+## Deviations & questions
+
+Executors append here: the date, the step, what happened, what is needed.
+
+## Pending approvals
+
+| # | Date | Step | What was chosen without asking | Status |
+|---|---|---|---|---|
