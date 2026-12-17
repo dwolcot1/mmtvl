@@ -736,7 +736,7 @@ Executors append here: the date, the step, what happened, what is needed.
   - **D and E** (30 minutes of Live TV with the listener on; the TV's own power-off) are taken with Dev build 60
     and the setting on (step 12's checks 7 and 9).
 - **2026-12-16, step 12 — TV checks on Dev build 60 (the user at the TV; setting on, Status "Listening").**
-  - Check 4: Home learned on **Exit** (`2C`, "TV Remote Clear"); works. Checks 1, 2, 3, 5: good (home screen, Live
+  - Check 4: Home learned on the **Red** key (`72`; corrected by the user 2026-12-17, this said Exit before); works. Checks 1, 2, 3, 5: good (home screen, Live
     TV keys, Home from Live TV and Plex, arrows and OK in Plex HTPC). The Siri Remote and the phone still work
     (first half of check 9). Check 8 (the Siri Remote's Power off and on): good.
   - Check 7 (TV off with its own remote during Live TV): MMTVL logged "TV turned off with its own remote; stopping
@@ -766,7 +766,7 @@ Executors append here: the date, the step, what happened, what is needed.
   - Check 6 (a dimmed still screen wakes on the first press) was not tried.
   - Afterwards: `scripts/deploy-mm.sh --switch prod` ("MMTVL 1.4.1 build 52 is running"), the probe removed from
     the mini's `/tmp`. MMTVL Dev build 60 stays installed beside production, with Use TV Remote on and Home learned
-    on Exit in Dev's own settings (the next Dev sync overwrites them).
+    on the Red key in Dev's own settings (the next Dev sync overwrites them).
 
 ## Pending approvals
 
