@@ -2,16 +2,16 @@
 
 ## Status
 
-**Overall: 🔵 In progress 2026-12-17** · 2 / 10 steps
+**Overall: 🔵 In progress 2026-12-17** · 5 / 10 steps
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
 | 1 | Check Dependabot's PR #24 (cross-spawn 7.1.2) locally: diff, integrity, gates | implementer, security | ✅ | ✅ PASS | Read-only, no commit. 752 local tests, 129 release files; security: no medium+ |
 | 2 | Squash-merge PR #24; read back alerts #4 and #6 | release | ✅ | – | R1 yes · `5a39428` (PR #24 MERGED); alerts 4 and 6 `fixed`, only 5 open |
-| 3 | Bump the four pinned tools; gates; compare the compiled app before and after | implementer | 🔵 | ⬜ | |
-| 4 | Security review of the lockfile diff (new and changed packages) | security | ⬜ | – | |
-| 5 | Docs: `CLAUDE.md`, `roku/README.md`, master plan | doc | ⬜ | – | |
-| 6 | PR for steps 3–5, squash-merge | release | ⬜ | – | R2 |
+| 3 | Bump the four pinned tools; gates; compare the compiled app before and after | implementer | ✅ | ✅ PASS | `cdff346` · release app byte-identical (0 of 129 files), 752 tests, no `.bs` change |
+| 4 | Security review of the lockfile diff (new and changed packages) | security | ✅ | – | No medium+ (2 lows noted below) |
+| 5 | Docs: `CLAUDE.md`, `roku/README.md`, master plan | doc | ✅ | – | With this commit; `roku/README.md` needed no change (no versions in it, bslib still 0.1.1) |
+| 6 | PR for steps 3–5, squash-merge | release | 🔵 | – | R2 |
 | 7 | Dismiss alert #5 (glob) as "not used"; read it back | release | ⬜ | – | R3 |
 | 8 | Final QA: `npm audit`, the open-alert list, every gate on `master` | qa | ⬜ | ⬜ | |
 | 9 | Roku nightly with the new compiler; device check | release, human | ⬜ | – | R4, R5 |
@@ -28,7 +28,7 @@ Legend: ⬜ not started · 🔵 in progress · ✅ done · 🟡 done, pending ap
 
 ## Next session starts here
 
-- **Next step:** 3 (the tool bump), on branch `m25-roku-tools` cut from `origin/master` at this commit. Step 2 done: PR #24 merged as `5a39428`, its branch deleted, alerts 4 and 6 fixed. Step 1 passed on PR #24 merged onto `origin/master` 3888096: **752 local tests, 129 release files** (step 3's baseline; `CLAUDE.md`'s 742 / 127 are from M12 step 25). The run's answers (R1–R7, 2026-12-17) are under *Decisions needed from the user*. Steps run in order, none in parallel (each needs the one before it).
+- **Next step:** 6 (push `m25-roku-tools`, open the PR, squash-merge: R2 allows it, no `.bs` file changed), then 7 (dismiss alert #5, R3 yes), 8, 9 (R4: build nightly 8 regardless, in the main checkout; R5: commit and push it, no deploy or publish). Steps 3–5 are committed on `m25-roku-tools` (`cdff346` + the docs commit). Step 2 done: PR #24 merged as `5a39428`, its branch deleted, alerts 4 and 6 fixed. Step 1 passed on PR #24 merged onto `origin/master` 3888096: **752 local tests, 129 release files** (step 3's baseline; `CLAUDE.md`'s 742 / 127 are from M12 step 25). The run's answers (R1–R7, 2026-12-17) are under *Decisions needed from the user*. Steps run in order, none in parallel (each needs the one before it).
 - **Read:** this plan; `roku/package.json`; `CLAUDE.md` → "Roku (M12)" → Commands and "Versions and nightlies".
 - **Verify with:** `cd roku && npm ci && npm run build && npm run lint && npm run test:local && npm run test:tools && npm run build:release` (the gates), then `npm audit`.
 - **Branches:** step 1 works on a local checkout of PR #24's head (`git fetch origin pull/24/head:m25-pr24`); steps 3–5 on `m25-roku-tools`, cut from `origin/master` **after** step 2's merge. This plan's commit sits on `version-1.6.0` (= `origin/master` + the plan); push it to `master` before cutting (see *Git* in the user's habits: doc commits first, or the squash swallows them).
@@ -124,7 +124,7 @@ Local decisions:
 - [x] **2. Merge PR #24** `[release]` (R1): files: none locally
   - `gh pr merge 24 --squash` (subject as Dependabot wrote it), then `gh pr view 24 --json state,mergeCommit`. If GitHub reports a conflict, comment `@dependabot rebase`, wait for the new head, and repeat step 1 on it.
   - Done when: the PR reads `MERGED`; within a few minutes `gh api 'repos/dwolcot1/mmtvl/dependabot/alerts?state=open' --jq '.[].number'` prints only `5` (alerts 4 and 6 read `fixed`). If they are still open after 15 minutes, record it and go on; step 8 reads them again.
-- [ ] **3. Bump the four tools** `[implementer]`: files: `roku/package.json`, `roku/package-lock.json`
+- [x] **3. Bump the four tools** `[implementer]`: files: `roku/package.json`, `roku/package-lock.json`
   - Branch `m25-roku-tools` from the new `origin/master` (it must contain step 2's merge and this plan).
   - **Before:** `cd roku && npm ci && npm run build:release`, then copy `out/release-staging/` to the scratchpad as `staging-before/` (`out/` is gitignored).
   - `npm install --save-dev --save-exact brighterscript@0.73.10 @rokucommunity/bslint@0.8.50 roku-deploy@3.18.5 brs-node@2.7.3`. `package.json` must show the four exact versions and `rooibos-roku` still `5.17.0`; nothing else changes in it.
@@ -133,11 +133,11 @@ Local decisions:
   - Check `@rokucommunity/bslib` in the lockfile is still 0.1.1; if not, update `roku/licenses/bslib.txt` and `roku/README.md:113`.
   - Read brs-node's release notes 2.7.1–2.7.3 (F4, unverified) and note anything that touches the test runner.
   - Done when: `git status --short` shows only the two files (plus any `.bs` file from the rule above); all gates pass with the local test count not below step 1's and the release file count equal to step 1's; `npm audit` shows no advisory that step 1's didn't; the comparison is written up.
-- [ ] **4. Security review of the lockfile diff** `[security]`: files: none
+- [x] **4. Security review of the lockfile diff** `[security]`: files: none
   - Scope: `git diff origin/master -- roku/package-lock.json roku/package.json`. Report medium and above; stop after one pass.
   - Check: every `resolved` is `https://registry.npmjs.org/…` with an `integrity`; the list of packages added, removed and version-changed (name, old → new, license); no new `hasInstallScript: true` entry (name any); no package moved from `dev: true` to shipped; the four pins' integrity equals `npm view <pkg>@<version> dist.integrity`.
   - Done when: "no medium+" or the findings are fixed and re-reviewed.
-- [ ] **5. Docs** `[doc]`: files: `CLAUDE.md`, `docs/plans/MASTER_PLAN.md`, this plan
+- [x] **5. Docs** `[doc]`: files: `CLAUDE.md`, `docs/plans/MASTER_PLAN.md`, this plan
   - `CLAUDE.md:189`: the four new versions; replace "`npm audit` clean since step 24, log D59" with the true state after this milestone: "`npm audit`: only glob 7 under rooibos-roku (dev only, never reached: Dependabot alert #5 dismissed as not used, M25; run `npm audit` again whenever rooibos-roku, roku-debug or replace-in-file changes)". American English.
   - Master plan: M25's row to *In progress* with the PR numbers.
   - Done when: `grep -n '0\.73\.8\|0\.8\.47\|3\.18\.4\|brs-node 2\.7\.0' CLAUDE.md roku/README.md` prints nothing.
@@ -219,3 +219,12 @@ Executors append here when the plan is wrong or ambiguous: the date, the step, w
 - **2026-12-17, step 1 (done).** PR #24 was behind `master`, so the checks ran on `origin/master` (3888096) with the PR merged in, uncommitted (`m25-pr24-merged`). The diff is exactly F2's three lines. Registry integrity = the lockfile's (F2's "unverified" is settled). Implementer and an independent QA pass (clean `npm ci`): "LOCAL TESTS: 752 passed, 0 failed", test:tools "pass 28 / fail 0", lint clean, "Release build: 129 files, no probe code, no DEBUG memory line", `npm audit` "4 moderate severity vulnerabilities" (glob, replace-in-file, roku-debug, rooibos-roku; no cross-spawn), `npm ls cross-spawn` 7.1.2 only, one copy on disk. **Baseline for step 3: 752 tests, 129 files.**
 - **2026-12-17, step 1, security review:** no medium or above. Lows, for the record: neither cross-spawn 7.0.6 nor 7.1.2 has npm provenance (both published by hand by the same single maintainer; the registry signature over 7.1.2's integrity verifies and the tag `v7.1.2` matches the registry's gitHead); 7.1.0–7.1.2 came out within 9 hours, which matches the advisories they fix; 7.1.2's own `prepare: husky` script never runs for a registry install. The code diff is Windows `cmd.exe` escaping only, plus a file-descriptor close.
 - **2026-12-17, note for step 4:** `npm ci` (npm 11) warns that `fsevents@2.3.3` and `restana@5.2.0` have install scripts not covered by `allowScripts`; present before this milestone.
+- **2026-12-17, step 3: the staging comparison.** All four tools bumped; no fallback used; no `.bs` file changed.
+  - **Release app (`out/release-staging/`): byte-identical, 0 of 129 files differ**, found twice: by the implementer (`diff -r staging-before staging-after && echo IDENTICAL`) and by QA against its own "before", built from a `git archive origin/master` export with its own `npm ci` (old versions confirmed by `npm ls` there: 0.73.8 / 0.8.47 / 3.18.4 / 2.7.0). `source/bslib.brs` and `manifest` identical. So brighterscript 0.73.9's `AND`/`OR` precedence and `??`/ternary short-circuit changes alter no compiled file of this app.
+  - DEBUG app (`out/staging/`, 137 files): one file differs, `probes/build.json`, only its `"built"` timestamp, which `tools/probe-assets.mjs` writes on every build.
+  - The release zips hold the same entries, but their SHA-256 differs between builds of identical trees (**unverified** why; zip entry timestamps are the likely cause. Check: `unzip -v` both and compare the date columns).
+  - Gates after `rm -rf node_modules && npm ci` (lockfile not rewritten), implementer and QA alike: "LOCAL TESTS: 752 passed, 0 failed", test:tools "pass 28 / fail 0", lint clean, "Release build: 129 files, no probe code, no DEBUG memory line", `npm audit` "4 moderate severity vulnerabilities" (the same glob chain).
+  - Lockfile: no package added or removed (500 entries). Version changes, all MIT, none with an install script: brighterscript 0.73.8 → 0.73.10, @rokucommunity/bslint 0.8.47 → 0.8.50, roku-deploy 3.18.4 → 3.18.5 (its `chalk` and `micromatch` edges dropped; both stay for other users), brs-node 2.7.0 → 2.7.3, @lvcabral/upng 2.3.0 → 2.4.0 (through brs-node). `@rokucommunity/bslib` still 0.1.1: the notice and `roku/README.md` are unchanged.
+  - brs-node 2.7.1–2.7.3 notes (F4's unverified item, now read): 2.7.2 changes how `return`/`exit`/`continue`/`goto` unwind (no JavaScript stack trace; `return` passed back as a value), which touches every call under `brs-cli`; the 752 passing tests are the evidence it changed no result. 2.7.1: `SetMessagePort` accepts `invalid`, ISO 8601 fractional seconds; the rest is drawing, SceneGraph and the browser API, which `brs-cli -n` doesn't use. No CLI flag changed.
+- **2026-12-17, step 4, security review of the lockfile diff:** no medium or above. Every `resolved` is registry.npmjs.org with an integrity; each changed package's lockfile integrity equals the registry's and its registry signature verifies; no new `hasInstallScript` (only the existing `fsevents`, `restana`); every entry is still `dev: true`. The three rokucommunity packages keep SLSA provenance from their GitHub Actions release workflow. Code diffs read (never run) match the release notes. Lows: `brs-node` and `@lvcabral/upng` have no npm provenance, before or after (one maintainer, by hand); roku-deploy 3.18.5 parses the manifest with an anchored regex that allows empty values (a behavior change the gates and `npm run version` exercise, not a security issue). Not done: a full Sigstore check (`npm audit signatures` in `roku/`).
+- **2026-12-17, step 5:** `CLAUDE.md`'s "(742 at step 25)" and "(127 at step 25)" are left as they are: true for that step; today's counts are 752 and 129.
