@@ -245,8 +245,21 @@ whats_new_items() {
     [[ -f $json && -s $json ]] || fail "No What's New file at ${json}."
     size=$(stat -f %z "$json") || fail "Can't read the size of ${json:t}."
     (( size <= whats_new_max_bytes )) || fail "${json:t} has ${size} bytes; at most ${whats_new_max_bytes}."
-    python3 -I -c 'import json, sys; json.loads(open(sys.argv[1], "rb").read().decode("utf-8"))' "$json" \
-        2> /dev/null || fail "${json:t} isn't UTF-8 JSON."
+    # Real JSON, and no key repeated in any object: plutil takes the last of a repeated key and the app's JSONDecoder
+    # the first, so the feed could say something the bundled notes don't (security L-1). Exit 3: a repeated key.
+    local json_rc=0
+    python3 -I -c 'import json, sys
+def pairs(items):
+    keys = [k for k, _ in items]
+    if len(keys) != len(set(keys)):
+        sys.exit(3)
+    return dict(items)
+try:
+    json.loads(open(sys.argv[1], "rb").read().decode("utf-8"), object_pairs_hook=pairs)
+except ValueError:
+    sys.exit(1)' "$json" 2> /dev/null || json_rc=$?
+    (( json_rc != 3 )) || fail "${json:t} repeats a key in one of its objects."
+    (( json_rc == 0 )) || fail "${json:t} isn't UTF-8 JSON."
     count=$(plutil -extract releases raw -expect array -o - "$json" 2> /dev/null) \
         || fail "${json:t} has no \"releases\" array."
     [[ $count == <-> ]] || fail "Can't count the releases in ${json:t}."

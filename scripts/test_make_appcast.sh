@@ -164,6 +164,12 @@ plist_notes "$tmp/xml.plist" FMT_XML 'A good note.'
 notes_refused "a binary plist holding a NUL and markup" "@$tmp/binary.plist"
 notes_refused "an XML plist with good content" "@$tmp/xml.plist"
 notes_refused "an item with a NUL" '{"releases": [{"version": "1.4.0", "items": ["Hi\u0000x"]}]}'
+# Security L-1: a key repeated in any object (plutil reads the last, the app's JSONDecoder the first).
+notes_refused "a repeated items key" \
+    '{"releases": [{"version": "1.4.0", "items": ["Good one."], "items": ["Other one."]}]}'
+notes_refused "a repeated version key" '{"releases": [{"version": "1.3.0", "version": "1.4.0", "items": ["Good one."]}]}'
+notes_refused "a repeated releases key" \
+    '{"releases": [{"version": "1.4.0", "items": ["Good one."]}], "releases": [{"version": "1.4.0", "items": ["Other one."]}]}'
 notes_refused "a blank item" "$(whats_new 1.4.0 " ")"
 notes_refused "an item with a leading space" "$(whats_new 1.4.0 " x")"
 notes_refused "an item with a trailing space" "$(whats_new 1.4.0 "x ")"

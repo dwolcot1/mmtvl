@@ -226,6 +226,18 @@ plist_notes "$tmp/wn-xml.json" FMT_XML 'A good note.'
 run check_whats_new "$tmp/wn-xml.json" 2.0.0
 check "check_whats_new: an XML plist with good content fails" "$rc" 1
 check "an XML plist: says it isn't JSON" "$([[ $err == *"isn't UTF-8 JSON"* ]] && echo yes)" yes
+# Security L-1: a key repeated in any object (plutil reads the last, the app's JSONDecoder the first).
+wn_dup() {  # $1: description, $2: JSON text
+    wn_refused "$1" "$2"
+    check "check_whats_new: $1 says a key is repeated" "$([[ $err == *"wn-bad.json repeats a key"* ]] && echo yes)" yes
+    check "check_whats_new: $1 names no value" "$([[ $err == *"Good one"* || $err == *"Other one"* ]] && echo named || echo none)" none
+}
+wn_dup "a repeated items key" '{"releases": [{"version": "2.0.0", "items": ["Good one."], "items": ["Other one."]}]}'
+wn_dup "a repeated version key" '{"releases": [{"version": "1.0.0", "version": "2.0.0", "items": ["Good one."]}]}'
+wn_dup "a repeated releases key" '{"releases": [{"version": "2.0.0", "items": ["Good one."]}], "releases": [{"version": "2.0.0", "items": ["Other one."]}]}'
+wn_dup "a repeated key in a nested object" '{"releases": [{"version": "2.0.0", "items": ["Good one."], "x": {"a": 1, "a": 2}}]}'
+run check_whats_new "$repo/MMTVL/Updates/whats-new.json" "$project_version"
+check "the real whats-new.json still passes the repeated-key check" "$rc" 0
 # QA finding 2: blank items and spaces at either end (stricter than ReleaseNotes.isPlain).
 wn_refused "a blank item" '{"releases": [{"version": "2.0.0", "items": [" "]}]}'
 wn_refused "an item with a leading space" '{"releases": [{"version": "2.0.0", "items": [" x"]}]}'
