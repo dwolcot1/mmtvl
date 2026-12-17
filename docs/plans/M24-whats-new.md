@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress 2026-12-17** · 8 / 14 steps
+**Overall: 🔵 In progress 2026-12-17** · 10 / 14 steps
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -13,10 +13,10 @@
 | 5 | The panel's view: `UpdatePromptView`, Theme tokens, `-whatsNewPreview` | designer | 🟡 | ✅ | c5231fd · P4 · Clear glass not captured: 👤 |
 | 6 | The router: presenting, routing, the PIN for Update Now | implementer, security | 🟡 | ✅ | da88871 · P5 · security: no medium+ |
 | 7 | `WhatsNewController` and AppDelegate wiring | implementer | 🟡 | ✅ | 3545aac · P6 |
-| 8 | Settings → System → Software Update → What's New | implementer | 🔵 | ⬜ | |
+| 8 | Settings → System → Software Update → What's New | implementer | ✅ | ✅ | e38442f |
 | 9 | The scripts: notes in the appcast, the release check | implementer, security | 🟡 | ✅ | 177602e · P3 · security: no medium+ |
-| 10 | Docs: `CLAUDE.md`, README, master plan | doc | ⬜ | – | |
-| 11 | Final QA and security review | qa, security | ⬜ | ⬜ | |
+| 10 | Docs: `CLAUDE.md`, README, master plan | doc | ✅ | – | with this commit; the master plan row turns Done at close-out |
+| 11 | Final QA and security review | qa, security | 🔵 | ⬜ | |
 | 12 | Dev build on the mini; checks on the TV | human, release | ⏭️ | – | No Dev build (R2, 2026-12-17); the TV checks are done by the user after the run, on the 1.6.0 release |
 | 13 | Close-out: PR, merge on green, archive the plan | release, doc | ⬜ | – | |
 | 14 | Release 1.6.0 (R3, added 2026-12-17): Version commit with the notes entry, `scripts/release.sh`, push, tag, publish | release | ⬜ | – | |
@@ -32,7 +32,7 @@ Legend: ⬜ not started · 🔵 in progress · ✅ done · 🟡 done, pending ap
 
 ## Next session starts here
 
-- **Next step:** 8 (the Settings row), then 10 (docs), 11, 13, 14. Committed: 1 (e8f4e53), 2 (0ae4db1), 3 (8cae470), 4 (505c103), 5 (c5231fd), 6 (da88871), 7 (3545aac), 9 (177602e). Nothing is in a worktree.
+- **Next step:** 11 (final QA and security review over `origin/master...HEAD`), then 13 (PR, merge on green, archive), then 14 (release 1.6.0). Steps 1–10 are committed (12 skipped). Nothing is in a worktree.
 - **Read:** this plan; `MMTVL/Updates/UpdateStatus.swift`, `MMTVL/Updates/SparkleBridge.swift`, `MMTVL/Launcher/PowerMenu.swift` (the pattern every new pure type follows).
 - **Verify with:** `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test` (the last line must read "Test run with N tests … passed").
 - **Branch:** `m24-whats-new`, cut 2026-12-17 from `docs-1.5.0` (`origin/master` + this plan's commit, which travels in the PR).
@@ -372,7 +372,7 @@ Every step ends with the full suite green (`xcodebuild -project MMTVL.xcodeproj 
   - As in *The controller* and *AppDelegate*. The state file is saved on every change; a failed save is logged (category `Updater`) and the in-memory state still applies for this run.
   - Done when: `WhatsNewControllerTests` pass, and by hand on this Mac: `open build/Build/Products/Debug/MMTVL.app --args -windowed YES -updatePreview available` shows the update popup about 3 s after the home screen appears; What's New shows the sample notes; Later closes it; a relaunch with the same arguments shows no popup (the fake update's key is remembered in `~/Library/Application Support/MMTVL/whats-new-state.json`); deleting that file's `promptedUpdate` shows it again. Quote the `Updater` log lines.
 
-- [ ] **8. Settings → Software Update → What's New** `[implementer]`: files: `MMTVL/Settings/SettingsEnvironment.swift`, `SettingsTypes.swift`, `SettingsModel.swift`, `SettingsModel+Pages.swift`, `MMTVL/App/AppDelegate.swift`, `MMTVLTests/SettingsModelTests.swift`, `MMTVLTests/SettingsTestSupport.swift`
+- [x] **8. Settings → Software Update → What's New** `[implementer]`: files: `MMTVL/Settings/SettingsEnvironment.swift`, `SettingsTypes.swift`, `SettingsModel.swift`, `SettingsModel+Pages.swift`, `MMTVL/App/AppDelegate.swift`, `MMTVLTests/SettingsModelTests.swift`, `MMTVLTests/SettingsTestSupport.swift`
   - As in *Settings*. The row shows in every updater state, also "Updates Are Off".
   - Done when: `softwareUpdateHasWhatsNewRow`, `softwareUpdateHidesWhatsNewWithoutNotes` and `whatsNewRowCallsTheEnvironment` pass; by hand, `-settingsDemo "system/softwareUpdate"` shows the row and Select opens the panel over Settings.
 
@@ -381,7 +381,7 @@ Every step ends with the full suite green (`xcodebuild -project MMTVL.xcodeproj 
   - Security focus: nothing from the JSON reaches the XML or a shell word unchecked; the pattern is applied to the whole item (anchored), and the JSON is never `eval`ed or sourced.
   - Done when: `zsh scripts/test_variant.sh && zsh scripts/test_release_checks.sh && zsh scripts/test_make_appcast.sh` all print their "passed" lines with the new checks counted, and `xmllint --noout` accepts a feed made from the real `whats-new.json`.
 
-- [ ] **10. Docs** `[doc]`: files: `CLAUDE.md`, `README.md`, `docs/plans/MASTER_PLAN.md`
+- [x] **10. Docs** `[doc]`: files: `CLAUDE.md`, `README.md`, `docs/plans/MASTER_PLAN.md`
   - `CLAUDE.md`: under the config files, `whats-new-state.json` (keys, "safe to delete; delete it to see the after-update notes again", not copied by the Dev sync); in the M15 text and the release notes, that the appcast now carries a plain-text description taken from the zip's `whats-new.json`; in the **release checklist**: "add the version's entry to `MMTVL/Updates/whats-new.json` in the Version commit (at most 6 plain sentences, the user approves the wording)"; `-whatsNewPreview` next to `-updatePreview`; the `Updater` log lines; a short "What's New (M24, D70)" convention paragraph with the rules L2, L3, L7, L9.
   - `README.md`: one or two sentences under software updates.
   - Master plan: M24 → Done when the run reaches close-out; D70 is already there.
@@ -484,3 +484,5 @@ Executors append here when the plan is wrong or ambiguous: the date, the step, w
 - **2026-12-17, step 5:** QA PASS (Debug and Staging build; full suite: "Test run with 2388 tests in 206 suites passed"; the four preview states launched and logged; no state or settings written). Off-screen renders (Glass Solid only) show six two-line notes fitting the 1080 canvas (panel y 100–980), so `maxItems` stays 6. **Not verified:** Glass Clear (`ImageRenderer` drops `.glassEffect`, and this shell has no Screen Recording permission), Reduce Transparency live, and the look on the TV: for the user. Minor, left: the home tiles show faintly through the Solid panel's lower part (the existing `solidPanelFill`, as in the tile menu); the title has `lineLimit(1)`. `AppRouter.swift` holds a temporary hook (state, `showWhatsNewPreviewIfAsked()` from `init`, an overlay without input) that steps 6 and 7 replace.
 - **2026-12-17, step 6:** QA PASS; after the fix round the orchestrator ran the full suite: "Test run with 2419 tests in 207 suites passed" (31 router tests). Security review: nothing at medium or above; with a PIN set, every path to `onInstallUpdate` goes through `requestPIN(.installUpdate)` with the shared, escalating lockout, and `hasPIN` is read live when Update Now is chosen. Fixed from the lows: the `showWhatsNew` screen guard; tests for a PIN set or removed while the panel is open and for Home within the grace period. **Open lows for the user:** (L-a, existing behavior) `PINFlow` verifies any code when the stored PIN reads as nil, and `hasPIN` and `requestPIN` read the Keychain separately, so a transient Keychain failure between the two would accept any code, now for Update Now too; (L-e) a device that sends a command at least every 3 s keeps the popup from showing, and Back answers it as Later (Settings → Software Update still offers the install). Passed to step 7: the `.updateNow` answer arrives before the PIN, so the controller must never install on an answer, only `onInstallUpdate` does; `install()` after the PIN must do nothing when no update is on offer any more; the preview must never overwrite the real hooks. Minor, left: a click on a row has no dim guard of its own (the dim overlay takes clicks; same as the tile menu); the mouse wheel moves home focus under the panel (same as the other menus). Not exercised by hand: key presses in the running app (`osascript` isn't allowed to send keystrokes here).
 - **2026-12-17, step 7:** QA PASS; full suite: "Test run with 2445 tests in 208 suites passed"; Debug, Staging and (signing off) Release build. Launches on this Mac, read from the `Updater` log and the state file: no state → "What's New: 1.5.0 shown (after the update)" about 3.1 s after it became due, before any update popup; `seenVersion` 1.5.0 → "Update popup: 1.5.0 build 60 shown" about 3.1 s after the update was found; `promptedUpdate` "1.5.0+60" → no popup in 12 s; `-whatsNewPreview update` → shown, no state file written. The user's `whats-new-state.json` (absent before) was removed again. **Not exercised (no key presses possible here), for the user:** What's New shows the notes, Back, Later writes `promptedUpdate`, OK writes `seenVersion`, Update Now with and without a PIN. Minors, left: `(.afterUpdate, .ok)` sets `seenVersion` without the `isNewer` guard (as the plan's table; it can't go backwards today); a failed save logs on every attempt, not once per run.
+- **2026-12-17, step 8:** QA PASS, no findings; full suite: "Test run with 2448 tests in 208 suites passed"; Debug and Staging build. Following the plan's row order, the Software Update page now opens focused on **What's New** (the first action row) and no longer on Check Now / Install; noted for the user (alternative: the row after the status and install rows). **Not verified:** the row on screen and Select opening the panel over Settings (no screenshot or key presses possible here).
+- **2026-12-17, step 10:** `CLAUDE.md` (the What's New paragraph, `whats-new-state.json`, the feed description and the notes check in the release text, the release checklist line, `-whatsNewPreview`, the log lines) and `README.md` (Updates). `gitleaks dir … docs`: no leaks found.
