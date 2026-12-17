@@ -183,6 +183,12 @@ final class AppRouter {
     private(set) var movingTileID: String?
     /// The edit rows show a lock: a PIN was set when the menu opened.
     private(set) var tileMenuShowsPINLock = false
+    // M24 step 5 hook: step 6 replaces this. Only what `updatePromptOverlay` draws, set by the Debug/Dev preview
+    // below; no routing, answers, PIN or still-screen handling yet.
+    /// M24 (D70): the update popup or the What's New panel.
+    private(set) var updatePrompt: UpdatePrompt?
+    /// Update Now shows a lock: a PIN was set when the panel opened.
+    private(set) var updatePromptShowsPINLock = false
     /// M7m L7: the tile menu's Quit or Restart while it waits for the app to quit (tests await it).
     @ObservationIgnored private(set) var tileMenuTask: Task<Void, Never>?
     /// M7m L11: a short message over any app (AppDelegate's default: `OverlayToast`; tests record it).
@@ -247,7 +253,26 @@ final class AppRouter {
         updateStillness()
         updateIdleTicks()
         observeLiveTVVideo()
+        #if DEBUG || MMTVL_DEV
+        showWhatsNewPreviewIfAsked()
+        #endif
     }
+
+    #if DEBUG || MMTVL_DEV
+    /// M24 step 5 hook: step 6 replaces this (step 7 moves the flag to the controller). `-whatsNewPreview <state>`
+    /// (L14) shows the panel on the home screen 2 s after launch, for screenshots; commands don't reach it yet.
+    private func showWhatsNewPreviewIfAsked() {
+        guard let state = WhatsNewPreview.requested else { return }
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            guard let self else { return }
+            if let style = WhatsNewPreview.requestedGlassStyle { glassStyle = style }
+            updatePromptShowsPINLock = hasPINCache || WhatsNewPreview.showsPINLock
+            updatePrompt = UpdatePrompt(WhatsNewPreview.kind(for: state), installedVersion: AppVersion.current.version)
+            Self.logger.notice("What's New preview: \(state.rawValue, privacy: .public)")
+        }
+    }
+    #endif
 
     /// Replaces the tiles (Settings edits), keeping focus on the same tile where possible.
     func setItems(_ newItems: [LaunchItem]) {
@@ -1607,6 +1632,8 @@ struct LauncherRootView: View {
             screenBody
             // M7m L5: over the home screen, under the power menu.
             tileMenuOverlay
+            // M24: over the home screen (and Settings, L13), under the power menu.
+            updatePromptOverlay
             // M7h L15: above every screen, YouTube and Live TV (outside the canvas) included.
             powerMenuOverlay
             // M7m L18: the idle dimmer, above everything (the power menu too); a click on it only wakes (L19).
@@ -1645,6 +1672,24 @@ struct LauncherRootView: View {
             }
         }
         .animation(Theme.menuFadeAnimation, value: router.tileMenu == nil)
+    }
+
+    /// M24 step 5 hook: step 6 replaces this (it adds `onHover` / `onChoose`). Drawn like the tile menu: the dim over
+    /// the whole window, the panel on the scaled canvas, the same fade.
+    private var updatePromptOverlay: some View {
+        ZStack {
+            if let prompt = router.updatePrompt {
+                GeometryReader { geometry in
+                    Theme.menuDim
+                    UpdatePromptView(prompt: prompt, hasPIN: router.updatePromptShowsPINLock)
+                        .scaleEffect(Theme.scale(for: geometry.size))
+                        .frame(width: geometry.size.width, height: geometry.size.height)
+                }
+                .ignoresSafeArea()
+                .transition(.opacity)
+            }
+        }
+        .animation(Theme.menuFadeAnimation, value: router.updatePrompt == nil)
     }
 
     /// Fades in and out by itself; screen changes underneath aren't animated with it (QA Q4).
