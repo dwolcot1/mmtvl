@@ -6,7 +6,7 @@
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
-| 1 | Check Dependabot's PR #24 (cross-spawn 7.1.2) locally: diff, integrity, gates | implementer, security | ⬜ | ⬜ | |
+| 1 | Check Dependabot's PR #24 (cross-spawn 7.1.2) locally: diff, integrity, gates | implementer, security | 🔵 | ⬜ | |
 | 2 | Squash-merge PR #24; read back alerts #4 and #6 | release | ⬜ | – | R1 |
 | 3 | Bump the four pinned tools; gates; compare the compiled app before and after | implementer | ⬜ | ⬜ | |
 | 4 | Security review of the lockfile diff (new and changed packages) | security | ⬜ | – | |
