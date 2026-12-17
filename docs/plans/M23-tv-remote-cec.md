@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress 2026-12-16** · 10 / 13 steps done · [issue #25](https://github.com/dwolcot1/mmtvl/issues/25)
+**Overall: 🟡 Awaiting approval 2026-12-16** · 11 / 13 steps done (2 and 12 wait for the user at the TV) · [issue #25](https://github.com/dwolcot1/mmtvl/issues/25)
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -16,9 +16,9 @@
 | 8 | TV standby: stop playback and go home | implementer | ✅ | ✅ | `18e1ef8` |
 | 8a | **Added in the run:** the PIN lockout escalates (security medium from step 6; pending approval 3) | implementer, security | 🟡 | ✅ | `63d17a7`; pending approval 3 |
 | 9 | Settings → Remote & Input → TV Remote; learning a TV button | implementer | 🟡 | ✅ | `c31ffb3`; pending approval 4 ("Starting…"); the look in `-windowed` is a 👤 check |
-| 10 | Docs: `CLAUDE.md`, README, master plan | doc | ✅ | – | with this commit |
-| 11 | Final QA and security review | qa, security | 🔵 | ⬜ | |
-| 12 | Dev build on the mini; TV checks; close-out | human, release | ⬜ | – | |
+| 10 | Docs: `CLAUDE.md`, README, master plan | doc | ✅ | – | `7916cf5` |
+| 11 | Final QA and security review | qa, security | ✅ | ✅ | QA PASS (2339 tests); security: nothing at medium or above; gitleaks clean |
+| 12 | Dev build on the mini; TV checks; close-out | human, release | 👤 | – | not in this run (each action needs a new yes) |
 
 Legend: ⬜ not started · 🔵 in progress · ✅ done · 🟡 done, pending approval · 🔴 blocked · 👤 waits for the user · ⏭️ skipped
 
@@ -31,10 +31,14 @@ Legend: ⬜ not started · 🔵 in progress · ✅ done · 🟡 done, pending ap
 
 > **Next session starts here:** step 1 is done (the probe is in `build/probes/`, gitignored: rebuild it with step 1's
 > `swiftc` line if `build/` was cleaned; the source is not in git). Step 2 (👤, the user at the TV) is **after** the
-> build: steps 3–9 are built ahead on the plan's assumptions (run decision, 2026-12-16). Steps 3 (`692b9f5`), 4 (`55724d4`), 5 (`955abe2`)
+> build: steps 3–9 are built ahead on the plan's assumptions (run decision, 2026-12-16). Steps 3 (`692b9f5`), 4 (`55724d4`), 5 (`955abe2`),
 > 6 (`3c2b3db`), 7 (`69ef6e6`), 8 (`18e1ef8`), **8a** (`63d17a7`, added: the PIN lockout), 9 (`c31ffb3`) and 10
-> (docs) are done; step 11 (final QA and the security review over `85f1cf4...HEAD`) is in progress. After it: the
-> user's approvals (*Pending approvals*), step 2 at the TV, then step 12, one at a time (no parallel worktrees: see *Deviations*).
+> (docs, `7916cf5`) and 11 (final QA and security review) are done: **the code is built and waits for the user.**
+> Next, in this order: (1) the user's answers to *Pending approvals* 1–4; (2) the look at the Settings page in
+> `-windowed YES` (step 9's 👤 check); (3) step 2 at the TV with `build/probes/cec-listen` (rebuild it from step 1's
+> line if `build/` was cleaned; if the source is gone too, step 1 runs again), then any change its gates ask for
+> (`repeatsWhileHeld`, `listenInterval`, the L7 codes); (4) step 12, each outward action with a new yes (push
+> `master`, the Dev build, the PR, the reply on issue #25: not drafted yet, it needs the TV results), one at a time (no parallel worktrees: see *Deviations*).
 > Verify code steps with `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test`.
 
 ## Goal
@@ -507,7 +511,7 @@ last-seen frame equal to what is in the buffer, so the tick doesn't deliver the 
   - README: one line under the remotes it lists, with "off by default" and "depends on the TV".
   - Master plan: M23's row, and D69 if the wording changed during the run.
   - Done when: `git diff` shows only those files; no address, MAC or host name in them.
-- [ ] **11. Final QA and security review** `[qa]` `[security]`
+- [x] **11. Final QA and security review** `[qa]` `[security]`
   - QA: the full suite, quoted result line; the default-off path makes no listener; a Debug run in `-windowed YES`.
   - Security review (threshold: medium and above block): the listener is read-only (no new write path, fence
     untouched, `CECFrame.allowed` untouched); input injection from the bus (L4, L9, the standby throttle, nothing
@@ -696,6 +700,17 @@ Executors append here: the date, the step, what happened, what is needed.
   revision 4.
 - **2026-12-16, step 10 — done.** `CLAUDE.md` (the TV remote paragraph, `tvRemoteEnabled`, the `cec` trigger and
   revision 4, the log line), README (one line), master plan (D69: what was built, and D20's escalating lockout).
+- **2026-12-16, step 11 — done.** Final QA PASS over `85f1cf4...HEAD`: "✔ Test run with 2339 tests in 202 suites
+  passed"; the Staging (MMTVL Dev) configuration builds; `test_variant.sh` 143, `test_release_checks.sh` 72,
+  `test_make_appcast.sh` 50 checks passed; a windowed Debug run with the default settings logged no CEC line at
+  launch or quit; nothing under `roku/`, `scripts/` or the Xcode project changed. Security review: nothing at
+  medium or above; gitleaks "20 commits scanned … no leaks found". Done about the findings: `CLAUDE.md`'s log
+  comment now lists every notice and info line; the lockout's cost to the owner and "any HDMI device can press
+  these buttons" are written in `CLAUDE.md` and the README (security lows L-A, L-B). **Left for the user:** the
+  Settings page's own description doesn't carry that warning (a planned string; one sentence if wanted); Last
+  Button and learning accept forged frames like real ones (L-C); and the lows listed under steps 6 and 7.
+  **Not verified by anyone:** the TV Remote page on screen (no agent could capture or drive the window), and
+  everything that needs the TV (steps 2 and 12).
 
 ## Pending approvals
 
@@ -703,5 +718,5 @@ Executors append here: the date, the step, what happened, what is needed.
 |---|---|---|---|---|
 | 1 | 2026-12-16 | 3 | Reads that fail twice in a row back off from 25 ms to 2 s retries (the plan says always 25 ms). Alternative: the plan's 25 ms always (an IOKit reopen 40×/s while the tunnel is broken). Overriding: one constant and one test. | Open |
 | 2 | 2026-12-16 | 4 | `CECRemoteFrame.parse` accepts Released and Standby with extra trailing bytes (up to 16 in all). Alternative: exactly 2 bytes, as the plan writes them. Overriding: one line each and one test. | Open |
-| 3 | 2026-12-16 | 6 → 8a | A security medium on the feature (forged CEC key frames can guess the PIN unattended, ~17 h for 4 digits) is answered by a new step 8a: the PIN lockout escalates (60 s, 5 min, 15 min, 1 h) for every input source. Alternatives: the PIN screen ignores TV-remote keys; leave the flat 60 s lockout and document the risk (the setting is opt-in). Overriding: revert step 8a's commit. | Open |
+| 3 | 2026-12-16 | 6 → 8a | A security medium on the feature (forged CEC key frames can guess the PIN unattended, ~17 h for 4 digits) is answered by a new step 8a: the PIN lockout escalates (60 s, 5 min, 15 min, 1 h) for every input source. It applies to everyone, also with the TV remote off. **The cost:** a device that keeps entering wrong PINs, or a child with any remote, can keep Settings, Exit to Desktop, ⌘Q and the power menu's Relaunch/Restart locked for up to 1 h at a time (ways out: unplug the device, CEC off on the TV, or SSH). With it, guessing a 4-digit PIN takes about 6 weeks on average instead of 17 h. Alternatives: the PIN screen ignores TV-remote keys; escalate only while Use TV Remote is on; leave the flat 60 s lockout and document the risk (the setting is opt-in). Overriding: revert `63d17a7` (step 6's medium then stands). | Open |
 | 4 | 2026-12-16 | 9 | The TV Remote page's Status shows "Starting…" until the listener's first report. Alternatives: no Status row until it reports; "Listening" at once. Overriding: one string and one test. | Open |
