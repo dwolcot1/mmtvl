@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress 2026-12-16** · 7 / 13 steps done · [issue #25](https://github.com/dwolcot1/mmtvl/issues/25)
+**Overall: 🔵 In progress 2026-12-16** · 8 / 13 steps done · [issue #25](https://github.com/dwolcot1/mmtvl/issues/25)
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -14,8 +14,8 @@
 | 6 | `CECKeyHold` and `CECRemoteInput`: presses become commands | implementer, security | ✅ | ✅ | `3c2b3db`; security: nothing at medium or above in the diff |
 | 7 | Wire it up: `tvRemoteEnabled`, AppDelegate, hot-plug | implementer, security | ✅ | ✅ | `69ef6e6`; security: nothing at medium or above |
 | 8 | TV standby: stop playback and go home | implementer | ✅ | ✅ | `18e1ef8` |
-| 8a | **Added in the run:** the PIN lockout escalates (security medium from step 6; pending approval 3) | implementer, security | 🔵 | ⬜ | |
-| 9 | Settings → Remote & Input → TV Remote; learning a TV button | implementer | ⬜ | ⬜ | |
+| 8a | **Added in the run:** the PIN lockout escalates (security medium from step 6; pending approval 3) | implementer, security | 🟡 | ✅ | `63d17a7`; pending approval 3 |
+| 9 | Settings → Remote & Input → TV Remote; learning a TV button | implementer | 🔵 | ⬜ | |
 | 10 | Docs: `CLAUDE.md`, README, master plan | doc | ⬜ | – | |
 | 11 | Final QA and security review | qa, security | ⬜ | ⬜ | |
 | 12 | Dev build on the mini; TV checks; close-out | human, release | ⬜ | – | |
@@ -32,8 +32,8 @@ Legend: ⬜ not started · 🔵 in progress · ✅ done · 🟡 done, pending ap
 > **Next session starts here:** step 1 is done (the probe is in `build/probes/`, gitignored: rebuild it with step 1's
 > `swiftc` line if `build/` was cleaned; the source is not in git). Step 2 (👤, the user at the TV) is **after** the
 > build: steps 3–9 are built ahead on the plan's assumptions (run decision, 2026-12-16). Steps 3 (`692b9f5`), 4 (`55724d4`), 5 (`955abe2`)
-> 6 (`3c2b3db`), 7 (`69ef6e6`) and 8 (`18e1ef8`) are done; step **8a** (added: the PIN lockout) is in progress in
-> this tree; then 9, 10, 11 in order, one at a time (no parallel worktrees: see *Deviations*).
+> 6 (`3c2b3db`), 7 (`69ef6e6`), 8 (`18e1ef8`) and **8a** (`63d17a7`, added: the PIN lockout) are done; step 9 is in
+> progress in this tree; then 10, 11, one at a time (no parallel worktrees: see *Deviations*).
 > Verify code steps with `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test`.
 
 ## Goal
@@ -467,7 +467,7 @@ last-seen frame equal to what is in the buffer, so the tick doesn't deliver the 
   - Tests: `aStandbyGoesHomeOnce`; `aStandbyWithin30SecondsOfOwnPowerOffIsIgnored`;
     `aSecondStandbyWithin60SecondsIsIgnored`.
   - Done when: the suite passes.
-- [ ] **8a. The PIN lockout escalates** `[implementer]` `[security]` (added 2026-12-16 from step 6's security
+- [x] **8a. The PIN lockout escalates** `[implementer]` `[security]` (added 2026-12-16 from step 6's security
   review; pending approval 3): files: `MMTVL/PIN/PINFlow.swift`, its tests
   - Why: CEC has no sender authentication. With Use TV Remote on, any HDMI device can forge the TV's key frames, also
     while the TV shows another input or is off, and try PINs with the arrows and Select. The lockout is a flat 5
@@ -674,6 +674,12 @@ Executors append here: the date, the step, what happened, what is needed.
   notice and goes home with reason "receiverOff" (the CEC notice comes just before it); when the TV's Standby and a
   receiver's own power-off both arrive, both watches may act (each has its own 60 s limit), which is harmless
   (the second run finds MMTVL already home).
+- **2026-12-16, step 8a — done, 2332 tests pass (`63d17a7`).** QA PASS. The lockout was already one shared state
+  (`AppRouter.pinLockout`, copied into every PIN screen and back), so every prompt and every input source share the
+  escalation; only a correct PIN (or a relaunch) resets it; no decay. `PINEntryModel.swift` changed too (the text:
+  "… in N s." up to 60 s as before, "… in N min." above, rounded up). `recordFailure` now ignores tries while
+  locked (the screen already refused them). No existing test changed. QA minor, as before this change: the lock
+  text has no live countdown; it updates on the next key press, which is more noticeable with an hour's lock.
 
 ## Pending approvals
 
