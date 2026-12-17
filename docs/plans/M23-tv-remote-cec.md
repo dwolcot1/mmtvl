@@ -2,12 +2,12 @@
 
 ## Status
 
-**Overall: ⬜ Planned 2026-12-16** · 0 / 12 steps done · [issue #25](https://github.com/dwolcot1/mmtvl/issues/25)
+**Overall: 🔵 In progress 2026-12-16** · 0 / 12 steps done · [issue #25](https://github.com/dwolcot1/mmtvl/issues/25)
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
-| 1 | Listen probe: a read-only tool that prints incoming CEC frames | implementer, security | ⬜ | ⬜ | |
-| 2 | Run the probe at the TV; record gates A–F | human | ⬜ | – | |
+| 1 | Listen probe: a read-only tool that prints incoming CEC frames | implementer, security | 🔵 | ⬜ | |
+| 2 | Run the probe at the TV; record gates A–F | human | 👤 | – | after this run (build ahead, 2026-12-16) |
 | 3 | `CECTunnel` listens: read-only RX polling, `CECListening` | implementer, security | ⬜ | ⬜ | |
 | 4 | Frames to events: `CECRemoteFrame`, `CECUICommand` | implementer | ⬜ | ⬜ | |
 | 5 | The `cec` trigger, default buttons, revision 4 | implementer | ⬜ | ⬜ | |
@@ -553,21 +553,34 @@ xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test -o
 
 ## Decisions needed from the user
 
-Asked once at the start of the run; the recommended answer is first.
+Asked once at the start of the run; the recommended answer is first. **All answered 2026-12-16** (the
+`/orchestrate-plan` run's start).
 
-1. **Branch and PR:** one branch (`worktree-m23-cec-remote`), commits per step, one PR at step 12, squash-merged
-   on green after your yes. (Or: a PR per step.)
-2. **The probe on the mini (step 2):** copy the read-only probe binary to the mini's `/tmp` and run it over SSH,
-   with you at the TV; it is ad-hoc signed, not notarized, and is not MMTVL. (Or: you run it yourself in the
-   mini's Terminal; or: skip the mini and ask the issue's reporter to run it.)
-3. **If your TV sends no keys (gate A):** build it anyway behind the default-off setting, verify what can be
-   verified (the standby step, the tests), and ask the reporter to test a Dev or release build. (Or: stop after
-   step 2 and answer the issue with what was found.)
-4. **Dev build at step 12:** one `release.sh --dev` run (you, in Terminal) and `deploy-mm.sh --dev`; yes or no,
-   asked again when the run gets there.
-5. **Replying on issue #25:** the run drafts the comment and posts only after you approve the text. (Or: you
-   post it.)
-6. **Release:** none in this plan; M23 ships with the next production release. (Or: cut one after the merge.)
+1. ~~**Branch and PR:** one branch (`worktree-m23-cec-remote`), commits per step, one PR at step 12, squash-merged
+   on green after your yes. (Or: a PR per step.)~~ **Answer:** one branch, commits per step; **no push and no PR in
+   this run**. The PR comes at step 12, after the Dev build and the TV checks, with a new yes.
+2. ~~**The probe on the mini (step 2):** copy the read-only probe binary to the mini's `/tmp` and run it over SSH,
+   with you at the TV; it is ad-hoc signed, not notarized, and is not MMTVL.~~ **Answer:** yes, copy to `/tmp` over
+   SSH, when the user is at the TV (not during this run).
+3. ~~**If your TV sends no keys (gate A):** build it anyway behind the default-off setting, …~~ **Answer:** build it
+   anyway, verify what can be verified, ask the reporter to test.
+4. ~~**Dev build at step 12:**~~ **Answer:** none in this run; asked again at step 12.
+5. ~~**Replying on issue #25:**~~ **Answer:** the run drafts the comment at close-out; nothing is posted until the
+   user approves the text.
+6. ~~**Release:**~~ **Answer:** none; M23 ships with the next production release.
+
+Run questions (2026-12-16):
+
+- **Step 2 timing:** *build ahead, probe later.* The run builds step 1, then steps 3–9 on the plan's current
+  assumptions (25 ms ticks, the TV sends Released, the L7 codes), overriding "nothing after step 2 is built until
+  gates A–C are recorded". Step 2 stays 👤; if its results differ, the constants or the L7 table change afterwards.
+- **Parallel groups:** step 3 (only `CECTunnel.swift` and its tests) in its own git worktree, beside steps 4 → 5 in
+  this tree (5 uses `CECUICommand.name` from 4). Merge order 4, 5, 3, each re-tested here. Steps 6, 7, 8, 9 in
+  order: each builds on the one before, and 7–9 share `AppDelegate.swift`.
+- **Local `master` is 16 commits ahead of `origin/master`** (M18 plan commits from another session): not pushed by
+  this run; it is pushed before M23's PR is opened, with a yes then.
+- **This run ends after step 11.** Step 12 (Dev build, TV checks, PR, the issue reply's posting, close-out) waits
+  for the user.
 
 ## Deviations & questions
 
