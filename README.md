@@ -13,6 +13,7 @@ A full-screen TV launcher for the Mac, styled after tvOS. Put a Mac on your TV a
 - **YouTube** in its TV interface, with casting from phones
 - **Live TV** from your own IPTV playlist and guides, or an HDHomeRun antenna: guide, search, timeshift, Multiview (up to 5 channels) and My Teams
 - **Remotes:** Siri Remote (buttons and touch surface), phone remote with a trackpad, keyboard, controllers
+- **The TV's own remote** over HDMI-CEC (Settings → Remote & Input → TV Remote; off by default, and whether it works depends on the TV passing its buttons to the Mac)
 - **Receiver and TV control** over serial, network or HDMI-CEC, with a power menu
 - **Kiosk mode** that keeps other apps out, with an optional PIN
 

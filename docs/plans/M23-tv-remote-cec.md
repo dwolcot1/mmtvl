@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress 2026-12-16** · 8 / 13 steps done · [issue #25](https://github.com/dwolcot1/mmtvl/issues/25)
+**Overall: 🔵 In progress 2026-12-16** · 10 / 13 steps done · [issue #25](https://github.com/dwolcot1/mmtvl/issues/25)
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -15,9 +15,9 @@
 | 7 | Wire it up: `tvRemoteEnabled`, AppDelegate, hot-plug | implementer, security | ✅ | ✅ | `69ef6e6`; security: nothing at medium or above |
 | 8 | TV standby: stop playback and go home | implementer | ✅ | ✅ | `18e1ef8` |
 | 8a | **Added in the run:** the PIN lockout escalates (security medium from step 6; pending approval 3) | implementer, security | 🟡 | ✅ | `63d17a7`; pending approval 3 |
-| 9 | Settings → Remote & Input → TV Remote; learning a TV button | implementer | 🔵 | ⬜ | |
-| 10 | Docs: `CLAUDE.md`, README, master plan | doc | ⬜ | – | |
-| 11 | Final QA and security review | qa, security | ⬜ | ⬜ | |
+| 9 | Settings → Remote & Input → TV Remote; learning a TV button | implementer | 🟡 | ✅ | `c31ffb3`; pending approval 4 ("Starting…"); the look in `-windowed` is a 👤 check |
+| 10 | Docs: `CLAUDE.md`, README, master plan | doc | ✅ | – | with this commit |
+| 11 | Final QA and security review | qa, security | 🔵 | ⬜ | |
 | 12 | Dev build on the mini; TV checks; close-out | human, release | ⬜ | – | |
 
 Legend: ⬜ not started · 🔵 in progress · ✅ done · 🟡 done, pending approval · 🔴 blocked · 👤 waits for the user · ⏭️ skipped
@@ -32,8 +32,9 @@ Legend: ⬜ not started · 🔵 in progress · ✅ done · 🟡 done, pending ap
 > **Next session starts here:** step 1 is done (the probe is in `build/probes/`, gitignored: rebuild it with step 1's
 > `swiftc` line if `build/` was cleaned; the source is not in git). Step 2 (👤, the user at the TV) is **after** the
 > build: steps 3–9 are built ahead on the plan's assumptions (run decision, 2026-12-16). Steps 3 (`692b9f5`), 4 (`55724d4`), 5 (`955abe2`)
-> 6 (`3c2b3db`), 7 (`69ef6e6`), 8 (`18e1ef8`) and **8a** (`63d17a7`, added: the PIN lockout) are done; step 9 is in
-> progress in this tree; then 10, 11, one at a time (no parallel worktrees: see *Deviations*).
+> 6 (`3c2b3db`), 7 (`69ef6e6`), 8 (`18e1ef8`), **8a** (`63d17a7`, added: the PIN lockout), 9 (`c31ffb3`) and 10
+> (docs) are done; step 11 (final QA and the security review over `85f1cf4...HEAD`) is in progress. After it: the
+> user's approvals (*Pending approvals*), step 2 at the TV, then step 12, one at a time (no parallel worktrees: see *Deviations*).
 > Verify code steps with `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test`.
 
 ## Goal
@@ -478,7 +479,7 @@ last-seen frame equal to what is in the buffer, so the tick doesn't deliver the 
   - Tests: the first round is unchanged (60 s); 20 wrong PINs leave entry locked for at least 15 min; a correct PIN
     resets to 60 s; the existing PIN tests stay green.
   - Done when: the suite passes.
-- [ ] **9. Settings → Remote & Input → TV Remote** `[implementer]`: files:
+- [x] **9. Settings → Remote & Input → TV Remote** `[implementer]`: files:
   `MMTVL/Settings/SettingsTypes.swift` (page `.tvRemote`, `TVRemoteSettingsStatus`), `SettingsEnvironment.swift`
   (`tvRemoteStatus`), `SettingsModel.swift` (`StatusParts.tvRemote`, refresh), `SettingsModel+Pages.swift`,
   `AppDelegate.swift` (the environment hook; `onStatusChange` → `scheduleSettingsRefresh`),
@@ -498,7 +499,7 @@ last-seen frame equal to what is in the buffer, so the tick doesn't deliver the 
   - Done when: the suite passes (`CanvasLengthSourceTests` included), and in `-windowed YES` the page shows, the
     toggle saves `tvRemoteEnabled` to `settings.json`, and Status reads "No HDMI Display" or "HDMI-CEC Not
     Available" on the dev Mac.
-- [ ] **10. Docs** `[doc]`: files: `CLAUDE.md`, `README.md`, `docs/plans/MASTER_PLAN.md`
+- [x] **10. Docs** `[doc]`: files: `CLAUDE.md`, `README.md`, `docs/plans/MASTER_PLAN.md`
   - `CLAUDE.md`: a **TV remote (M23, D69)** paragraph after *Receiver & TV* (what is read, that nothing is
     written, L4, L5, L9, the standby rule, the log lines); `tvRemoteEnabled` in the `settings.json` list; the
     `cec` trigger and `keyBindingsRevision` 4 in the `key-bindings.json` paragraph; "Unbound TV remote key" next
@@ -680,6 +681,21 @@ Executors append here: the date, the step, what happened, what is needed.
   "… in N s." up to 60 s as before, "… in N min." above, rounded up). `recordFailure` now ignores tries while
   locked (the screen already refused them). No existing test changed. QA minor, as before this change: the lock
   text has no live countdown; it updates on the next key press, which is more noticeable with an hour's lock.
+- **2026-12-16, step 9 — done, 2339 tests pass (`c31ffb3`).** QA PASS on tests and reading. **Not verified on
+  screen:** neither the implementer nor QA could capture or drive the windowed app from their tools, so "the page
+  shows, the toggle saves, Status reads No HDMI Display" rests on the model tests, the `-settingsDemo
+  "remoteInput/tvRemote"` launch without errors, and the log line "TV remote: no HDMI display" from a windowed run
+  with the setting on. The user's look is in the final checklist. Beyond the plan: `CECRemoteInput.onStatusChange`
+  now also fires once per new press (so Last Button updates while the page is open); the Last Button's time is the
+  row's detail ("just now" under 5 s, "N s ago", "N min ago") and doesn't count up until the next press or status
+  change; an entry-row description ("Use the TV's own remote over HDMI-CEC."); a Debug `-settingsDemo` route;
+  `SettingsModelTests`, `SettingsSiriRemoteTests` and `SettingsTestSupport` follow the new row. **Deviation
+  (pending approval 4):** Status reads "Starting…" between turning the setting on and the listener's first report
+  (the plan has no string for that moment). During the check the implementer set `tvRemoteEnabled` by hand in the
+  dev Mac's `settings.json` (with a backup, restored); it is `false` now, and that Mac's `key-bindings.json` is at
+  revision 4.
+- **2026-12-16, step 10 — done.** `CLAUDE.md` (the TV remote paragraph, `tvRemoteEnabled`, the `cec` trigger and
+  revision 4, the log line), README (one line), master plan (D69: what was built, and D20's escalating lockout).
 
 ## Pending approvals
 
@@ -688,3 +704,4 @@ Executors append here: the date, the step, what happened, what is needed.
 | 1 | 2026-12-16 | 3 | Reads that fail twice in a row back off from 25 ms to 2 s retries (the plan says always 25 ms). Alternative: the plan's 25 ms always (an IOKit reopen 40×/s while the tunnel is broken). Overriding: one constant and one test. | Open |
 | 2 | 2026-12-16 | 4 | `CECRemoteFrame.parse` accepts Released and Standby with extra trailing bytes (up to 16 in all). Alternative: exactly 2 bytes, as the plan writes them. Overriding: one line each and one test. | Open |
 | 3 | 2026-12-16 | 6 → 8a | A security medium on the feature (forged CEC key frames can guess the PIN unattended, ~17 h for 4 digits) is answered by a new step 8a: the PIN lockout escalates (60 s, 5 min, 15 min, 1 h) for every input source. Alternatives: the PIN screen ignores TV-remote keys; leave the flat 60 s lockout and document the risk (the setting is opt-in). Overriding: revert step 8a's commit. | Open |
+| 4 | 2026-12-16 | 9 | The TV Remote page's Status shows "Starting…" until the listener's first report. Alternatives: no Status row until it reports; "Listening" at once. Overriding: one string and one test. | Open |
