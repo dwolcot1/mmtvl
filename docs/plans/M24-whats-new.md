@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: ⬜ Planned 2026-12-17** · 0 / 13 steps
+**Overall: 🔵 In progress 2026-12-17** · 0 / 13 steps
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -17,8 +17,9 @@
 | 9 | The scripts: notes in the appcast, the release check | implementer, security | ⬜ | ⬜ | |
 | 10 | Docs: `CLAUDE.md`, README, master plan | doc | ⬜ | – | |
 | 11 | Final QA and security review | qa, security | ⬜ | ⬜ | |
-| 12 | Dev build on the mini; checks on the TV | human, release | ⬜ | – | |
-| 13 | Close-out: PR, merge, archive the plan | release, doc | ⬜ | – | |
+| 12 | Dev build on the mini; checks on the TV | human, release | ⏭️ | – | No Dev build (R2, 2026-12-17); the TV checks are done by the user after the run, on the 1.6.0 release |
+| 13 | Close-out: PR, merge on green, archive the plan | release, doc | ⬜ | – | |
+| 14 | Release 1.6.0 (R3, added 2026-12-17): Version commit with the notes entry, `scripts/release.sh`, push, tag, publish | release | ⬜ | – | |
 
 Legend: ⬜ not started · 🔵 in progress · ✅ done · 🟡 done, pending approval · 🔴 blocked · 👤 waits for the user · ⏭️ skipped
 
@@ -34,7 +35,8 @@ Legend: ⬜ not started · 🔵 in progress · ✅ done · 🟡 done, pending ap
 - **Next step:** 1 (the notes file and its catalog).
 - **Read:** this plan; `MMTVL/Updates/UpdateStatus.swift`, `MMTVL/Updates/SparkleBridge.swift`, `MMTVL/Launcher/PowerMenu.swift` (the pattern every new pure type follows).
 - **Verify with:** `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test` (the last line must read "Test run with N tests … passed").
-- **Branch:** cut `m24-whats-new` from `origin/master` after this plan's commit is on `master` (see *Decisions needed*, R1).
+- **Branch:** `m24-whats-new`, cut 2026-12-17 from `docs-1.5.0` (`origin/master` + this plan's commit, which travels in the PR).
+- **Run order (confirmed 2026-12-17):** step 1, then steps 2–8 in order in the main tree (each uses the previous step's types or the same files) with step 9 in its own worktree at the same time (scripts only; needs only step 1's `whats-new.json`), merged back between steps; then 10, 11, 13, 14.
 
 ## Goal
 
@@ -440,11 +442,12 @@ Asked once at the start of the run.
 
 | # | Question | Recommended |
 |---|---|---|
-| R1 | Branch and PR: one branch `m24-whats-new` cut from `origin/master`, one commit per step, one PR at the end, squash-merged when CI is green and you say so? | Yes |
-| R2 | Step 12: make a notarized **Dev build** and deploy it to the mini beside production for the TV checks (spends one build number; you run `scripts/release.sh --dev` in Terminal)? | Yes |
-| R3 | A production release after the merge? It would need a version bump and its own `whats-new.json` entry. | Not in this run; decide after the TV checks |
-| R4 | The wording of the 1.5.0 entry in `whats-new.json` (the draft in *Design*): approve or rewrite. | Approve the draft |
-| R5 | Step 12's optional real test-feed run (two extra production builds, U1)? | Skip |
+| R1 | ~~Branch and PR: one branch `m24-whats-new` cut from `origin/master`, one commit per step, one PR at the end, squash-merged when CI is green and you say so?~~ | **Answered 2026-12-17:** cut from the current HEAD (`origin/master` + the plan commit), one PR at the end, **squash-merge as soon as CI is green** (no wait for the TV checks). After the merge, delete `m24-whats-new` (local and remote) and local `docs-1.5.0`. |
+| R2 | ~~Step 12: a notarized **Dev build** on the mini for the TV checks?~~ | **Answered 2026-12-17: no Dev build.** The TV checks are done by the user after the run (a checklist in the final report). |
+| R3 | ~~A production release after the merge?~~ | **Answered 2026-12-17: yes, release after the merge**, as **1.6.0**, and **publish right away** (push `master`, tag `v1.6.0`, GitHub release with the zip and `appcast.xml`; the mini updates through its own updater). If the notary profile isn't visible from a Claude Code shell, the user runs `scripts/release.sh` in Terminal. |
+| R4 | ~~The wording of the 1.5.0 entry.~~ | **Answered 2026-12-17: the draft is approved.** The 1.6.0 entry, also approved: "A popup on the Home Screen now tells you when an update is available." / "What's New shows a short list of what changed, after an update and in Settings." |
+| R5 | ~~Step 12's optional real test-feed run?~~ | **Answered 2026-12-17: skip.** |
+| R6 | ~~Run step 9 in a worktree beside steps 2–8?~~ | **Answered 2026-12-17: yes.** |
 
 ## Risks & fallbacks
 
