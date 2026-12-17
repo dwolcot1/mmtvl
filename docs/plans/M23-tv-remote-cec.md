@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress 2026-12-16** · 3 / 12 steps done · [issue #25](https://github.com/dwolcot1/mmtvl/issues/25)
+**Overall: 🔵 In progress 2026-12-16** · 4 / 12 steps done · [issue #25](https://github.com/dwolcot1/mmtvl/issues/25)
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -10,8 +10,8 @@
 | 2 | Run the probe at the TV; record gates A–F | human | 👤 | – | after this run (build ahead, 2026-12-16) |
 | 3 | `CECTunnel` listens: read-only RX polling, `CECListening` | implementer, security | 🟡 | ✅ | `692b9f5`; pending approval 1 (back-off) |
 | 4 | Frames to events: `CECRemoteFrame`, `CECUICommand` | implementer | 🟡 | ✅ | `55724d4`; pending approval 2 (padded frames) |
-| 5 | The `cec` trigger, default buttons, revision 4 | implementer | 🔵 | ⬜ | |
-| 6 | `CECKeyHold` and `CECRemoteInput`: presses become commands | implementer, security | ⬜ | ⬜ | |
+| 5 | The `cec` trigger, default buttons, revision 4 | implementer | ✅ | ✅ | `955abe2` |
+| 6 | `CECKeyHold` and `CECRemoteInput`: presses become commands | implementer, security | 🔵 | ⬜ | |
 | 7 | Wire it up: `tvRemoteEnabled`, AppDelegate, hot-plug | implementer, security | ⬜ | ⬜ | |
 | 8 | TV standby: stop playback and go home | implementer | ⬜ | ⬜ | |
 | 9 | Settings → Remote & Input → TV Remote; learning a TV button | implementer | ⬜ | ⬜ | |
@@ -30,8 +30,8 @@ Legend: ⬜ not started · 🔵 in progress · ✅ done · 🟡 done, pending ap
 
 > **Next session starts here:** step 1 is done (the probe is in `build/probes/`, gitignored: rebuild it with step 1's
 > `swiftc` line if `build/` was cleaned; the source is not in git). Step 2 (👤, the user at the TV) is **after** the
-> build: steps 3–9 are built ahead on the plan's assumptions (run decision, 2026-12-16). Steps 3 (`692b9f5`) and 4 (`55724d4`) are done;
-> step 5 is in progress in this tree; then 6, 7, 8, 9, 10, 11 in order, one at a time (no parallel worktrees: see *Deviations*).
+> build: steps 3–9 are built ahead on the plan's assumptions (run decision, 2026-12-16). Steps 3 (`692b9f5`), 4 (`55724d4`) and 5 (`955abe2`)
+> are done; step 6 is in progress in this tree; then 7, 8, 9, 10, 11 in order, one at a time (no parallel worktrees: see *Deviations*).
 > Verify code steps with `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test`.
 
 ## Goal
@@ -414,7 +414,7 @@ last-seen frame equal to what is in the buffer, so the tick doesn't deliver the 
   - Tests: one per rule above, plus `everyDefaultCodeHasAName` and a loop over all 256 first operands that never
     traps.
   - Done when: the suite passes.
-- [ ] **5. The `cec` trigger, defaults, revision 4** `[implementer]`: files: `MMTVL/Input/InputBinding.swift`,
+- [x] **5. The `cec` trigger, defaults, revision 4** `[implementer]`: files: `MMTVL/Input/InputBinding.swift`,
   `TriggerName.swift`, `KeyBindings.swift`, `KeyBindings+Editing.swift`,
   `MMTVL/Settings/SettingsModel+Pages.swift` (:1225 only), `MMTVLTests/KeyBindingsTests.swift`,
   `KeyBindingsEditingTests.swift`, `AppSettingsTests.swift`
@@ -619,6 +619,15 @@ Executors append here: the date, the step, what happened, what is needed.
   and Standby ignore bytes after the opcode (`04:45:xx` → released), as Pressed does; the plan writes them as exactly
   2 bytes. Reason: CEC followers ignore extra operands, and a dropped padded Released would leave a hold running to
   the 8 s cap. Pinned by `releasedAndStandbyIgnoreExtraBytes`.
+- **2026-12-16, step 5 — done, 2290 tests pass.** QA PASS. Mechanical: `SettingsRemoteButtonsTests.swift` (it counts
+  the default buttons) and `CECRemoteFrameTests.everyDefaultCodeHasAName` (now reads `cecDefaults`) changed though
+  the step doesn't name them; the revision < 2 migration leaves CEC triggers out of its own step so a revision-1
+  file gets them last, in order. Notes: a TV-remote button now counts as "another button" for the
+  last-arrow/Select/Back rule, as a Siri Remote button does. **Question, kept to the plan:** after a switch to a
+  pre-M23 build and back, the `cec` entries are gone and revision 4 never adds them again (the *Risks* row:
+  Restore Default Buttons, or learn them). The implementer's alternative: a `hasCECBindings` restore at launch like
+  `restoreSiriRemoteBindings` (it would also give the defaults back to someone who removed every TV-remote button).
+  Not built; for the user to choose.
 
 ## Pending approvals
 
