@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress 2026-12-16** · 6 / 13 steps done · [issue #25](https://github.com/dwolcot1/mmtvl/issues/25)
+**Overall: 🔵 In progress 2026-12-16** · 7 / 13 steps done · [issue #25](https://github.com/dwolcot1/mmtvl/issues/25)
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -13,8 +13,8 @@
 | 5 | The `cec` trigger, default buttons, revision 4 | implementer | ✅ | ✅ | `955abe2` |
 | 6 | `CECKeyHold` and `CECRemoteInput`: presses become commands | implementer, security | ✅ | ✅ | `3c2b3db`; security: nothing at medium or above in the diff |
 | 7 | Wire it up: `tvRemoteEnabled`, AppDelegate, hot-plug | implementer, security | ✅ | ✅ | `69ef6e6`; security: nothing at medium or above |
-| 8 | TV standby: stop playback and go home | implementer | 🔵 | ⬜ | |
-| 8a | **Added in the run:** the PIN lockout escalates (security medium from step 6; pending approval 3) | implementer, security | ⬜ | ⬜ | |
+| 8 | TV standby: stop playback and go home | implementer | ✅ | ✅ | `18e1ef8` |
+| 8a | **Added in the run:** the PIN lockout escalates (security medium from step 6; pending approval 3) | implementer, security | 🔵 | ⬜ | |
 | 9 | Settings → Remote & Input → TV Remote; learning a TV button | implementer | ⬜ | ⬜ | |
 | 10 | Docs: `CLAUDE.md`, README, master plan | doc | ⬜ | – | |
 | 11 | Final QA and security review | qa, security | ⬜ | ⬜ | |
@@ -32,8 +32,8 @@ Legend: ⬜ not started · 🔵 in progress · ✅ done · 🟡 done, pending ap
 > **Next session starts here:** step 1 is done (the probe is in `build/probes/`, gitignored: rebuild it with step 1's
 > `swiftc` line if `build/` was cleaned; the source is not in git). Step 2 (👤, the user at the TV) is **after** the
 > build: steps 3–9 are built ahead on the plan's assumptions (run decision, 2026-12-16). Steps 3 (`692b9f5`), 4 (`55724d4`), 5 (`955abe2`)
-> 6 (`3c2b3db`) and 7 (`69ef6e6`) are done; step 8 is in progress in this tree; then **8a** (added: the PIN
-> lockout), 9, 10, 11 in order, one at a time (no parallel worktrees: see *Deviations*).
+> 6 (`3c2b3db`), 7 (`69ef6e6`) and 8 (`18e1ef8`) are done; step **8a** (added: the PIN lockout) is in progress in
+> this tree; then 9, 10, 11 in order, one at a time (no parallel worktrees: see *Deviations*).
 > Verify code steps with `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test`.
 
 ## Goal
@@ -458,7 +458,7 @@ last-seen frame equal to what is in the buffer, so the tick doesn't deliver the 
   - Tests: `tvRemoteEnabledDefaultsOffAndRoundTrips`, `aNonBooleanTvRemoteEnabledReadsAsOff`.
   - Done when: the suite passes; with the setting off (the default) `log stream` shows no "TV remote:" line and
     the app makes no DPCD read beyond today's (check: no `startListening` call when off, by test or by reading).
-- [ ] **8. TV standby** `[implementer]`: files: `MMTVL/AVControl/CEC/TVStandbyWatch.swift` (new),
+- [x] **8. TV standby** `[implementer]`: files: `MMTVL/AVControl/CEC/TVStandbyWatch.swift` (new),
   `MMTVL/App/AppDelegate.swift`, `MMTVLTests/TVStandbyWatchTests.swift` (new)
   - `power.onPowerOff` (:819-826) also calls `tvStandbyWatch.noteOwnPowerOff()`;
     `tvRemote.onTVStandby = { tvStandbyWatch.standbySeen() }`; `onTurnedOff` runs
@@ -667,6 +667,13 @@ Executors append here: the date, the step, what happened, what is needed.
   router still reports it as posted; no test pins that the real wiring passes `gated: true` for the TV remote
   (the helpers are tested, the two call sites only read); the gate closure fails open if the app delegate were
   gone (as the phone's does).
+- **2026-12-16, step 8 — done, 2325 tests pass (`18e1ef8`).** QA PASS. A fourth test, `aFloodOfStandbysActsOnce`
+  (100 forged Standbys → one action). Every sender of MMTVL's own CEC Standby goes through
+  `PowerController.runOff`, which calls `onPowerOff` first, so `noteOwnPowerOff()` covers them; MMTVL's own `4F:36`
+  never parses as the TV's. As built, accepted: the shared handler also logs its "Power: the receiver turned off…"
+  notice and goes home with reason "receiverOff" (the CEC notice comes just before it); when the TV's Standby and a
+  receiver's own power-off both arrive, both watches may act (each has its own 60 s limit), which is harmless
+  (the second run finds MMTVL already home).
 
 ## Pending approvals
 
