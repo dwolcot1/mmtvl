@@ -2,12 +2,12 @@
 
 ## Status
 
-**Overall: 🟡 Awaiting approval 2026-12-16** · 11 / 13 steps done (2 and 12 wait for the user at the TV) · [issue #25](https://github.com/dwolcot1/mmtvl/issues/25)
+**Overall: 🟡 Awaiting approval 2026-12-16** · 12 / 13 steps done (TV checks done; the PR, the merge and the reply on issue #25 wait for the user's yes) · [issue #25](https://github.com/dwolcot1/mmtvl/issues/25)
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
 | 1 | Listen probe: a read-only tool that prints incoming CEC frames | implementer, security | ✅ | ✅ | not committed (L12): `build/probes/cec-listen.swift`; QA PASS, security: nothing at medium or above |
-| 2 | Run the probe at the TV; record gates A–F | human | 🔵 | – | 2026-12-16: A, B, C, F answered (keys arrive; no design change); D and E with Dev build 60 |
+| 2 | Run the probe at the TV; record gates A–F | human | ✅ | – | 2026-12-16: A, B, C, E, F answered (keys arrive; no design change); D only in part (no 30-minute run) |
 | 3 | `CECTunnel` listens: read-only RX polling, `CECListening` | implementer, security | 🟡 | ✅ | `692b9f5`; pending approval 1 (back-off) |
 | 4 | Frames to events: `CECRemoteFrame`, `CECUICommand` | implementer | 🟡 | ✅ | `55724d4`; pending approval 2 (padded frames) |
 | 5 | The `cec` trigger, default buttons, revision 4 | implementer | ✅ | ✅ | `955abe2` |
@@ -18,7 +18,7 @@
 | 9 | Settings → Remote & Input → TV Remote; learning a TV button | implementer | 🟡 | ✅ | `c31ffb3`; pending approval 4 ("Starting…"); the look in `-windowed` is a 👤 check |
 | 10 | Docs: `CLAUDE.md`, README, master plan | doc | ✅ | – | `7916cf5` |
 | 11 | Final QA and security review | qa, security | ✅ | ✅ | QA PASS (2339 tests); security: nothing at medium or above; gitleaks clean |
-| 12 | Dev build on the mini; TV checks; close-out | human, release | 🔵 | – | `master` pushed and merged in (`e7680ae`); Dev build 60 (`45f7e9d`) on the mini; TV checks in progress |
+| 12 | Dev build on the mini; TV checks; close-out | human, release | 🔵 | – | `master` pushed and merged in (`e7680ae`); Dev build 60 (`45f7e9d`); TV checks done 2026-12-16 (the 30-minute run skipped by the user); the mini is back on production; **left: PR, merge, issue reply** |
 
 Legend: ⬜ not started · 🔵 in progress · ✅ done · 🟡 done, pending approval · 🔴 blocked · 👤 waits for the user · ⏭️ skipped
 
@@ -763,6 +763,17 @@ Executors append here: the date, the step, what happened, what is needed.
     receiver staying up follows from the Mac being the TV's selected CEC source, whatever MMTVL's setting is.
     Still the user's choice: have MMTVL turn the receiver off (serial) when it sees the TV's Standby while the
     setting is on.
+- **2026-12-16, step 12 — the user closed the TV sitting: "we can call this good".**
+  - **The receiver after the TV's own power-off: left as it is** (user's decision; MMTVL doesn't turn the receiver
+    off on the TV's Standby).
+  - **The 30-minute Live TV run (check 9, gate D) was skipped** (too late in the evening). What there is instead:
+    about 15 minutes with the listener on, during which the Live TV player's 10-second stats read 59.94 fps, "0
+    stuck", at most 3 dropped frames in an interval that included a channel start, and nothing reported by the
+    user. The probe's CPU was not measured. Unverified beyond that; the setting is off by default.
+  - Check 6 (a dimmed still screen wakes on the first press) was not tried.
+  - Afterwards: `scripts/deploy-mm.sh --switch prod` ("MMTVL 1.4.1 build 52 is running"), the probe removed from
+    the mini's `/tmp`. MMTVL Dev build 60 stays installed beside production, with Use TV Remote on and Home learned
+    on Exit in Dev's own settings (the next Dev sync overwrites them).
 
 ## Pending approvals
 
