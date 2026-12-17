@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress 2026-12-17** · 7 / 10 steps
+**Overall: 👤 Waiting for the user 2026-12-17** · 8 / 10 steps (step 9, the Roku nightly, runs in the main checkout; step 10 after it)
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -13,8 +13,8 @@
 | 5 | Docs: `CLAUDE.md`, `roku/README.md`, master plan | doc | ✅ | – | With this commit; `roku/README.md` needed no change (no versions in it, bslib still 0.1.1) |
 | 6 | PR for steps 3–5, squash-merge | release | ✅ | – | R2 yes · PR #28 MERGED as `299a247`, branch deleted |
 | 7 | Dismiss alert #5 (glob) as "not used"; read it back | release | ✅ | – | R3 yes · reads `dismissed`, `not_used`, L3's comment; 0 open alerts (run by the orchestrator, see Deviations) |
-| 8 | Final QA: `npm audit`, the open-alert list, every gate on `master` | qa | 🔵 | ⬜ | |
-| 9 | Roku nightly with the new compiler; device check | release, human | ⬜ | – | R4, R5 |
+| 8 | Final QA: `npm audit`, the open-alert list, every gate on `master` | qa | ✅ | ✅ PASS | On `31c837c`: 752 tests, 129 files, 0 open alerts, RokuParityTests 10 pass |
+| 9 | Roku nightly with the new compiler; device check | release, human | 👤 | – | R4 yes (build regardless), R5 (commit and push). Handed off: needs `master` in the main checkout (F5); this run was a worktree session |
 | 10 | Close-out: archive the plan, master plan row Done | doc | ⬜ | – | |
 
 Legend: ⬜ not started · 🔵 in progress · ✅ done · 🟡 done, pending approval · 🔴 blocked · 👤 waits for the user · ⏭️ skipped
@@ -28,7 +28,8 @@ Legend: ⬜ not started · 🔵 in progress · ✅ done · 🟡 done, pending ap
 
 ## Next session starts here
 
-- **Next step:** 8 (final QA on `origin/master` = `299a247` + plan commits), then 9: Roku nightly 8 in the **main checkout** (R4: build regardless; R5: commit "Roku build 8" and push it; `deploy:nightly` and `publish:nightly` wait for the user), then 10. Done so far: PR #24 (`5a39428`) and PR #28 (`299a247`) merged, alerts 4 and 6 fixed, alert 5 dismissed; baseline 752 local tests, 129 release files.
+- **Next step:** 9, from a session (or Terminal) **in the main checkout** `/Users/derekwolcott/Developer/mmtvl`, which this worktree run could not enter. Already approved by the user (R4, R5, 2026-12-17): build nightly 8 even though the compiled app is byte-identical, commit `roku/manifest` as "Roku build 8" and push it. Not approved: `deploy:nightly`, `publish:nightly`. Commands: `git switch master && git pull --ff-only` (clean tree) → `cd roku && npm ci && npm run nightly` → read back `out/nightly/MMTVL-Live-TV-Roku-0.1-build8.zip` + `.sha256` + `.source` → `git add roku/manifest && git commit -m "Roku build 8"` → `gitleaks git --config scripts/gitleaks.toml --log-opts="origin/master..master" --redact --no-banner .` → `git push origin master`. Then step 10 (archive this plan, master plan row Done).
+- **Done:** steps 1–8. PR #24 (`5a39428`) and PR #28 (`299a247`) merged, alerts 4 and 6 fixed, alert 5 dismissed as not used, 0 open alerts; final QA PASS on `31c837c` (752 local tests, 129 release files, RokuParityTests 10 pass).
 - **Read:** this plan; `roku/package.json`; `CLAUDE.md` → "Roku (M12)" → Commands and "Versions and nightlies".
 - **Verify with:** `cd roku && npm ci && npm run build && npm run lint && npm run test:local && npm run test:tools && npm run build:release` (the gates), then `npm audit`.
 - **Branches:** step 1 works on a local checkout of PR #24's head (`git fetch origin pull/24/head:m25-pr24`); steps 3–5 on `m25-roku-tools`, cut from `origin/master` **after** step 2's merge. This plan's commit sits on `version-1.6.0` (= `origin/master` + the plan); push it to `master` before cutting (see *Git* in the user's habits: doc commits first, or the squash swallows them).
@@ -148,7 +149,7 @@ Local decisions:
 - [x] **7. Dismiss alert #5** `[release]` (R3): files: none
   - `gh api -X PATCH repos/dwolcot1/mmtvl/dependabot/alerts/5 -f state=dismissed -f dismissed_reason=not_used -f dismissed_comment='<L3's text>'`.
   - Done when: `gh api repos/dwolcot1/mmtvl/dependabot/alerts/5 --jq '.state, .dismissed_reason, .dismissed_comment'` reads `dismissed`, `not_used` and the comment. If R3 is "no", mark the step ⏭️ and say the alert stays open.
-- [ ] **8. Final QA** `[qa]`: files: none
+- [x] **8. Final QA** `[qa]`: files: none
   - On `origin/master` after steps 2, 6 and 7: `cd roku && rm -rf node_modules && npm ci`, the five gates, `npm audit`, `npm ls cross-spawn glob`.
   - `gh api 'repos/dwolcot1/mmtvl/dependabot/alerts?state=open' --jq 'length'` → `0`; `gh pr list --state open --author app/dependabot` → none.
   - `xcodebuild … test -only-testing:MMTVLTests/RokuParityTests` (the Mac side of the shared fixtures; nothing should have moved): 10 tests pass.
@@ -229,3 +230,5 @@ Executors append here when the plan is wrong or ambiguous: the date, the step, w
 - **2026-12-17, step 4, security review of the lockfile diff:** no medium or above. Every `resolved` is registry.npmjs.org with an integrity; each changed package's lockfile integrity equals the registry's and its registry signature verifies; no new `hasInstallScript` (only the existing `fsevents`, `restana`); every entry is still `dev: true`. The three rokucommunity packages keep SLSA provenance from their GitHub Actions release workflow. Code diffs read (never run) match the release notes. Lows: `brs-node` and `@lvcabral/upng` have no npm provenance, before or after (one maintainer, by hand); roku-deploy 3.18.5 parses the manifest with an anchored regex that allows empty values (a behavior change the gates and `npm run version` exercise, not a security issue). Not done: a full Sigstore check (`npm audit signatures` in `roku/`).
 - **2026-12-17, step 5:** `CLAUDE.md`'s "(742 at step 25)" and "(127 at step 25)" are left as they are: true for that step; today's counts are 752 and 129.
 - **2026-12-17, step 7.** The `release` agent's `gh api -X PATCH …` was refused by its fence ("bash-guard: refused for release — no raw mutating GitHub API calls; use the gh subcommand"); `gh` has no subcommand that dismisses a Dependabot alert. The orchestrating session ran the plan's exact command itself, under the user's R3 answer, and read it back: `dismissed`, `not_used`, L3's comment; `alerts?state=open` → 0. For next time: a plan step that needs a raw GitHub API write can't go to `release`.
+- **2026-12-17, step 8 (final QA, PASS on `origin/master` 31c837c).** Clean `npm ci` (no lockfile rewrite); "LOCAL TESTS: 752 passed, 0 failed"; test:tools "pass 28 / fail 0"; lint clean; "Release build: 129 files, no probe code, no DEBUG memory line"; `npm audit` "4 moderate severity vulnerabilities" (the glob chain only); cross-spawn 7.1.2 only; open alerts 0 (1–4 and 6 fixed, 5 dismissed `not_used`); no open Dependabot PR; PRs #24 and #28 MERGED; Latest release still `v1.6.0`; "Test run with 10 tests in 1 suite passed" (`RokuParityTests`). The range `964a34f...HEAD` touches only the two `roku/` package files, `CLAUDE.md` and the two plan files; `roku/manifest` still build 7. No findings. No separate whole-range security pass: the range's only non-doc changes are the two lockfile diffs reviewed in steps 1 and 4.
+- **2026-12-17, step 9 (handed off).** The nightly needs HEAD on `master`, which only the main checkout can have (F5); this run's session is a worktree and stays out of the main checkout. R4 and R5 are answered, so nothing is left to decide: the commands are in "Next session starts here". The device check stays the user's (and needs `deploy:nightly`, not approved in this run).
