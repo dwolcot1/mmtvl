@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress 2026-12-17** · 9 / 11 steps (step 8a added on the user's request, so step 9 can run from a worktree)
+**Overall: ✅ Done 2026-12-17** · 11 / 11 steps (the Roku device check and `publish:nightly -- 8` are the user's)
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -15,8 +15,8 @@
 | 7 | Dismiss alert #5 (glob) as "not used"; read it back | release | ✅ | – | R3 yes · reads `dismissed`, `not_used`, L3's comment; 0 open alerts (run by the orchestrator, see Deviations) |
 | 8 | Final QA: `npm audit`, the open-alert list, every gate on `master` | qa | ✅ | ✅ PASS | On `31c837c`: 752 tests, 129 files, 0 open alerts, RokuParityTests 10 pass |
 | 8a | Nightlies from a detached `origin/master` (worktree sessions): `roku.mjs`, tests, docs; PR and merge | implementer, security, release | ✅ | ✅ PASS (2 rounds) | U4 · PR #29 MERGED as `0008573`; security: 1 medium fixed, re-review clean |
-| 9 | Roku nightly with the new compiler; device check | release, human | 🔵 | – | R4 yes (build regardless), R5 (commit and push); runs in this worktree once 8a is merged |
-| 10 | Close-out: archive the plan, master plan row Done | doc | ⬜ | – | |
+| 9 | Roku nightly with the new compiler; device check | release, human | ✅ · 👤 device check | – | `1a7c8e7` "Roku build 8", pushed; zip built from `c2236ea` on a detached HEAD in the worktree. Not deployed, not published (not approved in this run) |
+| 10 | Close-out: archive the plan, master plan row Done | doc | ✅ | – | With this commit |
 
 Legend: ⬜ not started · 🔵 in progress · ✅ done · 🟡 done, pending approval · 🔴 blocked · 👤 waits for the user · ⏭️ skipped
 
@@ -29,7 +29,7 @@ Legend: ⬜ not started · 🔵 in progress · ✅ done · 🟡 done, pending ap
 
 ## Next session starts here
 
-- **Next step:** 9, in this worktree (8a is merged, PR #29 `0008573`): `git fetch origin && git switch --detach origin/master` → `cd roku && npm ci && npm run nightly` → commit `roku/manifest` as "Roku build 8" → gitleaks (`origin/master..HEAD`) → `git push origin HEAD:refs/heads/master` (R4, R5 approved; `deploy:nightly` and `publish:nightly` are not). Then 10.
+- **Nothing left to build.** For the user, when at the TV: `cd roku && npm run deploy:nightly` (in the checkout that holds `out/nightly/MMTVL-Live-TV-Roku-0.1-build8.zip`: this run's worktree, `.claude/worktrees/m23-cec-remote/roku/out/nightly/`), the device check in step 9, then `npm run publish:nightly -- 8` if the prerelease is wanted. The main checkout's `master` needs `git pull --ff-only`.
 - **Done:** steps 1–8. PR #24 (`5a39428`) and PR #28 (`299a247`) merged, alerts 4 and 6 fixed, alert 5 dismissed as not used, 0 open alerts; final QA PASS on `31c837c` (752 local tests, 129 release files, RokuParityTests 10 pass).
 - **Read:** this plan; `roku/package.json`; `CLAUDE.md` → "Roku (M12)" → Commands and "Versions and nightlies".
 - **Verify with:** `cd roku && npm ci && npm run build && npm run lint && npm run test:local && npm run test:tools && npm run build:release` (the gates), then `npm audit`.
@@ -174,11 +174,11 @@ Local decisions:
   - Security review: the diff relaxes a release guard. Threshold medium and above; one pass. Question to answer: can any state now produce or publish a nightly that the old rule refused and that isn't exactly `origin/master`'s tree plus the manifest bump?
   - PR, gitleaks, squash-merge, delete the branch (U4).
   - Done when: `npm run test:tools` passes with the new tests; the gates pass (752 local tests, 129 release files); `roku/manifest` is still build 7; security has no medium+; the PR reads `MERGED`.
-- [ ] **9. Roku nightly and device check** `[release]` `[human]` (R4, R5): files: `roku/manifest`
+- [x] **9. Roku nightly and device check** `[release]` `[human]` (R4, R5): files: `roku/manifest`
   - Only if step 3's comparison found **any** difference in the compiled app, or R4 says to build one regardless. In the main checkout on a clean, up-to-date `master`, or (after step 8a) in a worktree on a detached HEAD at `origin/master`, pushing with `git push origin HEAD:master`: `cd roku && npm ci && npm run nightly` → `out/nightly/MMTVL-Live-TV-Roku-0.1-build8.zip`; commit `roku/manifest` by path as `Roku build 8`. Push, `npm run deploy:nightly` and `npm run publish:nightly -- 8` each need their own yes (R5), following the checklist in `CLAUDE.md` → "Versions and nightlies".
   - 👤 On the Roku, after `deploy:nightly`: the app opens, the guide lists channels, a channel plays, Search finds a channel, Settings → About shows "Version 0.1 Build 8". Listed for the user, never claimed done.
   - Done when: the zip, its `.sha256` and `.source` exist and the manifest commit is made; or the step is ⏭️ with the reason.
-- [ ] **10. Close-out** `[doc]`: files: this plan, `docs/plans/MASTER_PLAN.md`
+- [x] **10. Close-out** `[doc]`: files: this plan, `docs/plans/MASTER_PLAN.md`
   - Status table final; `git mv docs/plans/M25-dependabot-alerts.md docs/plans/archive/`; master plan row *Done* with the date, the PR numbers and the archive link; delete local branches `m25-pr24`, `m25-pr24-merged`.
 
 ## Tests
@@ -265,3 +265,5 @@ Executors append here when the plan is wrong or ambiguous: the date, the step, w
   - QA ran `nightly` in a scratch clone with a local bare origin: refused, exit 1, manifest untouched, for a named branch, a detached HEAD elsewhere, an unreachable origin, HEAD at `refs/tags/master`, HEAD on a branch named `origin/master`, and a detached HEAD with a local `origin/master` branch at HEAD; a detached HEAD at the origin's master passed the check. **Not verified:** a full non-dry run from a clean detached HEAD (the guard stopped QA from committing in the scratch clone); step 9 is that run.
   - Lows left as they are: no origin URL check before `nightly`'s ls-remote (publish checks the URLs before tagging); replace refs / grafts could fool the ancestor check (deliberate tampering); `git switch --detach origin/master` and the gitleaks range in the docs use the local name (they fail safe); the ls-remote → tag-push race (needs a force-push to the public repo).
 - **2026-12-17, the fences** (user requests, outside this repo): `~/.claude/hooks/bash-guard.sh` now lets the `release` agent dismiss one Dependabot alert per command (`gh api -X PATCH repos/<o>/<r>/dependabot/alerts/<n> -f state=dismissed -f dismissed_reason=…`, nothing else); `path-guard.sh` now fences `~/.claude/settings.json` when it is a symlink (the link and its target). `bash ~/.claude/hooks/guards.test.sh` → "passed 225, failed 0".
+- **2026-12-17, step 9 (done; the first nightly from a worktree).** On a detached HEAD at `origin/master` (`c2236ea`, equal to `git ls-remote`): `npm ci` left the tree clean; `npm run nightly` accepted the detached HEAD, "All 5 gates passed." (test:tools 39 pass; "Release build: 129 files, no probe code, no DEBUG memory line"), no dry run, and its "Next:" line gave `git push origin HEAD:refs/heads/master`. Read back by the orchestrator: `roku/out/nightly/MMTVL-Live-TV-Roku-0.1-build8.zip` (1,101,993 bytes, SHA-256 `b258b45b507b40ee2508fd8a7f90eaf5f7bf65091b09c0170d68642373ef7045`, equal to its `.sha256`), `.source` = commit `c2236ea…`, `clean: true`, the same sha256; the zip's manifest is `build_version=8`, `DEBUG=false`. "Roku build 8" is `1a7c8e7`, pushed as a fast-forward; `origin/master` reads `1a7c8e7`. No `roku-v0.1-build8` tag or release; Latest is still `v1.6.0`. The release agent cut the nightly's output with `tail`, so the "LOCAL TESTS" line of that run wasn't seen (the nightly stops on a failed gate, and it printed that all five passed).
+- **For the user (👤, never claimed done):** `npm run deploy:nightly`, then on the Roku: the app opens, the guide lists channels, a channel plays, Search finds a channel, Settings → About shows "Version 0.1 Build 8"; `npm run publish:nightly -- 8` afterwards if wanted. The zip is in this run's worktree, not the main checkout: deploy from there, or copy the three files to the main checkout's `roku/out/nightly/`.
