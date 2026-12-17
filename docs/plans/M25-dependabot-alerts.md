@@ -2,13 +2,13 @@
 
 ## Status
 
-**Overall: 🔵 In progress 2026-12-17** · 1 / 10 steps
+**Overall: 🔵 In progress 2026-12-17** · 2 / 10 steps
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
 | 1 | Check Dependabot's PR #24 (cross-spawn 7.1.2) locally: diff, integrity, gates | implementer, security | ✅ | ✅ PASS | Read-only, no commit. 752 local tests, 129 release files; security: no medium+ |
-| 2 | Squash-merge PR #24; read back alerts #4 and #6 | release | 🔵 | – | R1 |
-| 3 | Bump the four pinned tools; gates; compare the compiled app before and after | implementer | ⬜ | ⬜ | |
+| 2 | Squash-merge PR #24; read back alerts #4 and #6 | release | ✅ | – | R1 yes · `5a39428` (PR #24 MERGED); alerts 4 and 6 `fixed`, only 5 open |
+| 3 | Bump the four pinned tools; gates; compare the compiled app before and after | implementer | 🔵 | ⬜ | |
 | 4 | Security review of the lockfile diff (new and changed packages) | security | ⬜ | – | |
 | 5 | Docs: `CLAUDE.md`, `roku/README.md`, master plan | doc | ⬜ | – | |
 | 6 | PR for steps 3–5, squash-merge | release | ⬜ | – | R2 |
@@ -28,7 +28,7 @@ Legend: ⬜ not started · 🔵 in progress · ✅ done · 🟡 done, pending ap
 
 ## Next session starts here
 
-- **Next step:** 2 (merge PR #24; R1 yes). Step 1 passed on PR #24 merged onto `origin/master` 3888096: **752 local tests, 129 release files** (step 3's baseline; `CLAUDE.md`'s 742 / 127 are from M12 step 25). The run's answers (R1–R7, 2026-12-17) are under *Decisions needed from the user*. Steps run in order, none in parallel (each needs the one before it).
+- **Next step:** 3 (the tool bump), on branch `m25-roku-tools` cut from `origin/master` at this commit. Step 2 done: PR #24 merged as `5a39428`, its branch deleted, alerts 4 and 6 fixed. Step 1 passed on PR #24 merged onto `origin/master` 3888096: **752 local tests, 129 release files** (step 3's baseline; `CLAUDE.md`'s 742 / 127 are from M12 step 25). The run's answers (R1–R7, 2026-12-17) are under *Decisions needed from the user*. Steps run in order, none in parallel (each needs the one before it).
 - **Read:** this plan; `roku/package.json`; `CLAUDE.md` → "Roku (M12)" → Commands and "Versions and nightlies".
 - **Verify with:** `cd roku && npm ci && npm run build && npm run lint && npm run test:local && npm run test:tools && npm run build:release` (the gates), then `npm audit`.
 - **Branches:** step 1 works on a local checkout of PR #24's head (`git fetch origin pull/24/head:m25-pr24`); steps 3–5 on `m25-roku-tools`, cut from `origin/master` **after** step 2's merge. This plan's commit sits on `version-1.6.0` (= `origin/master` + the plan); push it to `master` before cutting (see *Git* in the user's habits: doc commits first, or the squash swallows them).
@@ -121,7 +121,7 @@ Local decisions:
   - `npm view cross-spawn@7.1.2 dist.integrity` must equal the lockfile's `integrity`.
   - `cd roku && npm ci`, the five gates, then `npm audit`.
   - Done when: the gates pass ("LOCAL TESTS: N passed, 0 failed", N ≥ 742; "Release build: N files, no probe code, no DEBUG memory line"), `npm audit` no longer lists cross-spawn and says "4 moderate severity vulnerabilities" (the glob chain), and `npm ls cross-spawn` shows 7.1.2 only. Quote the lines. Record N and the release file count here for step 3.
-- [ ] **2. Merge PR #24** `[release]` (R1): files: none locally
+- [x] **2. Merge PR #24** `[release]` (R1): files: none locally
   - `gh pr merge 24 --squash` (subject as Dependabot wrote it), then `gh pr view 24 --json state,mergeCommit`. If GitHub reports a conflict, comment `@dependabot rebase`, wait for the new head, and repeat step 1 on it.
   - Done when: the PR reads `MERGED`; within a few minutes `gh api 'repos/dwolcot1/mmtvl/dependabot/alerts?state=open' --jq '.[].number'` prints only `5` (alerts 4 and 6 read `fixed`). If they are still open after 15 minutes, record it and go on; step 8 reads them again.
 - [ ] **3. Bump the four tools** `[implementer]`: files: `roku/package.json`, `roku/package-lock.json`
