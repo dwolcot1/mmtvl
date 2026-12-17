@@ -7,7 +7,7 @@
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
 | 1 | Listen probe: a read-only tool that prints incoming CEC frames | implementer, security | ✅ | ✅ | not committed (L12): `build/probes/cec-listen.swift`; QA PASS, security: nothing at medium or above |
-| 2 | Run the probe at the TV; record gates A–F | human | 👤 | – | after this run (build ahead, 2026-12-16) |
+| 2 | Run the probe at the TV; record gates A–F | human | 🔵 | – | 2026-12-16: A, B, C, F answered (keys arrive; no design change); D and E with Dev build 60 |
 | 3 | `CECTunnel` listens: read-only RX polling, `CECListening` | implementer, security | 🟡 | ✅ | `692b9f5`; pending approval 1 (back-off) |
 | 4 | Frames to events: `CECRemoteFrame`, `CECUICommand` | implementer | 🟡 | ✅ | `55724d4`; pending approval 2 (padded frames) |
 | 5 | The `cec` trigger, default buttons, revision 4 | implementer | ✅ | ✅ | `955abe2` |
@@ -18,7 +18,7 @@
 | 9 | Settings → Remote & Input → TV Remote; learning a TV button | implementer | 🟡 | ✅ | `c31ffb3`; pending approval 4 ("Starting…"); the look in `-windowed` is a 👤 check |
 | 10 | Docs: `CLAUDE.md`, README, master plan | doc | ✅ | – | `7916cf5` |
 | 11 | Final QA and security review | qa, security | ✅ | ✅ | QA PASS (2339 tests); security: nothing at medium or above; gitleaks clean |
-| 12 | Dev build on the mini; TV checks; close-out | human, release | 👤 | – | not in this run (each action needs a new yes) |
+| 12 | Dev build on the mini; TV checks; close-out | human, release | 🔵 | – | `master` pushed and merged in (`e7680ae`); Dev build 60 (`45f7e9d`) on the mini; TV checks in progress |
 
 Legend: ⬜ not started · 🔵 in progress · ✅ done · 🟡 done, pending approval · 🔴 blocked · 👤 waits for the user · ⏭️ skipped
 
@@ -711,6 +711,37 @@ Executors append here: the date, the step, what happened, what is needed.
   Button and learning accept forged frames like real ones (L-C); and the lows listed under steps 6 and 7.
   **Not verified by anyone:** the TV Remote page on screen (no agent could capture or drive the window), and
   everything that needs the TV (steps 2 and 12).
+- **2026-12-16, step 12 (start) — Dev build 60 on the mini.** With the user's yes each time: `master` pushed
+  (gitleaks: 16 commits, no leaks) and merged into this branch (`e7680ae`); the user ran `release.sh --dev`
+  (`MMTVL-Dev-1.4.1-build60.zip`, stapled, notarized, built at `e7680ae`); `deploy-mm.sh --dev` installed it, the
+  sync reported ok with no failed entry; "Build 60 (Dev)" is `45f7e9d` on this branch and **must reach `master`
+  before any other build**.
+- **2026-12-16, step 2 — the probe at the TV (TC-P55VT50, through the receiver), hex only.**
+  - **Set-up found:** tunneling on, mask `0x8010`; about 68 reads a second at 25 ms. The Mac sits behind the
+    receiver (the receiver is the TV's input; the Mac is one of the receiver's inputs).
+  - **A — yes, once the TV selects the Mac's own path.** First run: no key frame at all; the TV only announced
+    itself (`0F:82:00:00`) and set its stream path to the receiver. After the receiver broadcast a routing change to
+    the Mac's input, the TV sent Set Stream Path for the Mac's address, **corercd answered by itself** (TX Image View
+    On, Active Source, Menu Status `00`), and from then on keys arrived as `04:44:<code>` / `04:45`. Codes seen:
+    Up `01`, Down `02`, Left `03`, Right `04`, OK `00`, **Return `0D`**, **Exit `2C`** (Clear), Red `72`, Green `73`,
+    Yellow `74`, Blue `71`, Play `44`, Pause `46`, Stop `45`, FF `49`, Rew `48`, CH+ `30`, CH− `31`, digit 5 `25`.
+    **Menu sent nothing** (the TV keeps it). So L7 fits this TV except that it has **no Root Menu key: Home needs a
+    learned key** (the user's 2026-12-16 choice; Exit `2C` and the colour keys are free).
+  - **B — Released follows every press** (57–350 ms after a tap). While a key is held the TV repeats Pressed about
+    every 400 ms (corercd's log: 6 in 2 s) and sends Released at the end; the probe saw only 1–2 of those identical
+    Presseds per hold, as predicted. `repeatsWhileHeld` stays `true`. Consequence: a hold longer than about 8 s may
+    stop repeating (the cap counts from the last Pressed *seen*).
+  - **C — macOS neither answers nor acts on the keys.** corercd logs each one ("RX: TV -> Playback Device 1: <User
+    Control Pressed> …") and sends nothing back (no Feature Abort, no TX after a key). MMTVL Dev (setting off)
+    logged no "Unbound key" for the colour or digit keys, so no key event reached the app (the user's eyes: to
+    confirm nothing moved on screen). corercd saw every frame while the probe ran, so the probe's reads take
+    nothing from macOS (step 1's unverified low 4: holds).
+  - **F — no tap missed at 25 ms:** 5 of 5 quick taps, twice. The 10 ms run isn't needed; `listenInterval` stays.
+  - Also seen: once, a frame read mid-reception (`04:44` without its operand, the whole `04:44:45` 31 ms later).
+    `CECRemoteFrame` drops the short one and the listener delivers the whole one (RX info changed), so nothing to
+    change.
+  - **D and E** (30 minutes of Live TV with the listener on; the TV's own power-off) are taken with Dev build 60
+    and the setting on (step 12's checks 7 and 9).
 
 ## Pending approvals
 
