@@ -59,6 +59,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var power: PowerController?
     /// M15 step 6b: the set-up receiver's power (serial, network or HDMI-CEC), fed by both receivers' changes.
     private let receiverPowerWatch = ReceiverPowerWatch()
+    /// M23 L10: a Standby from the TV (heard by `tvRemote`, so only while Use TV Remote is on).
+    private let tvStandbyWatch = TVStandbyWatch()
     /// M7h L15, U1: Power and Power Menu from any app; Cancel hands the screen back.
     private var powerMenuPresenter: PowerMenuPresenter?
     /// M15: Sparkle updates (off in Debug and `-windowed`, L4).
@@ -870,6 +872,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         power.onPowerOff = { [weak self] in
             // M15 step 6b: the receiver's "off" that follows is this Power-off's; input from now on counts.
             self?.receiverPowerWatch.noteOwnPowerOff()
+            // M23 L10: and the TV's Standby that follows (a CEC TV gets Standby to all).
+            self?.tvStandbyWatch.noteOwnPowerOff()
             self?.router?.notePowerOff()
             self?.router?.stopPlaybackForPowerOff()
             self?.goHomeFromAnywhere(reason: "powerOff")
@@ -884,6 +888,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // On the next main-actor turn, never inside the transport's or the CEC check's callback (like
         // `scheduleSettingsRefresh`).
         receiverPowerWatch.onTurnedOff = { Task { receiverTurnedOff() } }
+        // M23 L10: the TV turned off with its own remote (a Standby on HDMI-CEC): the same handler, on the next
+        // main-actor turn; `tvStandbyWatch` applies the 30 s and 60 s rules.
+        tvStandbyWatch.onTurnedOff = { Task { receiverTurnedOff() } }
+        tvRemote?.onTVStandby = { [weak self] in self?.tvStandbyWatch.standbySeen() }
         self.power = power
         // M15 L8: an update installed during Power-off left "the TV is off" behind; read once, deleted.
         if UpdateRelaunchMarker.take(from: LaunchItemStore.defaultDirectory, now: Date()) != nil {
