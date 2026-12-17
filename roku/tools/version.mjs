@@ -113,7 +113,7 @@ export function parseSourceRecord(text) {
 // from it only in roku/manifest, 1: elsewhere too).
 export function buildSourceRefusal(recordText, diffStatus, zipSha256) {
     if (recordText === null || recordText === undefined) {
-        return 'has no .source file, so it can\'t be tied to a commit: run npm run nightly on a clean master';
+        return 'has no .source file, so it can\'t be tied to a commit: run npm run nightly on a clean master, or on a clean detached HEAD at origin\'s master';
     }
     let record;
     try {
@@ -135,6 +135,66 @@ export function buildSourceRefusal(recordText, diffStatus, zipSha256) {
         return `was built from ${record.commit.slice(0, 9)}, which couldn't be compared with HEAD (is it in this repo?)`;
     }
     return null;
+}
+
+// M25 L7: where a nightly may be made and published. ref is HEAD's full symbolic ref (`git symbolic-ref --quiet HEAD`,
+// e.g. "refs/heads/master"), or null for a detached HEAD; only refs/heads/master is master (security L-e: a HEAD
+// pointed at refs/tags/master isn't). A nightly comes from master, or from a detached HEAD whose commit equals the
+// remote's own master, read with `git ls-remote origin refs/heads/master` (security L-a; a worktree can't check out
+// master while the main checkout holds it). Any other ref is refused, even at the remote master's commit.
+const commitPattern = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
+const masterRef = 'refs/heads/master';
+const isNamedRef = (ref) => typeof ref === 'string' && ref !== '';
+const refLabel = (ref) => (ref.startsWith('refs/heads/') ? ref.slice('refs/heads/'.length) : ref);
+
+// → the commit of the remote's master from `git ls-remote origin refs/heads/master` output, or null (security 1):
+// exactly one "<sha>\t<ref>" line (trailing line breaks allowed), the ref exactly refs/heads/master, the sha 40 or 64
+// lowercase hex. ls-remote's pattern matches ref tails, so anything else (no line, two lines, another ref) is null.
+export function remoteMasterCommit(lsRemoteOutput) {
+    if (typeof lsRemoteOutput !== 'string') {
+        return null;
+    }
+    const lines = lsRemoteOutput.replace(/\n+$/, '').split('\n');
+    if (lines.length !== 1) {
+        return null;
+    }
+    const fields = lines[0].split('\t');
+    if (fields.length !== 2 || fields[1] !== masterRef || !commitPattern.test(fields[0])) {
+        return null;
+    }
+    return fields[0];
+}
+
+// → why a nightly can't be made at this HEAD, or null. head is `git rev-parse` output (or null); reached: whether
+// `git ls-remote origin refs/heads/master` ran; originMaster: remoteMasterCommit of its output (or null).
+// On master the other inputs aren't read.
+export function nightlyBranchRefusal({ ref, head = null, originMaster = null, reached = false }) {
+    if (ref === masterRef) {
+        return null;
+    }
+    if (isNamedRef(ref)) {
+        return `HEAD is on ${refLabel(ref)}, not master, and not a detached HEAD at origin's master`;
+    }
+    if (reached !== true) {
+        return 'HEAD is detached, and origin couldn\'t be reached (git ls-remote), so it can\'t be compared with origin\'s master';
+    }
+    if (!commitPattern.test(head ?? '') || !commitPattern.test(originMaster ?? '')) {
+        return 'HEAD is detached, and its commit or origin\'s master couldn\'t be read';
+    }
+    if (head !== originMaster) {
+        return `HEAD is detached at ${head.slice(0, 9)}, not at origin's master (${originMaster.slice(0, 9)})`;
+    }
+    return null;
+}
+
+// → why a nightly can't be published from this HEAD, or null: master or a detached HEAD. publish:nightly's later
+// checks (HEAD an ancestor of the remote's master after a fetch, its manifest build N, a clean tree, the .source rule)
+// apply to both.
+export function publishBranchRefusal({ ref }) {
+    if (ref === masterRef || !isNamedRef(ref)) {
+        return null;
+    }
+    return `HEAD is on ${refLabel(ref)}, not master, and not a detached HEAD: nightlies are published from master or from a detached HEAD at origin's master`;
 }
 
 // → whether bytes (a Buffer or Uint8Array) start with the PNG signature (security N5: a file is an image by its
