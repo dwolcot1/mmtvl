@@ -1785,6 +1785,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             },
             checkForUpdates: { [weak self] in self?.updater?.checkNow() },
             installUpdate: { [weak self] in self?.updater?.install() },
+            whatsNewNotes: { [weak self] in self?.whatsNew?.installedNotes },
+            showWhatsNew: { [weak self] in
+                guard let self, let notes = whatsNew?.installedNotes else { return }
+                router?.showWhatsNew(notes)
+            },
             exitToDesktop: { [weak self] in
                 self?.router?.goHome()
                 self?.windowController?.exitToDesktop()

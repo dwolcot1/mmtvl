@@ -403,6 +403,11 @@ extension SettingsModel {
             SettingsRow(id: "update.installed", title: "Installed",
                         value: "\(environment.version.version) Build \(environment.version.build)"),
         ]
+        // M24 U-D: in every updater state, Updates Are Off included, whenever the bundle has notes for this version.
+        if environment.whatsNewNotes() != nil {
+            rows.append(SettingsRow(id: "update.whatsNew", title: "What's New", action: .showWhatsNew,
+                                    description: "What changed in this version of MMTVL."))
+        }
         // N1: a feed set by `defaults write` or `-SUFeedURL`; the host only, never the URL.
         if let host = updateTestFeedHost {
             rows.append(SettingsRow(id: "update.testFeed", title: "Test Feed", value: host))

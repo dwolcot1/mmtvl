@@ -26,6 +26,10 @@ struct SettingsEnvironment {
     /// `SoftwareUpdater.checkNow()` and `install()`.
     var checkForUpdates: () -> Void
     var installUpdate: () -> Void
+    /// M24 U-D: the installed version's notes (`WhatsNewController.installedNotes`); nil hides the What's New row.
+    var whatsNewNotes: () -> ReleaseNotes?
+    /// M24 L13: `AppRouter.showWhatsNew(_:)` with those notes, over Settings.
+    var showWhatsNew: () -> Void
     var exitToDesktop: () -> Void
     /// `AppLauncher.title(for:)`.
     var tileTitle: (LaunchItem) -> String
