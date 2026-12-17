@@ -2,12 +2,12 @@
 
 ## Status
 
-**Overall: 🔵 In progress 2026-12-17** · 0 / 10 steps
+**Overall: 🔵 In progress 2026-12-17** · 1 / 10 steps
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
-| 1 | Check Dependabot's PR #24 (cross-spawn 7.1.2) locally: diff, integrity, gates | implementer, security | 🔵 | ⬜ | |
-| 2 | Squash-merge PR #24; read back alerts #4 and #6 | release | ⬜ | – | R1 |
+| 1 | Check Dependabot's PR #24 (cross-spawn 7.1.2) locally: diff, integrity, gates | implementer, security | ✅ | ✅ PASS | Read-only, no commit. 752 local tests, 129 release files; security: no medium+ |
+| 2 | Squash-merge PR #24; read back alerts #4 and #6 | release | 🔵 | – | R1 |
 | 3 | Bump the four pinned tools; gates; compare the compiled app before and after | implementer | ⬜ | ⬜ | |
 | 4 | Security review of the lockfile diff (new and changed packages) | security | ⬜ | – | |
 | 5 | Docs: `CLAUDE.md`, `roku/README.md`, master plan | doc | ⬜ | – | |
@@ -28,7 +28,7 @@ Legend: ⬜ not started · 🔵 in progress · ✅ done · 🟡 done, pending ap
 
 ## Next session starts here
 
-- **Next step:** 1. Nothing is built yet. The run's answers (R1–R7, 2026-12-17) are under *Decisions needed from the user*. Steps run in order, none in parallel (each needs the one before it).
+- **Next step:** 2 (merge PR #24; R1 yes). Step 1 passed on PR #24 merged onto `origin/master` 3888096: **752 local tests, 129 release files** (step 3's baseline; `CLAUDE.md`'s 742 / 127 are from M12 step 25). The run's answers (R1–R7, 2026-12-17) are under *Decisions needed from the user*. Steps run in order, none in parallel (each needs the one before it).
 - **Read:** this plan; `roku/package.json`; `CLAUDE.md` → "Roku (M12)" → Commands and "Versions and nightlies".
 - **Verify with:** `cd roku && npm ci && npm run build && npm run lint && npm run test:local && npm run test:tools && npm run build:release` (the gates), then `npm audit`.
 - **Branches:** step 1 works on a local checkout of PR #24's head (`git fetch origin pull/24/head:m25-pr24`); steps 3–5 on `m25-roku-tools`, cut from `origin/master` **after** step 2's merge. This plan's commit sits on `version-1.6.0` (= `origin/master` + the plan); push it to `master` before cutting (see *Git* in the user's habits: doc commits first, or the squash swallows them).
@@ -115,7 +115,7 @@ Local decisions:
 
 ## Implementation steps
 
-- [ ] **1. Check PR #24 locally** `[implementer]` `[security]`: files: none changed (read-only on a local branch)
+- [x] **1. Check PR #24 locally** `[implementer]` `[security]`: files: none changed (read-only on a local branch)
   - `git fetch origin master pull/24/head:m25-pr24`, then `git switch m25-pr24`. If `git merge-base --is-ancestor origin/master m25-pr24` fails (the PR is behind), check the merged result instead: `git switch -c m25-pr24-merged origin/master && git merge --no-ff --no-commit m25-pr24` (leave it uncommitted; it is thrown away after the checks).
   - `git diff origin/master...m25-pr24 --stat` must show only `roku/package-lock.json`, 3 insertions, 3 deletions; the diff must be exactly F2's three lines.
   - `npm view cross-spawn@7.1.2 dist.integrity` must equal the lockfile's `integrity`.
@@ -215,3 +215,7 @@ Parallel groups: none. Every step needs the one before it (merge → branch → 
 ## Deviations & questions
 
 Executors append here when the plan is wrong or ambiguous: the date, the step, what happened, and what they need. Step 3's staging comparison is written here too.
+
+- **2026-12-17, step 1 (done).** PR #24 was behind `master`, so the checks ran on `origin/master` (3888096) with the PR merged in, uncommitted (`m25-pr24-merged`). The diff is exactly F2's three lines. Registry integrity = the lockfile's (F2's "unverified" is settled). Implementer and an independent QA pass (clean `npm ci`): "LOCAL TESTS: 752 passed, 0 failed", test:tools "pass 28 / fail 0", lint clean, "Release build: 129 files, no probe code, no DEBUG memory line", `npm audit` "4 moderate severity vulnerabilities" (glob, replace-in-file, roku-debug, rooibos-roku; no cross-spawn), `npm ls cross-spawn` 7.1.2 only, one copy on disk. **Baseline for step 3: 752 tests, 129 files.**
+- **2026-12-17, step 1, security review:** no medium or above. Lows, for the record: neither cross-spawn 7.0.6 nor 7.1.2 has npm provenance (both published by hand by the same single maintainer; the registry signature over 7.1.2's integrity verifies and the tag `v7.1.2` matches the registry's gitHead); 7.1.0–7.1.2 came out within 9 hours, which matches the advisories they fix; 7.1.2's own `prepare: husky` script never runs for a registry install. The code diff is Windows `cmd.exe` escaping only, plus a file-descriptor close.
+- **2026-12-17, note for step 4:** `npm ci` (npm 11) warns that `fsevents@2.3.3` and `restana@5.2.0` have install scripts not covered by `allowScripts`; present before this milestone.
