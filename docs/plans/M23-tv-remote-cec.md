@@ -2,14 +2,15 @@
 
 ## Status
 
-**Overall: 🔵 In progress 2026-12-16** · 1 / 12 steps done · [issue #25](https://github.com/dwolcot1/mmtvl/issues/25)
+**Overall: 🔵 In progress 2026-12-16** · 2 / 12 steps done · [issue #25](https://github.com/dwolcot1/mmtvl/issues/25)
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
+| 1 | 2026-12-16 | 3 | Reads that fail twice in a row back off from 25 ms to 2 s retries (the plan says always 25 ms). Alternative: the plan's 25 ms always (an IOKit reopen 40×/s while the tunnel is broken). Overriding: one constant and one test. | Open |
 | 1 | Listen probe: a read-only tool that prints incoming CEC frames | implementer, security | ✅ | ✅ | not committed (L12): `build/probes/cec-listen.swift`; QA PASS, security: nothing at medium or above |
 | 2 | Run the probe at the TV; record gates A–F | human | 👤 | – | after this run (build ahead, 2026-12-16) |
-| 3 | `CECTunnel` listens: read-only RX polling, `CECListening` | implementer, security | 🔵 | ⬜ | |
-| 4 | Frames to events: `CECRemoteFrame`, `CECUICommand` | implementer | ⬜ | ⬜ | |
+| 3 | `CECTunnel` listens: read-only RX polling, `CECListening` | implementer, security | 🟡 | ✅ | `692b9f5`; pending approval 1 (back-off) |
+| 4 | Frames to events: `CECRemoteFrame`, `CECUICommand` | implementer | 🔵 | ⬜ | |
 | 5 | The `cec` trigger, default buttons, revision 4 | implementer | ⬜ | ⬜ | |
 | 6 | `CECKeyHold` and `CECRemoteInput`: presses become commands | implementer, security | ⬜ | ⬜ | |
 | 7 | Wire it up: `tvRemoteEnabled`, AppDelegate, hot-plug | implementer, security | ⬜ | ⬜ | |
@@ -30,8 +31,8 @@ Legend: ⬜ not started · 🔵 in progress · ✅ done · 🟡 done, pending ap
 
 > **Next session starts here:** step 1 is done (the probe is in `build/probes/`, gitignored: rebuild it with step 1's
 > `swiftc` line if `build/` was cleaned; the source is not in git). Step 2 (👤, the user at the TV) is **after** the
-> build: steps 3–9 are built ahead on the plan's assumptions (run decision, 2026-12-16). Step 3 is in progress in this
-> tree; then 4, 5, 6, 7, 8, 9, 10, 11 in order, one at a time (no parallel worktrees: see *Deviations*).
+> build: steps 3–9 are built ahead on the plan's assumptions (run decision, 2026-12-16). Step 3 is done (`692b9f5`); step 4 is in
+> progress in this tree; then 5, 6, 7, 8, 9, 10, 11 in order, one at a time (no parallel worktrees: see *Deviations*).
 > Verify code steps with `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test`.
 
 ## Goal
@@ -390,7 +391,7 @@ last-seen frame equal to what is in the buffer, so the tick doesn't deliver the 
   - **Gates:** A fails (no key frames) → *Decisions needed* 3. C shows macOS delivering keys itself or a Feature
     Abort that stops the TV sending → stop and ask. D shows a glitch → try 50 ms; still glitching → stop and ask.
   - Done when: A–F each have a recorded answer and the gates are passed or decided.
-- [ ] **3. `CECTunnel` listens** `[implementer]` `[security]`: files: `MMTVL/AVControl/CEC/CECTunnel.swift`,
+- [x] **3. `CECTunnel` listens** `[implementer]` `[security]`: files: `MMTVL/AVControl/CEC/CECTunnel.swift`,
   `MMTVLTests/CECTunnelTests.swift`
   - Add `CECListenState`, `CECListening`, the constants and the tick as designed (L1–L3). The tick takes its delay
     through a new injectable `schedule: @Sendable (DispatchTimeInterval, @escaping @Sendable () -> Void) -> Void`
@@ -602,7 +603,22 @@ Executors append here: the date, the step, what happened, what is needed.
   - QA minors, not fixed: Ctrl-C can take up to 2 s during the no-display retry; the probe prints the converter's
     BranchDeviceID (a chip tag, not a serial).
 
+- **2026-12-16, step 3 — done, 2266 tests pass.** QA PASS; security: nothing at medium or above. Beyond the plan
+  (none changes behaviour for existing callers): an `opens` counter in `check()` (how a reopen is noticed);
+  `listenCompareBytes`; `waitForQueue()` for tests; ticks hold the tunnel weakly; RX info is compared without the
+  HPD bits (`& 0xCF`), so an HPD change alone doesn't deliver the old frame again; while listening, `queryNow` polls
+  the listener once before it sends (reads only) and re-syncs after. Fixed after review: a test for a replaced
+  listener (`replacingTheListenerLeavesOneTickChain`); the back-off below (`persistentReadFailuresBackOff`); the
+  `CECListening` doc says the closures must return at once. Known and left: a key landing in the microseconds
+  between a query's reply and its re-sync read is lost (QA minor, inherent in the design).
+  - **Deviation from "The listen tick" step 3 (pending approval 1):** the first failed read is retried in 25 ms as
+    planned; from the second failure in a row the retry is every 2 s (`listenRetryInterval`) until a read works.
+    Without it a broken tunnel meant an IOKit open 40 times a second.
+  - For steps 6 and 8 (security lows): hop off the tunnel's queue at once and hold no strong tunnel reference in the
+    closures; a spoofed 40-frames-a-second stream must stay bounded by the hold machine and `TVStandbyWatch`.
+
 ## Pending approvals
 
 | # | Date | Step | What was chosen without asking | Status |
 |---|---|---|---|---|
+| 1 | 2026-12-16 | 3 | Reads that fail twice in a row back off from 25 ms to 2 s retries (the plan says always 25 ms). Alternative: the plan's 25 ms always (an IOKit reopen 40×/s while the tunnel is broken). Overriding: one constant and one test. | Open |
