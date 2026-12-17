@@ -6,7 +6,6 @@
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
-| 1 | 2026-12-16 | 3 | Reads that fail twice in a row back off from 25 ms to 2 s retries (the plan says always 25 ms). Alternative: the plan's 25 ms always (an IOKit reopen 40×/s while the tunnel is broken). Overriding: one constant and one test. | Open |
 | 1 | Listen probe: a read-only tool that prints incoming CEC frames | implementer, security | ✅ | ✅ | not committed (L12): `build/probes/cec-listen.swift`; QA PASS, security: nothing at medium or above |
 | 2 | Run the probe at the TV; record gates A–F | human | 👤 | – | after this run (build ahead, 2026-12-16) |
 | 3 | `CECTunnel` listens: read-only RX polling, `CECListening` | implementer, security | 🟡 | ✅ | `692b9f5`; pending approval 1 (back-off) |
