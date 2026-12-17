@@ -2,7 +2,7 @@ import Foundation
 import os
 
 /// M23: what Settings → TV Remote shows.
-enum CECRemoteStatus: Equatable {
+nonisolated enum CECRemoteStatus: Equatable, Sendable {
     case off, listening, notAvailable, noDisplay
 }
 
@@ -26,7 +26,8 @@ final class CECRemoteInput {
     var onPower: (RemoteCommand) -> Void = { _ in }
     /// The TV sent Standby (L10's rules are the caller's, step 8).
     var onTVStandby: () -> Void = {}
-    /// `status` changed.
+    /// `status` changed, or (step 9) a new key press set `lastKey`: once per press, not for a TV's repeated Pressed
+    /// while the key is held (Settings → TV Remote → Last Button).
     var onStatusChange: () -> Void = {}
 
     /// `.off` until `start()`, then what the listener last reported.
@@ -131,7 +132,10 @@ final class CECRemoteInput {
         let time = now()
         switch event {
         case .pressed(let code):
+            // Step 9: Settings' Last Button follows each press; a repeated Pressed of the held (or learnt) key isn't one.
+            let isNewPress = capturedCode != code && !hold.holds(code, at: time)
             lastKey = (code, time)
+            defer { if isNewPress { onStatusChange() } }
             // A TV repeating Pressed while the learnt key is held: still the learnt press.
             if capturedCode == code { return }
             capturedCode = nil

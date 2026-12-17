@@ -383,6 +383,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case "remoteInput": .remoteInput
         case "remoteButtons": .remoteButtons
         case "siriRemote": .siriRemote
+        case "tvRemote": .tvRemote
         case "audioTV": .audioTV
         case "receiver": .receiver
         case "tv": .tv
@@ -628,6 +629,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                       listener: cecLink)
         // D44, L8: volume to the chosen route, with the toast.
         tvRemote.onVolume = { [weak self] action in self?.performVolume(action) }
+        // Step 9: Settings → TV Remote's Status and Last Button.
+        tvRemote.onStatusChange = { [weak self] in self?.scheduleSettingsRefresh(.tvRemote) }
         // `setUpPower` (after this) points `onPower` at the power menu presenter.
         self.tvRemote = tvRemote
         Self.applyTVRemoteSetting(tvRemote, wasEnabled: nil, isEnabled: settings.tvRemoteEnabled)
@@ -1797,6 +1800,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 return SiriRemoteSettingsStatus(isConnected: siriRemote.isConnected,
                                                 batteryLevel: router?.remoteBatteryLevel,
                                                 isTouchAvailable: siriRemote.isTouchAvailable)
+            },
+            tvRemoteStatus: { [weak self] in
+                guard let tvRemote = self?.tvRemote else { return TVRemoteSettingsStatus() }
+                // `lastKey.at` is on the remote's clock (system uptime).
+                return TVRemoteSettingsStatus(status: tvRemote.status, lastKeyCode: tvRemote.lastKey?.code,
+                                              lastKeyAge: tvRemote.lastKey.map { ProcessInfo.processInfo.systemUptime - $0.at })
             },
             receiverStatus: { [weak self] in
                 guard let receiver = self?.receiver else { return ReceiverSettingsStatus() }

@@ -39,6 +39,8 @@ nonisolated enum SettingsPage: Hashable, Sendable {
     case softwareUpdate, automaticUpdates
     /// MR step 4: Settings → Licenses (every shipped component), and one component's page with its QR code.
     case licenses, license(id: String)
+    /// M23 step 9: Remote & Input → TV Remote (D69).
+    case tvRemote
 }
 
 /// M7h step 11: which address the keyboard page edits.
@@ -64,6 +66,15 @@ nonisolated struct SiriRemoteSettingsStatus: Equatable, Sendable {
     var batteryLevel: Int?
     /// MultitouchSupport loaded, and (when connected) the remote's touch surface delivers frames.
     var isTouchAvailable = false
+}
+
+/// M23 step 9: what Settings → Remote & Input → TV Remote shows. Built by the app from `CECRemoteInput`.
+nonisolated struct TVRemoteSettingsStatus: Equatable, Sendable {
+    var status: CECRemoteStatus = .off
+    /// The last key pressed on the TV's remote (any key); nil: none since launch.
+    var lastKeyCode: UInt8?
+    /// How long before this status was read that key came, in seconds.
+    var lastKeyAge: TimeInterval?
 }
 
 /// What Settings → Audio & TV → Receiver shows about the receiver link (M7h D44). Never an address or a device path.

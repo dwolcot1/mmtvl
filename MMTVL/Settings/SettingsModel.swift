@@ -63,6 +63,8 @@ final class SettingsModel {
     private(set) var learnMessage: String?
     /// M7h: Settings → Siri Remote.
     private(set) var siriRemote: SiriRemoteSettingsStatus
+    /// M23 step 9: Settings → TV Remote.
+    private(set) var tvRemote: TVRemoteSettingsStatus
     /// M7h: Settings → Audio & TV → Receiver, the receiver link.
     private(set) var receiver: ReceiverSettingsStatus
     /// M7h: the Serial Port list, read when it opens.
@@ -127,6 +129,7 @@ final class SettingsModel {
         plex = environment.plexStatus()
         casting = environment.castingStatus()
         siriRemote = environment.siriRemoteStatus()
+        tvRemote = environment.tvRemoteStatus()
         receiver = environment.receiverStatus()
         cec = environment.cecAvailability()
         cecReceiver = environment.cecReceiverStatus()
@@ -236,6 +239,7 @@ final class SettingsModel {
         plex = environment.plexStatus()
         casting = environment.castingStatus()
         siriRemote = environment.siriRemoteStatus()
+        tvRemote = environment.tvRemoteStatus()
         receiver = environment.receiverStatus()
         cec = environment.cecAvailability()
         cecReceiver = environment.cecReceiverStatus()
@@ -262,6 +266,8 @@ final class SettingsModel {
         static let casting = StatusParts(rawValue: 1 << 6)
         /// M15 step 8: the updater's status, last check and feed (`updateStatus`, `lastUpdateCheck`).
         static let updates = StatusParts(rawValue: 1 << 7)
+        /// M23 step 9: the TV remote's listener status and last key (`tvRemoteStatus`).
+        static let tvRemote = StatusParts(rawValue: 1 << 8)
     }
 
     /// M7h step 13e: whether the Settings screen shows (`AppRouter` sets it). Off screen, the status refreshes below
@@ -279,6 +285,7 @@ final class SettingsModel {
             update(\.cecReceiver, to: environment.cecReceiverStatus())
         }
         if parts.contains(.siriRemote) { update(\.siriRemote, to: environment.siriRemoteStatus()) }
+        if parts.contains(.tvRemote) { update(\.tvRemote, to: environment.tvRemoteStatus()) }
         if parts.contains(.phoneRemote) { phoneRemote = environment.phoneRemoteStatus() }
         if parts.contains(.iptv) { iptv = environment.iptvStatus() }
         if parts.contains(.casting) { casting = environment.castingStatus() }

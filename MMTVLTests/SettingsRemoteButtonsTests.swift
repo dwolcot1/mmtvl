@@ -29,8 +29,10 @@ struct SettingsRemoteButtonsTests {
         model.open(.remoteInput)
         #expect(model.row(id: "remoteButtons")?.action == .push(.remoteButtons))
         let ids = model.actionRowIDs
-        // M7h: Siri Remote comes between Game Controllers and Remote Buttons (Receiver & TV is on Audio & TV, 13c).
-        #expect(ids.firstIndex(of: "remoteButtons") == ids.firstIndex(of: "siriRemote")! + 1)
+        // M7h: Siri Remote comes between Game Controllers and Remote Buttons (Receiver & TV is on Audio & TV, 13c);
+        // M23 step 9: TV Remote follows the Siri Remote.
+        #expect(ids.firstIndex(of: "tvRemote") == ids.firstIndex(of: "siriRemote")! + 1)
+        #expect(ids.firstIndex(of: "remoteButtons") == ids.firstIndex(of: "tvRemote")! + 1)
         #expect(ids.firstIndex(of: "channelUp") == ids.firstIndex(of: "remoteButtons")! + 1)
     }
 

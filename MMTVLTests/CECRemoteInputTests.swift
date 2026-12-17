@@ -225,6 +225,30 @@ struct CECRemoteInputTests {
         harness.input.stop()
     }
 
+    /// M23 step 9: Settings' Last Button refreshes once per press: not for the TV's repeated Pressed while held, not
+    /// for a Released.
+    @Test func eachNewPressReportsAStatusChangeOnce() {
+        let harness = Harness()
+        harness.input.handle(.pressed(0x01))
+        #expect(harness.statusChanges == 1)
+        #expect(harness.input.lastKey?.code == 0x01)
+        harness.time += 0.2
+        harness.input.handle(.pressed(0x01))   // the TV repeating Pressed while the key is held
+        harness.input.handle(.released)
+        #expect(harness.statusChanges == 1)
+        harness.input.handle(.pressed(0x01))   // pressed again
+        harness.input.handle(.pressed(0x02))   // another key, no Released between
+        #expect(harness.statusChanges == 3)
+        harness.input.handle(.released)
+        // A learnt press counts once too, its repeats don't.
+        harness.learning = true
+        harness.input.handle(.pressed(0x71))
+        harness.input.handle(.pressed(0x71))
+        harness.input.handle(.released)
+        #expect(harness.statusChanges == 4)
+        #expect(harness.input.lastKey?.code == 0x71)
+    }
+
     @Test func statusFollowsTheListener() async {
         let harness = Harness()
         #expect(harness.input.status == .off)
