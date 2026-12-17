@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: ✅ Done 2026-12-17** · 11 / 11 steps (the Roku device check and `publish:nightly -- 8` are the user's)
+**Overall: ✅ Done 2026-12-17** · 11 / 11 steps (build 8 published as a prerelease; no device check: the user has no Roku at hand)
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -15,7 +15,7 @@
 | 7 | Dismiss alert #5 (glob) as "not used"; read it back | release | ✅ | – | R3 yes · reads `dismissed`, `not_used`, L3's comment; 0 open alerts (run by the orchestrator, see Deviations) |
 | 8 | Final QA: `npm audit`, the open-alert list, every gate on `master` | qa | ✅ | ✅ PASS | On `31c837c`: 752 tests, 129 files, 0 open alerts, RokuParityTests 10 pass |
 | 8a | Nightlies from a detached `origin/master` (worktree sessions): `roku.mjs`, tests, docs; PR and merge | implementer, security, release | ✅ | ✅ PASS (2 rounds) | U4 · PR #29 MERGED as `0008573`; security: 1 medium fixed, re-review clean |
-| 9 | Roku nightly with the new compiler; device check | release, human | ✅ · 👤 device check | – | `1a7c8e7` "Roku build 8", pushed; zip built from `c2236ea` on a detached HEAD in the worktree. Not deployed, not published (not approved in this run) |
+| 9 | Roku nightly with the new compiler; device check | release, human | ✅ · 👤 device check | – | `1a7c8e7` "Roku build 8", pushed; zip built from `c2236ea` on a detached HEAD in the worktree. Published afterwards on the user's word as prerelease `roku-v0.1-build8`; not deployed (no Roku at hand) |
 | 10 | Close-out: archive the plan, master plan row Done | doc | ✅ | – | With this commit |
 
 Legend: ⬜ not started · 🔵 in progress · ✅ done · 🟡 done, pending approval · 🔴 blocked · 👤 waits for the user · ⏭️ skipped
@@ -29,7 +29,7 @@ Legend: ⬜ not started · 🔵 in progress · ✅ done · 🟡 done, pending ap
 
 ## Next session starts here
 
-- **Nothing left to build.** For the user, when at the TV: `cd roku && npm run deploy:nightly` (in the checkout that holds `out/nightly/MMTVL-Live-TV-Roku-0.1-build8.zip`: this run's worktree, `.claude/worktrees/m23-cec-remote/roku/out/nightly/`), the device check in step 9, then `npm run publish:nightly -- 8` if the prerelease is wanted. The main checkout's `master` needs `git pull --ff-only`.
+- **Nothing left.** Build 8 is published (prerelease `roku-v0.1-build8`). It was never installed on a Roku: the user has none at hand (2026-12-17), so step 9's device check is not done; it applies to whoever installs the build. The main checkout's `master` needs `git pull --ff-only`.
 - **Done:** steps 1–8. PR #24 (`5a39428`) and PR #28 (`299a247`) merged, alerts 4 and 6 fixed, alert 5 dismissed as not used, 0 open alerts; final QA PASS on `31c837c` (752 local tests, 129 release files, RokuParityTests 10 pass).
 - **Read:** this plan; `roku/package.json`; `CLAUDE.md` → "Roku (M12)" → Commands and "Versions and nightlies".
 - **Verify with:** `cd roku && npm ci && npm run build && npm run lint && npm run test:local && npm run test:tools && npm run build:release` (the gates), then `npm audit`.
@@ -267,3 +267,4 @@ Executors append here when the plan is wrong or ambiguous: the date, the step, w
 - **2026-12-17, the fences** (user requests, outside this repo): `~/.claude/hooks/bash-guard.sh` now lets the `release` agent dismiss one Dependabot alert per command (`gh api -X PATCH repos/<o>/<r>/dependabot/alerts/<n> -f state=dismissed -f dismissed_reason=…`, nothing else); `path-guard.sh` now fences `~/.claude/settings.json` when it is a symlink (the link and its target). `bash ~/.claude/hooks/guards.test.sh` → "passed 225, failed 0".
 - **2026-12-17, step 9 (done; the first nightly from a worktree).** On a detached HEAD at `origin/master` (`c2236ea`, equal to `git ls-remote`): `npm ci` left the tree clean; `npm run nightly` accepted the detached HEAD, "All 5 gates passed." (test:tools 39 pass; "Release build: 129 files, no probe code, no DEBUG memory line"), no dry run, and its "Next:" line gave `git push origin HEAD:refs/heads/master`. Read back by the orchestrator: `roku/out/nightly/MMTVL-Live-TV-Roku-0.1-build8.zip` (1,101,993 bytes, SHA-256 `b258b45b507b40ee2508fd8a7f90eaf5f7bf65091b09c0170d68642373ef7045`, equal to its `.sha256`), `.source` = commit `c2236ea…`, `clean: true`, the same sha256; the zip's manifest is `build_version=8`, `DEBUG=false`. "Roku build 8" is `1a7c8e7`, pushed as a fast-forward; `origin/master` reads `1a7c8e7`. No `roku-v0.1-build8` tag or release; Latest is still `v1.6.0`. The release agent cut the nightly's output with `tail`, so the "LOCAL TESTS" line of that run wasn't seen (the nightly stops on a failed gate, and it printed that all five passed).
 - **For the user (👤, never claimed done):** `npm run deploy:nightly`, then on the Roku: the app opens, the guide lists channels, a channel plays, Search finds a channel, Settings → About shows "Version 0.1 Build 8"; `npm run publish:nightly -- 8` afterwards if wanted. The zip is in this run's worktree, not the main checkout: deploy from there, or copy the three files to the main checkout's `roku/out/nightly/`.
+- **2026-12-17, build 8 published** (user: "I don't have a roku so I won't deploy; publish nightly and cleanup"). `npm run publish:nightly -- 8` from a detached HEAD at the build commit `1a7c8e7` (`master` had a docs commit on top, and publish requires HEAD to differ from the zip's source commit only in `roku/manifest`): no refusal; its gitleaks scan covered 129 files and the notes. Read back: release `roku-v0.1-build8`, "MMTVL Live TV for Roku 0.1 build 8 (nightly, WIP)", prerelease, not draft, one asset (the zip, 1,101,993 bytes, digest `sha256:b258b45b…7045` = the local zip); the tag peels to `1a7c8e7`; Latest is still `v1.6.0`. This was the first run of `publish:nightly`'s new `ls-remote` check. **Not verified:** the build on a Roku.
