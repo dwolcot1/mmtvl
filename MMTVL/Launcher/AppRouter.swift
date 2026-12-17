@@ -31,11 +31,14 @@ final class AppRouter {
                 tileMenu = nil
                 endMoving(reason: "the screen changed")
             }
+            // M24 L7: any change closes the update popup or What's New without an answer (it shows again later).
+            closeUpdatePromptUnanswered(reason: "the screen changed")
             // M7m (QA step 6, finding 4): a new screen counts as activity, so a click that opens one through the
             // dim (mouse, phone trackpad, Siri trackpad mode) doesn't leave it dimmed.
             feedIdleActivity(reason: "(the screen changed)")
             updateLivePreview()
             updateStillness()
+            if screen == .home { updatePromptMayBeDue() }
         }
     }
     /// All tiles in stored order, hidden ones included.
@@ -94,6 +97,7 @@ final class AppRouter {
             updateIdleTicks()
             if isAppActive {
                 homeEntryGeneration += 1
+                updatePromptMayBeDue()
             } else if isLeavingHome {
                 // L23: the launched app took the screen; the home UI is back for the return.
                 finishLeavingHome(animated: false)
@@ -169,26 +173,61 @@ final class AppRouter {
     /// M7h L15: the power menu, over whatever screen shows (YouTube and Live TV included); it takes every command
     /// while open (Home closes it and goes home).
     private(set) var powerMenu: PowerMenu? {
-        didSet { if (powerMenu == nil) != (oldValue == nil) { updateStillness() } }
+        didSet {
+            guard (powerMenu == nil) != (oldValue == nil) else { return }
+            updateStillness()
+            if powerMenu == nil { updatePromptMayBeDue() }
+        }
     }
     /// Relaunch and Restart show a lock: a PIN was set when the menu opened.
     private(set) var powerMenuShowsPINLock = false
     /// M7m L5, L6 (D50): the focused home tile's menu (Menu on a tile); it takes every command while open (Home closes
     /// it and goes home).
     private(set) var tileMenu: TileMenu? {
-        didSet { if (tileMenu == nil) != (oldValue == nil) { updateStillness() } }
+        didSet {
+            guard (tileMenu == nil) != (oldValue == nil) else { return }
+            updateStillness()
+            if tileMenu == nil { updatePromptMayBeDue() }
+        }
     }
     /// M7m L8: the home tile being moved (the tile menu's Move): arrows move it, focus stays on it; Select, Back and
     /// Menu end it, Home ends it and goes home, and so does any change of screen. Step 11 draws it lifted.
     private(set) var movingTileID: String?
     /// The edit rows show a lock: a PIN was set when the menu opened.
     private(set) var tileMenuShowsPINLock = false
-    // M24 step 5 hook: step 6 replaces this. Only what `updatePromptOverlay` draws, set by the Debug/Dev preview
-    // below; no routing, answers, PIN or still-screen handling yet.
-    /// M24 (D70): the update popup or the What's New panel.
-    private(set) var updatePrompt: UpdatePrompt?
+    /// M24 (D70): the update popup or the What's New panel, over the home screen (or Settings, L13). It takes every
+    /// command but Power and the power menu while open; Home answers it and goes home; a screen change closes it
+    /// unanswered (L7).
+    private(set) var updatePrompt: UpdatePrompt? {
+        didSet {
+            guard (updatePrompt == nil) != (oldValue == nil) else { return }
+            updateStillness()
+            // The panel itself was a blocker (another may be due: the update popup after the notes, L10).
+            if updatePrompt == nil { updatePromptMayBeDue() }
+        }
+    }
     /// Update Now shows a lock: a PIN was set when the panel opened.
     private(set) var updatePromptShowsPINLock = false
+    /// M24: the controller's "what is due right now" (nil = nothing). Asked only when the router could present.
+    @ObservationIgnored var updatePromptProvider: (() -> UpdatePrompt.Kind?)?
+    /// M24: the controller, told of each answer (L6, L7). A panel closed unanswered is never sent.
+    @ObservationIgnored var onUpdatePromptAnswer: ((UpdatePrompt.Kind, UpdatePromptAction) -> Void)?
+    /// M24 L8: Update Now, after the PIN when one is set.
+    @ObservationIgnored var onInstallUpdate: (() -> Void)?
+    /// M24: the controller has something due; only then does a command restart the quiet wait (keeps presses cheap).
+    @ObservationIgnored var updatePromptPending = false {
+        didSet { if updatePromptPending != oldValue { updatePromptMayBeDue() } }
+    }
+    /// M24 L9: presented only after this long without a command; presses this soon after it appears do nothing.
+    /// Injectable (tests use zero or drive `presentUpdatePromptIfDue()` with `idleNow`).
+    @ObservationIgnored var updatePromptQuiet: Duration = Theme.updatePromptQuiet
+    @ObservationIgnored var updatePromptGrace: Duration = Theme.updatePromptGrace
+    /// The wait before presenting (readable so tests await it).
+    @ObservationIgnored private(set) var updatePromptTask: Task<Void, Never>?
+    /// M24 L9: when `handle` last ran and when the panel appeared (on `idleNow`'s clock).
+    @ObservationIgnored private var lastCommandAt: ContinuousClock.Instant?
+    @ObservationIgnored private var updatePromptShownAt: ContinuousClock.Instant?
+    private static let updaterLogger = Logger(subsystem: "dev.mmtvl.launcher", category: "Updater")
     /// M7m L7: the tile menu's Quit or Restart while it waits for the app to quit (tests await it).
     @ObservationIgnored private(set) var tileMenuTask: Task<Void, Never>?
     /// M7m L11: a short message over any app (AppDelegate's default: `OverlayToast`; tests record it).
@@ -259,18 +298,23 @@ final class AppRouter {
     }
 
     #if DEBUG || MMTVL_DEV
-    /// M24 step 5 hook: step 6 replaces this (step 7 moves the flag to the controller). `-whatsNewPreview <state>`
-    /// (L14) shows the panel on the home screen 2 s after launch, for screenshots; commands don't reach it yet.
+    /// M24 L14: `-whatsNewPreview <state>` goes through the real presenting path (the quiet wait on the home screen,
+    /// routing, the PIN); the kind is due until it's answered, and answers and Update Now only log. Step 7 moves this
+    /// to the controller (AppDelegate then sets these hooks itself).
     private func showWhatsNewPreviewIfAsked() {
         guard let state = WhatsNewPreview.requested else { return }
-        Task { [weak self] in
-            try? await Task.sleep(for: .seconds(2))
-            guard let self else { return }
-            if let style = WhatsNewPreview.requestedGlassStyle { glassStyle = style }
-            updatePromptShowsPINLock = hasPINCache || WhatsNewPreview.showsPINLock
-            updatePrompt = UpdatePrompt(WhatsNewPreview.kind(for: state), installedVersion: AppVersion.current.version)
-            Self.logger.notice("What's New preview: \(state.rawValue, privacy: .public)")
+        if let style = WhatsNewPreview.requestedGlassStyle { glassStyle = style }
+        var answered = false
+        let kind = WhatsNewPreview.kind(for: state)
+        updatePromptProvider = { answered ? nil : kind }
+        onUpdatePromptAnswer = { [weak self] _, action in
+            answered = true
+            self?.updatePromptPending = false
+            Self.logger.notice("What's New preview: answered \(action.rawValue, privacy: .public)")
         }
+        onInstallUpdate = { Self.logger.notice("What's New preview: Update Now (nothing is installed)") }
+        Self.logger.notice("What's New preview: \(state.rawValue, privacy: .public)")
+        updatePromptPending = true
     }
     #endif
 
@@ -617,7 +661,7 @@ final class AppRouter {
     /// never while MMTVL isn't in front.
     var isStillScreen: Bool {
         guard isAppActive else { return false }
-        if powerMenu != nil || tileMenu != nil { return true }
+        if powerMenu != nil || tileMenu != nil || updatePrompt != nil { return true }
         switch screen {
         case .home, .settings, .pin, .accessibilityOnboarding: return true
         case .liveTV: return !liveTV.isShowingVideo
@@ -715,6 +759,11 @@ final class AppRouter {
     private var stillScreenName: String {
         if powerMenu != nil { return "power menu" }
         if tileMenu != nil { return "tile menu" }
+        switch updatePrompt?.kind {
+        case .update, .updateNotes: return "update popup"
+        case .afterUpdate, .installed: return "What's New"
+        case nil: break
+        }
         switch screen {
         case .home: return "home"
         case .accessibilityOnboarding: return "onboarding"
@@ -764,6 +813,7 @@ final class AppRouter {
         } else {
             isLeavingHome = false
         }
+        updatePromptMayBeDue()
     }
 
     /// The Live TV page's channel when it isn't the first page (the first is what Live TV opens by itself).
@@ -898,6 +948,9 @@ final class AppRouter {
     func handle(_ command: RemoteCommand, isRepeat: Bool = false) -> Bool {
         // M15 step 6b: every command that reaches MMTVL passes here, also the ones a wake swallows.
         noteInputSincePowerOff(command)
+        // M24 L9: the update popup waits for a quiet moment; each command starts the wait again.
+        lastCommandAt = idleNow()
+        if updatePromptPending, updatePrompt == nil { updatePromptMayBeDue() }
         // M7m pre-build review (QA minor): a held key that woke the screen keeps doing nothing until a fresh press.
         if isRepeat, swallowsRepeatsAfterWake { return true }
         if !isRepeat { swallowsRepeatsAfterWake = false }
@@ -925,6 +978,17 @@ final class AppRouter {
         } else if command == .powerMenu {
             if !isRepeat { openPowerMenu() }
             return true
+        }
+        // M24: the update popup and What's New take every command but Power and the power menu (routed above), Menu
+        // included, so nothing reaches the screen underneath. Home answers it and goes on home.
+        if updatePrompt != nil {
+            guard command == .home else {
+                // L9: not under the thumb: presses just after it appeared, and a held key's Select/Back/Menu repeats.
+                let heldRepeat = isRepeat && (command == .select || command == .back || command == .menu)
+                if !heldRepeat && !isWithinUpdatePromptGrace { routeUpdatePrompt(command) }
+                return true
+            }
+            answerAndCloseUpdatePrompt()
         }
         if tileMenu != nil {
             guard command == .home else {
@@ -1145,11 +1209,177 @@ final class AppRouter {
         requestPIN(action == .relaunch ? .relaunch : .restartMac)
     }
 
+    // MARK: Update popup and What's New (M24, D70)
+
+    /// The controller calls this when something became due (launch, a status change); the router also calls it when
+    /// the home screen shows, MMTVL becomes active, a menu or the panel closes, a move or the home exit ends, and on
+    /// each command. Waits `updatePromptQuiet` (again from the start each time), then presents if nothing blocks it.
+    func updatePromptMayBeDue() {
+        updatePromptTask?.cancel()
+        updatePromptTask = nil
+        guard updatePromptPending, updatePrompt == nil, updatePromptProvider != nil else { return }
+        let quiet = updatePromptQuiet
+        updatePromptTask = Task { [weak self] in
+            try? await Task.sleep(for: quiet)
+            guard !Task.isCancelled, let self else { return }
+            updatePromptTask = nil
+            presentUpdatePromptIfDue()
+        }
+    }
+
+    /// L9: presents what the provider says is due, only on the home screen with MMTVL active, no menu open, no tile
+    /// moving, not leaving home, and `updatePromptQuiet` after the last command. Doesn't wake a dimmed screen (L17).
+    /// The wait's end calls it; tests call it with their clock.
+    func presentUpdatePromptIfDue() {
+        guard updatePrompt == nil, screen == .home, isAppActive, powerMenu == nil, tileMenu == nil,
+              movingTileID == nil, !isLeavingHome else { return }
+        if let lastCommandAt, idleNow() - lastCommandAt < updatePromptQuiet { return }
+        guard let kind = updatePromptProvider?() else { return }
+        presentUpdatePrompt(kind)
+        switch kind {
+        case .update(let update), .updateNotes(let update, _):
+            Self.updaterLogger.notice(
+                "Update popup: \(update.version, privacy: .public) build \(update.build, privacy: .public) shown")
+        case .afterUpdate(let notes), .installed(let notes):
+            Self.updaterLogger.notice("What's New: \(notes.version, privacy: .public) shown (after the update)")
+        }
+    }
+
+    /// L13: Settings → Software Update → What's New presents the installed version's notes over Settings at once.
+    /// Only over Settings or the home screen, with no menu or panel open (security review L-b: never over the PIN
+    /// screen, Live TV or YouTube, whoever calls it).
+    func showWhatsNew(_ notes: ReleaseNotes) {
+        guard screen == .settings || screen == .home, updatePrompt == nil, powerMenu == nil, tileMenu == nil
+        else { return }
+        presentUpdatePrompt(.installed(notes))
+        Self.updaterLogger.notice("What's New: \(notes.version, privacy: .public) shown (from Settings)")
+    }
+
+    /// L11: the update is no longer offered (downloading, installing, gone): an open update popup closes, unanswered.
+    /// After-update notes and Settings' What's New stay.
+    func withdrawUpdatePrompt() {
+        switch updatePrompt?.kind {
+        case .update, .updateNotes:
+            closeUpdatePromptUnanswered(reason: "the update is no longer offered")
+        case .afterUpdate, .installed, nil:
+            break
+        }
+    }
+
+    private func presentUpdatePrompt(_ kind: UpdatePrompt.Kind) {
+        updatePromptShowsPINLock = hasPIN
+        #if DEBUG || MMTVL_DEV
+        // L14: `-whatsNewPreviewPIN YES` draws the lock for screenshots (the PIN itself is still only asked when set).
+        if WhatsNewPreview.requested != nil, WhatsNewPreview.showsPINLock { updatePromptShowsPINLock = true }
+        #endif
+        updatePromptShownAt = idleNow()
+        updatePrompt = UpdatePrompt(kind, installedVersion: AppVersion.current.version)
+    }
+
+    /// L9: presses within `updatePromptGrace` of the panel appearing do nothing.
+    private var isWithinUpdatePromptGrace: Bool {
+        guard let updatePromptShownAt else { return false }
+        return idleNow() - updatePromptShownAt < updatePromptGrace
+    }
+
+    /// A click on a row (the grace period applies, as for presses).
+    func chooseUpdatePromptItem(_ index: Int) {
+        guard !isWithinUpdatePromptGrace, var prompt = updatePrompt else { return }
+        let outcome = prompt.choose(index: index)
+        updatePrompt = prompt
+        performUpdatePrompt(outcome)
+    }
+
+    /// Hover over a row: moves the focus only (Select still has to choose).
+    func hoverUpdatePromptItem(_ index: Int) {
+        // As for the menus: nothing moves under the dim, nor under a pointer that rests where it was.
+        guard idlePhase == .awake, pointerMovedSinceLastCommand, var prompt = updatePrompt else { return }
+        prompt.focus(index: index)
+        updatePrompt = prompt
+    }
+
+    /// Every source's commands while the panel is open (a paired phone's too).
+    private func routeUpdatePrompt(_ command: RemoteCommand) {
+        guard var prompt = updatePrompt else { return }
+        let outcome = prompt.handle(command)
+        updatePrompt = prompt
+        performUpdatePrompt(outcome)
+    }
+
+    private func performUpdatePrompt(_ outcome: UpdatePrompt.Outcome) {
+        guard let prompt = updatePrompt else { return }
+        switch outcome {
+        case .none:
+            break
+        case .close:
+            answerAndCloseUpdatePrompt()
+        case .back:
+            // L12: from the notes What's New opened, back to the update popup (What's New focused).
+            guard case .updateNotes(let update, _) = prompt.kind else { return }
+            updatePrompt = UpdatePrompt(.update(update), installedVersion: AppVersion.current.version)
+        case .choose(.whatsNew):
+            guard case .update(let update) = prompt.kind, let notes = update.notes else { return }
+            answer(prompt.kind, .whatsNew)
+            updatePrompt = UpdatePrompt(.updateNotes(update, notes), installedVersion: AppVersion.current.version)
+        case .choose(.updateNow):
+            answer(prompt.kind, .updateNow)
+            // Closed first: the PIN screen must not sit under it.
+            updatePrompt = nil
+            // L8: behind the PIN when one is set (read now, not when the panel opened).
+            if hasPIN {
+                requestPIN(.installUpdate)
+            } else {
+                installUpdate()
+            }
+        case .choose(let action):
+            answer(prompt.kind, action)
+            updatePrompt = nil
+        }
+    }
+
+    /// Back, Menu and Home answer Later (the update popup) or OK (the notes), and close it.
+    private func answerAndCloseUpdatePrompt() {
+        guard let prompt = updatePrompt else { return }
+        switch prompt.kind {
+        case .update, .updateNotes: answer(prompt.kind, .later)
+        case .afterUpdate, .installed: answer(prompt.kind, .ok)
+        }
+        updatePrompt = nil
+    }
+
+    /// Versions and builds only in the log, never a note's text.
+    private func answer(_ kind: UpdatePrompt.Kind, _ action: UpdatePromptAction) {
+        switch action {
+        case .whatsNew: Self.updaterLogger.notice("Update popup: What's New")
+        case .updateNow: Self.updaterLogger.notice("Update popup: Update Now")
+        case .later: Self.updaterLogger.notice("Update popup: Later")
+        case .ok: Self.updaterLogger.notice("What's New: closed")
+        }
+        onUpdatePromptAnswer?(kind, action)
+    }
+
+    /// L7: a screen change (a cast, mirroring, the kiosk guard, a power-off) isn't an answer.
+    private func closeUpdatePromptUnanswered(reason: String) {
+        guard let prompt = updatePrompt else { return }
+        updatePrompt = nil
+        let name = switch prompt.kind {
+        case .update, .updateNotes: "Update popup"
+        case .afterUpdate, .installed: "What's New"
+        }
+        Self.updaterLogger.notice("\(name, privacy: .public): closed (\(reason, privacy: .public))")
+    }
+
+    /// L8, L16: Update Now (after the PIN, when one is set).
+    private func installUpdate() {
+        onInstallUpdate?()
+        showToast("Updating MMTVL. It will restart.", "arrow.down.circle")
+    }
+
     // MARK: Tile menu (M7m L5–L11, D50)
 
     /// Over the home screen, on its first item, for the tile at `index` (into `visibleItems`).
     func openTileMenu(_ index: Int) {
-        guard screen == .home, tileMenu == nil, visibleItems.indices.contains(index) else { return }
+        guard screen == .home, tileMenu == nil, updatePrompt == nil, visibleItems.indices.contains(index) else { return }
         let item = visibleItems[index]
         // The tile's own title as the home screen shows it (the default browser's name).
         var shown = item
@@ -1255,7 +1485,7 @@ final class AppRouter {
             "not on the home screen"
         } else if isLeavingHome {
             "another tile is opening"
-        } else if tileMenu != nil || powerMenu != nil {
+        } else if tileMenu != nil || powerMenu != nil || updatePrompt != nil {
             "a menu is open"
         } else if movingTileID != nil {
             "a tile is being moved"
@@ -1289,6 +1519,7 @@ final class AppRouter {
         guard let id = movingTileID else { return }
         movingTileID = nil
         Self.homeLogger.info("Move: \(id, privacy: .public) ended (\(reason, privacy: .public))")
+        updatePromptMayBeDue()
     }
 
     /// Commands while a tile moves. Each arrow saves at once (`settings.moveTile` → `applyItems` → `setItems`, which
@@ -1344,6 +1575,9 @@ final class AppRouter {
         if isLeavingHome { finishLeavingHome(animated: false) }
         closePowerMenu()
         closeTileMenu(reason: "closed (home)")
+        // M24 L7: Home answered it before this; anything else that sends MMTVL home (a power-off, the kiosk guard,
+        // mirroring's end) closes it unanswered.
+        closeUpdatePromptUnanswered(reason: "sent home")
         endMoving(reason: "home")
         if screen == .youtube {
             youtube.pause()
@@ -1419,6 +1653,10 @@ final class AppRouter {
                 // M7m L9: Tile Settings… opens Settings without asking again.
                 screen = .home
                 runTileAction(action, id: id)
+            case .installUpdate:
+                // M24 L8.
+                screen = .home
+                installUpdate()
             case .setNew, .change, .turnOff:
                 returnFromPIN()
             }
@@ -1674,14 +1912,14 @@ struct LauncherRootView: View {
         .animation(Theme.menuFadeAnimation, value: router.tileMenu == nil)
     }
 
-    /// M24 step 5 hook: step 6 replaces this (it adds `onHover` / `onChoose`). Drawn like the tile menu: the dim over
-    /// the whole window, the panel on the scaled canvas, the same fade.
+    /// M24: drawn like the tile menu: the dim over the whole window, the panel on the scaled canvas, the same fade.
     private var updatePromptOverlay: some View {
         ZStack {
             if let prompt = router.updatePrompt {
                 GeometryReader { geometry in
                     Theme.menuDim
-                    UpdatePromptView(prompt: prompt, hasPIN: router.updatePromptShowsPINLock)
+                    UpdatePromptView(prompt: prompt, hasPIN: router.updatePromptShowsPINLock,
+                                     onHover: router.hoverUpdatePromptItem, onChoose: router.chooseUpdatePromptItem)
                         .scaleEffect(Theme.scale(for: geometry.size))
                         .frame(width: geometry.size.width, height: geometry.size.height)
                 }
