@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress 2026-12-17** · 11 / 14 steps
+**Overall: 🟡 Awaiting approval 2026-12-17** · 12 / 14 steps (P1–P6 open; the 1.6.0 release waits for the user's Terminal; the TV checks are open)
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -18,8 +18,8 @@
 | 10 | Docs: `CLAUDE.md`, README, master plan | doc | ✅ | – | with this commit; the master plan row turns Done at close-out |
 | 11 | Final QA and security review | qa, security | ✅ | ✅ | f1e9063 · QA PASS · security: no medium+ |
 | 12 | Dev build on the mini; checks on the TV | human, release | ⏭️ | – | No Dev build (R2, 2026-12-17); the TV checks are done by the user after the run, on the 1.6.0 release |
-| 13 | Close-out: PR, merge on green, archive the plan | release, doc | 🔵 | – | |
-| 14 | Release 1.6.0 (R3, added 2026-12-17): Version commit with the notes entry, `scripts/release.sh`, push, tag, publish | release | ⬜ | – | |
+| 13 | Close-out: PR, merge on green, archive the plan | release, doc | 🟡 | – | [PR #27](https://github.com/dwolcot1/mmtvl/pull/27) squash-merged as 9157b54 (read back: MERGED; the repo has no CI, so no checks ran); `m24-whats-new` (local and remote) and `docs-1.5.0` deleted. The plan is archived once P1–P6 are approved |
+| 14 | Release 1.6.0 (R3, added 2026-12-17): Version commit with the notes entry, `scripts/release.sh`, push, tag, publish | release | 👤 | – | "Version 1.6.0" is commit 6fc2b7e on the local branch `version-1.6.0` (not pushed). `scripts/release.sh` needs `HEAD` on `master`, which is checked out in the main checkout: the user runs it there |
 
 Legend: ⬜ not started · 🔵 in progress · ✅ done · 🟡 done, pending approval · 🔴 blocked · 👤 waits for the user · ⏭️ skipped
 
@@ -32,7 +32,7 @@ Legend: ⬜ not started · 🔵 in progress · ✅ done · 🟡 done, pending ap
 
 ## Next session starts here
 
-- **Next step:** 13 (PR from `m24-whats-new`, watch CI, squash-merge on green, delete the branch and local `docs-1.5.0`), then 14 (on `master`: the "Version 1.6.0" commit with the approved `whats-new.json` entry, `scripts/release.sh`, push, tag `v1.6.0`, publish). The plan is archived once P1–P6 are approved and the TV checks are done. Steps 1–11 are committed (12 skipped).
+- **Next step:** 14, the 1.6.0 release (approved 2026-12-17: release and publish right away). The build is done; "Version 1.6.0" (6fc2b7e, with the approved notes entry) is on the local branch `version-1.6.0`, one commit plus this plan update ahead of `origin/master` (9157b54). In the **main checkout** (`master`): `git merge --ff-only version-1.6.0`, then `scripts/release.sh`, commit the bump as "Build N"; then the release checklist in `CLAUDE.md`: read the zip and the appcast back, gitleaks, push `master`, `git tag -a v1.6.0`, `gh release create v1.6.0 <zip> build/release/appcast.xml` and publish, read the feed back; then delete `version-1.6.0`. After that: the user's TV checks (below, step 12's list, on the released build), approvals P1–P6, then `git mv` this plan to `archive/` and set the master plan row to Done.
 - **Read:** this plan; `MMTVL/Updates/UpdateStatus.swift`, `MMTVL/Updates/SparkleBridge.swift`, `MMTVL/Launcher/PowerMenu.swift` (the pattern every new pure type follows).
 - **Verify with:** `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test` (the last line must read "Test run with N tests … passed").
 - **Branch:** `m24-whats-new`, cut 2026-12-17 from `docs-1.5.0` (`origin/master` + this plan's commit, which travels in the PR).
@@ -487,3 +487,5 @@ Executors append here when the plan is wrong or ambiguous: the date, the step, w
 - **2026-12-17, step 8:** QA PASS, no findings; full suite: "Test run with 2448 tests in 208 suites passed"; Debug and Staging build. Following the plan's row order, the Software Update page now opens focused on **What's New** (the first action row) and no longer on Check Now / Install; noted for the user (alternative: the row after the status and install rows). **Not verified:** the row on screen and Select opening the panel over Settings (no screenshot or key presses possible here).
 - **2026-12-17, step 10:** `CLAUDE.md` (the What's New paragraph, `whats-new-state.json`, the feed description and the notes check in the release text, the release checklist line, `-whatsNewPreview`, the log lines) and `README.md` (Updates). `gitleaks dir … docs`: no leaks found.
 - **2026-12-17, step 11:** Final QA PASS over `origin/master...HEAD`: Debug and Staging build; "Test run with 2448 tests in 208 suites passed"; the four `-whatsNewPreview` states each logged "shown" 3.1 s after the home screen and wrote no state; gitleaks (the branch's commits; `scripts`, `MMTVLTests`, `docs`): no leaks found; `project.pbxproj` and `Package.resolved` untouched; no test weakened. Security review of the range: nothing at medium or above. Its low L-1 (a repeated JSON key: `plutil` takes the last, `JSONDecoder` the first, so the feed could differ from the bundled notes) is fixed in f1e9063; the orchestrator re-ran the script suites: "variant: 143 checks passed", "release-checks: 149 checks passed", "make-appcast: 119 checks passed". **Open lows for the user:** (L-2) Update Now checks that *an* update is on offer, not the same version and build the popup named, and in Automatic Updates Off `install()` runs a fresh check and installs what that finds (always signed and newer); (L-3) mouse clicks don't restart the 3 s quiet wait, only commands do; (L-4, Dev only) `defaults write dev.mmtvl.launcher.dev whatsNewPreview …` persists and keeps the preview on in Dev until deleted. Minor: the notes panel opened from the popup logs the same "Update popup: … shown" line. **Not verified by anyone:** the panels on a real screen (screen capture isn't available to this shell), Glass Clear, key presses, the signed feed path, U1.
+- **2026-12-17, step 13:** PR #27 opened and squash-merged (9157b54). **The repository has no CI** (no `.github/`, no checks on the PR), so "merge on green" had nothing to wait for; the evidence is this run's local suite, script tests, QA and security reviews. gitleaks on the branch's 21 commits before the push: no leaks found.
+- **2026-12-17, step 14:** the release agent's path guard lets it edit only version fields, so the approved `whats-new.json` entry was added by an implementer; with 1.6.0: "release-checks: 149 checks passed", "make-appcast: 119 checks passed", `check_whats_new … 1.6.0` → "2 notes for 1.6.0", "Test run with 2448 tests in 208 suites passed". `scripts/release.sh` could not be run in this session: it requires `HEAD` on a branch named `master` (line 103), `master` is checked out in the main checkout, and this session is fenced to its own worktree. The notary profile `mmtvl-notary` **is** visible from a Claude Code shell (checked with `notarytool history`).
