@@ -64,8 +64,8 @@ struct AppSettingsTests {
     }
 
     @Test func freshSettingsHaveCurrentRevision() {
-        #expect(AppSettings().keyBindingsRevision == 3)   // M7h: revision 3
-        #expect(KeyBindings.currentRevision == 3)
+        #expect(AppSettings().keyBindingsRevision == 4)   // M23: revision 4
+        #expect(KeyBindings.currentRevision == 4)
     }
 
     @Test func keyBindingsRevisionRoundTrips() throws {
@@ -438,6 +438,29 @@ struct AppSettingsTests {
             let settings = try JSONDecoder().decode(AppSettings.self, from: Data(json.utf8))
             #expect(settings.antennaEnabled, "\(value)")
             #expect(settings.antennaGuide, "\(value)")
+            #expect(settings.launchAtLogin, "\(value)")
+        }
+    }
+
+    /// M23: the TV remote (D69) is off by default and round-trips.
+    @Test func tvRemoteEnabledDefaultsOffAndRoundTrips() throws {
+        let missing = try JSONDecoder().decode(AppSettings.self, from: Data("{}".utf8))
+        #expect(!missing.tvRemoteEnabled)
+        #expect(!AppSettings().tvRemoteEnabled)
+        let on = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"tvRemoteEnabled": true}"#.utf8))
+        #expect(on.tvRemoteEnabled)
+        #expect(try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(on)) == on)
+        let encoded = try String(decoding: JSONEncoder().encode(on), as: UTF8.self)
+        #expect(encoded.contains(#""tvRemoteEnabled":true"#))
+        #expect(SettingKey.tvRemoteEnabled.keyPath == \AppSettings.tvRemoteEnabled)
+    }
+
+    /// M23: a value of another type reads as off, and the rest of the file is kept.
+    @Test func aNonBooleanTvRemoteEnabledReadsAsOff() throws {
+        for value in ["1", #""true""#, "null", "[true]", "{}"] {
+            let json = #"{"tvRemoteEnabled": \#(value), "launchAtLogin": true}"#
+            let settings = try JSONDecoder().decode(AppSettings.self, from: Data(json.utf8))
+            #expect(!settings.tvRemoteEnabled, "\(value)")
             #expect(settings.launchAtLogin, "\(value)")
         }
     }

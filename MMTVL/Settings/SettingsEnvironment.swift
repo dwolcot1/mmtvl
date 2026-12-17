@@ -98,6 +98,8 @@ struct SettingsEnvironment {
     var openAirPlaySettings: () -> Void
     /// M7h D43: Settings → Siri Remote.
     var siriRemoteStatus: () -> SiriRemoteSettingsStatus
+    /// M23 step 9: Settings → TV Remote (the listener's status and the last key).
+    var tvRemoteStatus: () -> TVRemoteSettingsStatus
     /// M7h D44: the receiver link, from `ReceiverController`.
     var receiverStatus: () -> ReceiverSettingsStatus
     /// `SerialPort.available()`, read when the Serial Port list opens.

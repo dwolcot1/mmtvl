@@ -74,6 +74,8 @@ final class SettingsRecorder {
     var airPlaySettingsOpened = 0
     /// M7h step 11: Siri Remote, and Audio & TV's Receiver and TV (13c). The async checks answer at once with these.
     var siriRemote = SiriRemoteSettingsStatus()
+    /// M23 step 9: Settings → TV Remote.
+    var tvRemote = TVRemoteSettingsStatus()
     var receiver = ReceiverSettingsStatus()
     var serialPorts: [SerialPortInfo] = []
     var serialPortReads = 0
@@ -219,6 +221,7 @@ func makeSettingsModel(
         refreshCasting: { recorder.castingRefreshes += 1 },
         openAirPlaySettings: { recorder.airPlaySettingsOpened += 1 },
         siriRemoteStatus: { recorder.siriRemote },
+        tvRemoteStatus: { recorder.tvRemote },
         receiverStatus: { recorder.receiver },
         serialPorts: {
             recorder.serialPortReads += 1

@@ -15,10 +15,10 @@ nonisolated extension KeyBindings {
 
     /// L8: removes every binding matching `trigger` (it moves from another command), then appends it to `command`.
     /// New Home bindings work in other apps (L11), except a plain letter or digit (M7h L9); Power and Power Menu ones
-    /// can be switched on in Settings (M7h step 12); Siri Remote bindings always do (M7h L2).
+    /// can be switched on in Settings (M7h step 12); Siri Remote and TV remote bindings always do (M7h L2, M23 L8).
     func adding(_ trigger: InputBinding.Trigger, for command: RemoteCommand) -> KeyBindings {
         var result = removing(trigger).bindings
-        let isGlobal = trigger.isSiriRemote || (command == .home && Self.canSetGlobal(trigger))
+        let isGlobal = trigger.isAlwaysGlobal || (command == .home && Self.canSetGlobal(trigger))
         result.append(InputBinding(trigger: trigger.normalized, command: command, isGlobal: isGlobal,
                                    label: TriggerName.describe(trigger)))
         return KeyBindings(result)
@@ -35,12 +35,12 @@ nonisolated extension KeyBindings {
     }
 
     /// Sets isGlobal on every binding matching `trigger`. M7h L9: a plain letter or digit stays non-global;
-    /// L2: a Siri Remote binding stays global.
+    /// L2: a Siri Remote binding stays global (M23 L8: a TV remote one too).
     func settingGlobal(_ isGlobal: Bool, for trigger: InputBinding.Trigger) -> KeyBindings {
         KeyBindings(bindings.map { binding in
             guard binding.trigger.matches(trigger) else { return binding }
             var changed = binding
-            changed.isGlobal = binding.trigger.isSiriRemote || (isGlobal && Self.canSetGlobal(binding.trigger))
+            changed.isGlobal = binding.trigger.isAlwaysGlobal || (isGlobal && Self.canSetGlobal(binding.trigger))
             return changed
         })
     }

@@ -9,7 +9,7 @@ struct SettingsSiriRemoteTests {
         let (model, _) = makeSettingsModel()
         model.open(.remoteInput)
         let ids = model.actionRowIDs
-        #expect(ids == ["globalInput", "controllers", "siriRemote", "remoteButtons", "channelUp", "cursorAutoHide",
+        #expect(ids == ["globalInput", "controllers", "siriRemote", "tvRemote", "remoteButtons", "channelUp", "cursorAutoHide",
                         "phoneRemote"])
         #expect(model.row(id: "siriRemote")?.action == .push(.siriRemote))
         #expect(model.row(id: "siriRemote")?.showsDisclosure == true)

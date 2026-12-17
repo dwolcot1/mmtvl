@@ -46,6 +46,7 @@ extension SettingsModel {
         case .system: systemSections
         case .about: aboutSections
         case .siriRemote: siriRemoteSections
+        case .tvRemote: tvRemoteSections
         case .audioTV: audioTVSections
         case .receiver: receiverSections
         case .tv: tvSections
@@ -105,6 +106,7 @@ extension SettingsModel {
         case .system: "System"
         case .about: "About"
         case .siriRemote: "Siri Remote"
+        case .tvRemote: "TV Remote"
         case .audioTV: "Audio & TV"
         case .receiver: "Receiver"
         case .tv: "TV"
@@ -220,6 +222,9 @@ extension SettingsModel {
                 SettingsRow(id: "siriRemote", title: "Siri Remote", value: siriRemoteValue, showsDisclosure: true,
                             action: .push(.siriRemote),
                             description: "MMTVL reads the Siri Remote itself: its buttons, swipes and trackpad mode."),
+                SettingsRow(id: "tvRemote", title: "TV Remote", value: Self.onOff(settings.tvRemoteEnabled),
+                            showsDisclosure: true, action: .push(.tvRemote),
+                            description: "Use the TV's own remote over HDMI-CEC."),
                 SettingsRow(id: "remoteButtons", title: "Remote Buttons", showsDisclosure: true,
                             action: .push(.remoteButtons),
                             description: "See which buttons do what, and teach MMTVL the buttons of a new remote."),
@@ -1216,9 +1221,9 @@ extension SettingsModel {
 
     private func remoteBindingSections(_ command: RemoteCommand, _ trigger: InputBinding.Trigger) -> [SettingsSection] {
         var rows: [SettingsRow] = []
-        // M7h L2: Siri Remote buttons always work in other apps, so they have no row. M7h step 12 (follow-up to U2):
+        // M7h L2, M23 L8: Siri Remote and TV remote buttons always work in other apps, so they have no row. M7h step 12 (follow-up to U2):
         // Power and Power Menu buttons can work in other apps too, so the power menu opens over Plex.
-        if let description = Self.globalDescription(command), !trigger.isSiriRemote {
+        if let description = Self.globalDescription(command), !trigger.isAlwaysGlobal {
             if KeyBindings.canSetGlobal(trigger) {
                 let isGlobal = bindings.binding(matching: trigger)?.isGlobal == true
                 rows.append(SettingsRow(id: "binding.global", title: "Works in Other Apps", value: Self.onOff(isGlobal),
@@ -1253,7 +1258,7 @@ extension SettingsModel {
     private func learnButtonSections(_ command: RemoteCommand) -> [SettingsSection] {
         [SettingsSection(id: "learn", rows: [
             SettingsRow(id: "learn.prompt", title: "Press the button to use for \(command.title)",
-                        detail: "On the remote, a keyboard or a game controller. Waits 10 seconds."),
+                        detail: "On a remote, a keyboard or a game controller. Waits 10 seconds."),
             SettingsRow(id: "learn.cancel", title: "Cancel", action: .pop),
         ])]
     }
@@ -1423,6 +1428,50 @@ extension SettingsModel {
                                 + "Holding the centre opens the menu (a right click in trackpad mode) and holding Power opens the power menu, "
                                 + "even if those buttons are changed in Remote Buttons."),
         ]
+    }
+
+    // MARK: - TV Remote (M23 D69, step 9)
+
+    private var tvRemoteSections: [SettingsSection] {
+        var rows = [
+            SettingsRow(id: "tvRemote.enabled", title: "Use TV Remote", value: Self.onOff(settings.tvRemoteEnabled),
+                        action: .toggle(.tvRemoteEnabled),
+                        description: "Use the TV's own remote for the arrows, Select, Back and Play/Pause, over HDMI-CEC. HDMI-CEC must be on in the TV's settings."),
+        ]
+        if settings.tvRemoteEnabled {
+            rows.append(SettingsRow(id: "tvRemote.status", title: "Status", value: Self.tvRemoteStatusValue(tvRemote.status)))
+            let lastKey = Self.tvRemoteLastKey(tvRemote)
+            rows.append(SettingsRow(id: "tvRemote.lastButton", title: "Last Button", value: lastKey.value, detail: lastKey.detail,
+                                    description: "Press a button on the TV's remote. If nothing shows here, the TV isn't sending its buttons to the Mac."))
+        }
+        return [
+            SettingsSection(id: "tvRemote", rows: rows,
+                            footer: "MMTVL only listens: it shares the Mac's HDMI-CEC with macOS."),
+        ]
+    }
+
+    /// "Listening", "HDMI-CEC Not Available", "No HDMI Display"; "Starting…" before the listener's first report.
+    nonisolated static func tvRemoteStatusValue(_ status: CECRemoteStatus) -> String {
+        switch status {
+        case .listening: "Listening"
+        case .notAvailable: "HDMI-CEC Not Available"
+        case .noDisplay: "No HDMI Display"
+        case .off: "Starting…"
+        }
+    }
+
+    /// The key's name ("Up", "Blue", "Key 0x52") and "just now" / "N s ago" / "N min ago"; "None Yet" before a key.
+    nonisolated static func tvRemoteLastKey(_ status: TVRemoteSettingsStatus) -> (value: String, detail: String?) {
+        guard let code = status.lastKeyCode else { return ("None Yet", nil) }
+        let age = max(0, status.lastKeyAge ?? 0)
+        let detail = if age < 5 {
+            "just now"
+        } else if age < 60 {
+            "\(Int(age)) s ago"
+        } else {
+            "\(Int(age / 60)) min ago"
+        }
+        return (CECUICommand.name(code), detail)
     }
 
     // MARK: - Audio & TV: Receiver and TV (M7h D44, L12, L17, L18; step 13c)

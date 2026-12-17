@@ -2,7 +2,7 @@ import Carbon.HIToolbox
 
 /// Human names of binding triggers for Settings → Remote Buttons (M7). Pure.
 nonisolated enum TriggerName {
-    /// "Page Up", "⌥⇧ F5", "Media Play/Pause", "Controller A", "Controller Left Trigger", "Siri Remote TV", "Key 200".
+    /// "Page Up", "⌥⇧ F5", "Media Play/Pause", "Controller A", "Controller Left Trigger", "Siri Remote TV", "TV Remote Up", "Key 200".
     /// Modifiers as symbols in ⌃⌥⇧⌘ order, then a space, then the key name.
     static func describe(_ trigger: InputBinding.Trigger) -> String {
         switch trigger {
@@ -17,16 +17,19 @@ nonisolated enum TriggerName {
             return "Controller " + controllerName(button)
         case .siriRemote(let button):
             return "Siri Remote " + siriRemoteName(button)
+        case .cec(let code):
+            return "TV Remote " + CECUICommand.name(code)   // M23 L6
         }
     }
 
-    /// "Keyboard", "Media key", "Game controller", "Siri Remote".
+    /// "Keyboard", "Media key", "Game controller", "Siri Remote", "TV Remote".
     static func kind(_ trigger: InputBinding.Trigger) -> String {
         switch trigger {
         case .key: "Keyboard"
         case .media: "Media key"
         case .controller: "Game controller"
         case .siriRemote: "Siri Remote"
+        case .cec: "TV Remote"
         }
     }
 

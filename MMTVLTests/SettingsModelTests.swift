@@ -30,7 +30,7 @@ struct SettingsModelTests {
         model.open(.remoteInput)
         model.press(.up)
         #expect(model.focusedRowID == "globalInput")
-        model.press(.down, .down, .down, .down, .down, .down)   // M7h: + Siri Remote (Receiver & TV moved to Audio & TV)
+        model.press(.down, .down, .down, .down, .down, .down, .down)   // M7h: + Siri Remote (Receiver & TV moved to Audio & TV); M23: + TV Remote
         #expect(model.focusedRowID == "phoneRemote")
         model.press(.down)
         #expect(model.focusedRowID == "phoneRemote")

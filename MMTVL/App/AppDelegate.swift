@@ -37,6 +37,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var controllers: ControllerInput?
     /// M7h D43: the Siri Remote, read directly.
     private var siriRemote: SiriRemoteInput?
+    /// M23 (D69): the TV's own remote, heard on `cecLink` while `tvRemoteEnabled` is on.
+    private var tvRemote: CECRemoteInput?
     private var wakeObserver: NSObjectProtocol?
     private var displayObservers: [NSObjectProtocol] = []
     /// M7h L16 (D45): HDMI hot-plugs mark Plex HTPC to restart on its next open.
@@ -57,6 +59,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var power: PowerController?
     /// M15 step 6b: the set-up receiver's power (serial, network or HDMI-CEC), fed by both receivers' changes.
     private let receiverPowerWatch = ReceiverPowerWatch()
+    /// M23 L10: a Standby from the TV (heard by `tvRemote`, so only while Use TV Remote is on).
+    private let tvStandbyWatch = TVStandbyWatch()
     /// M7h L15, U1: Power and Power Menu from any app; Cancel hands the screen back.
     private var powerMenuPresenter: PowerMenuPresenter?
     /// M15: Sparkle updates (off in Debug and `-windowed`, L4).
@@ -263,6 +267,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             startControllers()
         }
         setUpSiriRemote(inputRouter: inputRouter)
+        setUpTVRemote(inputRouter: inputRouter)
         setUpReceiver()
         setUpTV()
         setUpVolume()
@@ -378,6 +383,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case "remoteInput": .remoteInput
         case "remoteButtons": .remoteButtons
         case "siriRemote": .siriRemote
+        case "tvRemote": .tvRemote
         case "audioTV": .audioTV
         case "receiver": .receiver
         case "tv": .tv
@@ -527,6 +533,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         remoteBatteryTask?.cancel()
         updater?.cancelIdleLoop()
         siriRemote?.stop()   // closes the seized interfaces
+        tvRemote?.stop()     // M23: the tunnel stops reading the bus (no clean-up of its own in deinit)
         receiver?.stop()
     }
 
@@ -568,7 +575,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// M7h D43, L3: the Siri Remote, in kiosk and -windowed mode alike. Commands for other apps go through the
     /// same `ExternalRouter` as the phone's; trackpad mode's pointer goes through the phone's `PhonePointer` (L7).
     private func setUpSiriRemote(inputRouter: InputRouter) {
-        let siriRemote = SiriRemoteInput(inputRouter: inputRouter, externalRouter: makeExternalRouter(inputRouter: inputRouter),
+        let siriRemote = SiriRemoteInput(inputRouter: inputRouter,
+                                         externalRouter: makeExternalRouter(inputRouter: inputRouter,
+                                                                            source: "Siri Remote", gated: false),
                                          pointer: { [weak self] action in
                                              guard let self else { return }
                                              // Security: off the screen edges while the kiosk lock is in force.
@@ -607,6 +616,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         siriRemote.swipesEnabled = settings.siriRemoteSwipes
         self.siriRemote = siriRemote
         if settings.siriRemoteEnabled { siriRemote.start() }
+    }
+
+    /// M23 (D69, L8, L9, L13): the TV's own remote over HDMI-CEC, in kiosk and -windowed mode alike, on the tunnel the
+    /// TV and the receiver share. Keys for other apps go through the kiosk gate (L9: any HDMI device can write to the
+    /// bus). Nothing listens while `tvRemoteEnabled` is off (the default). Hot-plugs need nothing here:
+    /// `observeDisplayHotplugs` invalidates `cecLink` (through `cec`, always made), and the listener reopens and primes.
+    private func setUpTVRemote(inputRouter: InputRouter) {
+        let tvRemote = CECRemoteInput(inputRouter: inputRouter,
+                                      externalRouter: makeExternalRouter(inputRouter: inputRouter,
+                                                                         source: "TV remote", gated: true),
+                                      listener: cecLink)
+        // D44, L8: volume to the chosen route, with the toast.
+        tvRemote.onVolume = { [weak self] action in self?.performVolume(action) }
+        // Step 9: Settings → TV Remote's Status and Last Button.
+        tvRemote.onStatusChange = { [weak self] in self?.scheduleSettingsRefresh(.tvRemote) }
+        // `setUpPower` (after this) points `onPower` at the power menu presenter.
+        self.tvRemote = tvRemote
+        Self.applyTVRemoteSetting(tvRemote, wasEnabled: nil, isEnabled: settings.tvRemoteEnabled)
+    }
+
+    /// M23: start at launch (`wasEnabled` nil) when on, and start or stop on a change. Off never starts listening
+    /// (no DPCD read beyond today's). Internal for tests.
+    static func applyTVRemoteSetting(_ tvRemote: CECRemoteInput?, wasEnabled: Bool?, isEnabled: Bool) {
+        guard isEnabled != wasEnabled else { return }
+        if isEnabled {
+            tvRemote?.start()
+        } else if wasEnabled != nil {
+            tvRemote?.stop()
+        }
     }
 
     /// Step 11 (QA major): one Settings refresh on the next main-actor turn for any number of link or remote
@@ -740,20 +778,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// M7h L3: MMTVL in front (or brought forward, M7c L3) → MMTVL; Home → global Home; else a synthetic key.
-    private func makeExternalRouter(inputRouter: InputRouter) -> ExternalRouter {
+    /// `source` names the remote in the screen saver's "by" text; `gated` (M23 L9) posts keys for other apps only when
+    /// the kiosk guard allows the app in front, as the phone's do (the Siri Remote's aren't gated).
+    private func makeExternalRouter(inputRouter: InputRouter, source: String, gated: Bool) -> ExternalRouter {
         ExternalRouter(
             isLauncherInFront: { [weak self] in NSApp.isActive || (self?.repairForeground() ?? false) },
             dispatch: { [weak inputRouter] command, isGlobal, isRepeat in
                 inputRouter?.dispatchFromRemote(command, isGlobal: isGlobal, isRepeat: isRepeat)
             },
             canPostEvents: { SyntheticInput.canPost },
-            postExternal: Self.postExternal,
+            postExternal: Self.externalPoster(gated: gated,
+                                              gate: { [weak self] in self?.remoteInputGate() ?? .allowed },
+                                              post: Self.postExternal),
             // M7m L19, L20: a press while the screen saver shows only ends it.
             endsScreenSaver: { [weak self] in
-                self?.router?.endScreenSaverIfShowing(by: "Siri Remote \($0.rawValue)", command: $0) ?? false
+                self?.router?.endScreenSaverIfShowing(by: "\(source) \($0.rawValue)", command: $0) ?? false
             }
         )
     }
+
+    /// M23 L9: `post`, or (gated) `post` only while `gate` allows the app in front, like the phone's
+    /// (`PhoneRemote.route`). Internal for tests.
+    static func externalPoster(gated: Bool, gate: @escaping () -> KioskGuard.PointerGate,
+                               post: @escaping (ExternalKey) -> Void) -> (ExternalKey) -> Void {
+        guard gated else { return post }
+        return { key in
+            guard case .allowed = gate() else {
+                // Never the key or the app above debug (the PIN is entered with the arrows).
+                gatedPostLogger.debug("TV remote: a key for the app in front was blocked (kiosk lock)")
+                return
+            }
+            post(key)
+        }
+    }
+
+    private static let gatedPostLogger = Logger(subsystem: "dev.mmtvl.launcher", category: "CEC")
 
     /// A key or media key for the app in front (L5).
     private static func postExternal(_ key: ExternalKey) {
@@ -816,6 +875,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         power.onPowerOff = { [weak self] in
             // M15 step 6b: the receiver's "off" that follows is this Power-off's; input from now on counts.
             self?.receiverPowerWatch.noteOwnPowerOff()
+            // M23 L10: and the TV's Standby that follows (a CEC TV gets Standby to all).
+            self?.tvStandbyWatch.noteOwnPowerOff()
             self?.router?.notePowerOff()
             self?.router?.stopPlaybackForPowerOff()
             self?.goHomeFromAnywhere(reason: "powerOff")
@@ -830,6 +891,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // On the next main-actor turn, never inside the transport's or the CEC check's callback (like
         // `scheduleSettingsRefresh`).
         receiverPowerWatch.onTurnedOff = { Task { receiverTurnedOff() } }
+        // M23 L10: the TV turned off with its own remote (a Standby on HDMI-CEC): the same handler, on the next
+        // main-actor turn; `tvStandbyWatch` applies the 30 s and 60 s rules.
+        tvStandbyWatch.onTurnedOff = { Task { receiverTurnedOff() } }
+        tvRemote?.onTVStandby = { [weak self] in self?.tvStandbyWatch.standbySeen() }
         self.power = power
         // M15 L8: an update installed during Power-off left "the TV is off" behind; read once, deleted.
         if UpdateRelaunchMarker.take(from: LaunchItemStore.defaultDirectory, now: Date()) != nil {
@@ -857,6 +922,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             desktopExit: windowController
         )
         siriRemote?.onPower = { [weak self] command in self?.powerMenuPresenter?.handle(command) }
+        tvRemote?.onPower = { [weak self] command in self?.powerMenuPresenter?.handle(command) }
     }
 
     /// L15: an item of the power menu (Relaunch and Restart after the PIN, when one is set).
@@ -1481,6 +1547,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 siriRemote?.stop()
             }
         }
+        // M23: start or stop the TV remote on a change.
+        Self.applyTVRemoteSetting(tvRemote, wasEnabled: old.tvRemoteEnabled, isEnabled: new.tvRemoteEnabled)
         windowController?.hidesCursor = hidesCursor
         liveTV?.channelUpMovesUpList = new.channelUpMovesUpList
         if new.phoneRemoteEnabled != old.phoneRemoteEnabled {
@@ -1732,6 +1800,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 return SiriRemoteSettingsStatus(isConnected: siriRemote.isConnected,
                                                 batteryLevel: router?.remoteBatteryLevel,
                                                 isTouchAvailable: siriRemote.isTouchAvailable)
+            },
+            tvRemoteStatus: { [weak self] in
+                guard let tvRemote = self?.tvRemote else { return TVRemoteSettingsStatus() }
+                // `lastKey.at` is on the remote's clock (system uptime).
+                return TVRemoteSettingsStatus(status: tvRemote.status, lastKeyCode: tvRemote.lastKey?.code,
+                                              lastKeyAge: tvRemote.lastKey.map { ProcessInfo.processInfo.systemUptime - $0.at })
             },
             receiverStatus: { [weak self] in
                 guard let receiver = self?.receiver else { return ReceiverSettingsStatus() }
