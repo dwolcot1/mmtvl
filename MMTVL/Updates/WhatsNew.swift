@@ -8,6 +8,9 @@ nonisolated struct ReleaseNotes: Equatable, Sendable, Codable {
 
     static let maxItems = 6
     static let maxItemLength = 140
+    /// The most Unicode scalars a feed line keeps (140 × 4), so a flood of combining marks can't hide inside the
+    /// `maxItemLength` character count. Cut on a character boundary; a single longer cluster leaves the line empty.
+    static let maxItemScalars = 560
     static let maxFeedUnits = 2000
 
     /// The characters a bundled item may hold (L2); `scripts/make-appcast.sh` and `release-checks.zsh` use the same
@@ -33,7 +36,7 @@ nonisolated struct ReleaseNotes: Equatable, Sendable, Codable {
     /// though the feed is signed: only its first `maxFeedUnits` UTF-16 units are read, it is split on `\n`, `\r\n`,
     /// `\r` and the Unicode line and paragraph separators (U+2028, U+2029, which would otherwise break a line on
     /// screen and get past `maxItems`), control and format characters (Unicode Cc and Cf, bidi overrides among them) are removed, each line
-    /// is trimmed and cut to `maxItemLength` characters, empty lines are dropped, and at most `maxItems` are kept.
+    /// is trimmed and cut to `maxItemLength` characters and `maxItemScalars` scalars, empty lines are dropped, and at most `maxItems` are kept.
     static func fromFeed(version: String, text: String?, format: String?) -> ReleaseNotes? {
         guard let format, format.lowercased() == "plain-text", let text, !text.isEmpty else { return nil }
 
@@ -44,7 +47,14 @@ nonisolated struct ReleaseNotes: Equatable, Sendable, Codable {
             let trimmed = String(line).trimmingCharacters(in: .whitespacesAndNewlines)
             line = String.UnicodeScalarView()
             guard !trimmed.isEmpty else { return }
-            let cut = String(trimmed.prefix(maxItemLength)).trimmingCharacters(in: .whitespacesAndNewlines)
+            var kept = ""
+            var scalars = 0
+            for character in trimmed.prefix(maxItemLength) {
+                scalars += character.unicodeScalars.count
+                guard scalars <= maxItemScalars else { break }
+                kept.append(character)
+            }
+            let cut = kept.trimmingCharacters(in: .whitespacesAndNewlines)
             if !cut.isEmpty { lines.append(cut) }
         }
         for scalar in text.unicodeScalars {

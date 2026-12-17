@@ -57,6 +57,27 @@ struct ReleaseNotesFeedTests {
         #expect(items(emoji)?.first?.count == 140)
     }
 
+    /// Security review low 2: combining marks counted as one character can't carry a line past the scalar cap.
+    @Test func combiningMarkFloodIsCapped() {
+        #expect(ReleaseNotes.maxItemScalars == 560)
+        // One cluster of 2000 scalars: too long to keep whole, so the line is dropped.
+        let flood = "a" + String(repeating: "\u{0301}", count: 1999)
+        #expect((items(flood)?.first?.unicodeScalars.count ?? 0) <= ReleaseNotes.maxItemScalars)
+        #expect(items(flood) == nil)
+        // Many clusters of 5 scalars each: cut on a cluster boundary, no cluster split.
+        let cluster = "e" + String(repeating: "\u{0301}", count: 4)
+        let marked = String(repeating: cluster, count: 130)
+        let kept = items(marked)?.first
+        #expect(kept != nil)
+        #expect((kept?.unicodeScalars.count ?? .max) <= ReleaseNotes.maxItemScalars)
+        #expect(kept == String(repeating: cluster, count: ReleaseNotes.maxItemScalars / 5))
+        // A normal line of 140 characters and 140 scalars is unchanged; so is 140 accented letters (280 scalars).
+        let plain = String(repeating: "Note. ", count: 30)
+        #expect(items(plain) == [String(plain.prefix(140))])
+        let accented = String(repeating: "e\u{0301}", count: 140)
+        #expect(items(accented) == [accented])
+    }
+
     @Test func atMostSixItems() {
         let text = (1...9).map { "Note \($0)." }.joined(separator: "\n")
         #expect(items(text) == (1...6).map { "Note \($0)." })

@@ -15,7 +15,9 @@ final class SparkleBridge: NSObject, SPUUserDriver, SPUUpdaterDelegate {
     private var lastPercent: Int?
 
     private static func update(_ item: SUAppcastItem) -> AvailableUpdate {
-        AvailableUpdate(version: item.displayVersionString, build: item.versionString)
+        AvailableUpdate(version: item.displayVersionString, build: item.versionString,
+                        notes: ReleaseNotes.fromFeed(version: item.displayVersionString, text: item.itemDescription,
+                                                     format: item.itemDescriptionFormat))
     }
 
     private static func choice(_ choice: UpdateChoice) -> SPUUserUpdateChoice {
@@ -45,7 +47,9 @@ final class SparkleBridge: NSObject, SPUUserDriver, SPUUpdaterDelegate {
         return Self.choice(await events.choice(forFound: Self.update(appcastItem), userInitiated: state.userInitiated))
     }
 
-    /// L10: no release notes.
+    /// M24 (D70): only the notes embedded in the signed feed are shown (`AvailableUpdate.notes`, from the item's
+    /// plain-text description). A `releaseNotesLink` is never downloaded (`shouldDownloadReleaseNotesForUpdate` says
+    /// no), so this isn't called; it stays empty in case it is.
     func showUpdateReleaseNotes(with downloadData: SPUDownloadData) {}
 
     func showUpdateReleaseNotesFailedToDownloadWithError(_ error: any Error) {}
@@ -111,6 +115,14 @@ final class SparkleBridge: NSObject, SPUUserDriver, SPUUpdaterDelegate {
 
     func updater(_ updater: SPUUpdater, didFindValidUpdate item: SUAppcastItem) {
         events?.handle(.found(Self.update(item), userInitiated: false))
+    }
+
+    /// M24 (D70): whether Sparkle may download an item's `releaseNotesLink`. Never: MMTVL shows only the notes embedded
+    /// in the signed feed, and without this answer Sparkle fetches the link by default (`SPUUIBasedUpdateDriver`).
+    static let downloadsLinkedReleaseNotes = false
+
+    func updater(_ updater: SPUUpdater, shouldDownloadReleaseNotesForUpdate updateItem: SUAppcastItem) -> Bool {
+        Self.downloadsLinkedReleaseNotes
     }
 
     func updaterDidNotFindUpdate(_ updater: SPUUpdater, error: any Error) {

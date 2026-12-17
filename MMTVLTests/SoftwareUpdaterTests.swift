@@ -576,4 +576,40 @@ struct SoftwareUpdaterTests {
         #expect(updater.feedHost == "github.com")
         #expect(!updater.isTestFeed)
     }
+
+    /// M24 step 2: the feed's notes stay with the update through every status that carries it, and a later event for
+    /// the same update with the same notes changes nothing.
+    @Test func notesTravelWithTheUpdate() {
+        let notes = ReleaseNotes(version: "1.5.0", items: ["Use your TV's own remote.", "Live TV on Roku."])
+        let withNotes = AvailableUpdate(version: "1.5.0", build: "50", notes: notes)
+        let updater = makeUpdater(mode: .whenIdle)
+        var published: [UpdateStatus] = []
+        updater.onStatusChange = { published.append($0) }
+
+        updater.handle(.found(withNotes, userInitiated: false))
+        #expect(updater.status == .available(withNotes))
+        #expect(updater.status.update?.notes == notes)
+        // The same find again: no new status.
+        updater.handle(.found(withNotes, userInitiated: false))
+        #expect(published == [.available(withNotes)])
+
+        updater.handle(.downloadStarted)
+        #expect(updater.status.update?.notes == notes)
+        updater.handle(.downloadProgress(0.5))
+        #expect(updater.status == .downloading(withNotes, fraction: 0.5))
+        #expect(updater.status.update?.notes == notes)
+
+        #expect(updater.handle(.staged(withNotes, installNow: {})))
+        #expect(updater.status == .ready(withNotes))
+        #expect(updater.status.update?.notes == notes)
+        // Notes don't reach the home notice.
+        #expect(updater.homeLabel == "Update Available: 1.5.0")
+    }
+
+    /// Security review low 1 (D70): Sparkle never downloads an item's `releaseNotesLink`; the bridge answers its
+    /// delegate question with no (tested by selector, since tests don't import Sparkle).
+    @Test func linkedReleaseNotesAreNeverDownloaded() {
+        #expect(!SparkleBridge.downloadsLinkedReleaseNotes)
+        #expect(SparkleBridge().responds(to: NSSelectorFromString("updater:shouldDownloadReleaseNotesForUpdate:")))
+    }
 }
