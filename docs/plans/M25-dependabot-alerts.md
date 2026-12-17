@@ -1,0 +1,214 @@
+# M25 — Dependabot alerts: the Roku build tools
+
+## Status
+
+**Overall: ⬜ Planned 2026-12-17** · 0 / 10 steps
+
+| # | Step | Role | Status | QA | Commit / note |
+|---|---|---|---|---|---|
+| 1 | Check Dependabot's PR #24 (cross-spawn 7.1.2) locally: diff, integrity, gates | implementer, security | ⬜ | ⬜ | |
+| 2 | Squash-merge PR #24; read back alerts #4 and #6 | release | ⬜ | – | R1 |
+| 3 | Bump the four pinned tools; gates; compare the compiled app before and after | implementer | ⬜ | ⬜ | |
+| 4 | Security review of the lockfile diff (new and changed packages) | security | ⬜ | – | |
+| 5 | Docs: `CLAUDE.md`, `roku/README.md`, master plan | doc | ⬜ | – | |
+| 6 | PR for steps 3–5, squash-merge | release | ⬜ | – | R2 |
+| 7 | Dismiss alert #5 (glob) as "not used"; read it back | release | ⬜ | – | R3 |
+| 8 | Final QA: `npm audit`, the open-alert list, every gate on `master` | qa | ⬜ | ⬜ | |
+| 9 | Roku nightly with the new compiler; device check | release, human | ⬜ | – | R4, R5 |
+| 10 | Close-out: archive the plan, master plan row Done | doc | ⬜ | – | |
+
+Legend: ⬜ not started · 🔵 in progress · ✅ done · 🟡 done, pending approval · 🔴 blocked · 👤 waits for the user · ⏭️ skipped
+
+| | |
+|---|---|
+| Depends on | M12 (the Roku app and its tools), M14 (Roku versions and nightlies, D57) |
+| Master plan decisions used | D57 (Roku build numbers); M12 decisions log D59 (`npm audit fix`, never `--force`), D61 (bslib's notice) |
+| Planned | 2026-12-17 |
+| User request | 2026-12-17: plan for the Dependabot alerts at `github.com/dwolcot1/mmtvl/security/dependabot` |
+
+## Next session starts here
+
+- **Next step:** 1. Nothing is built yet.
+- **Read:** this plan; `roku/package.json`; `CLAUDE.md` → "Roku (M12)" → Commands and "Versions and nightlies".
+- **Verify with:** `cd roku && npm ci && npm run build && npm run lint && npm run test:local && npm run test:tools && npm run build:release` (the gates), then `npm audit`.
+- **Branches:** step 1 works on a local checkout of PR #24's head (`git fetch origin pull/24/head:m25-pr24`); steps 3–5 on `m25-roku-tools`, cut from `origin/master` **after** step 2's merge. This plan's commit sits on `version-1.6.0` (= `origin/master` + the plan); push it to `master` before cutting (see *Git* in the user's habits: doc commits first, or the squash swallows them).
+- **Never in this run without the user's yes:** `npm test`, `npm run deploy`, `npm run deploy:nightly` (they reach a Roku; `npm test` deletes the installed app), `npm run publish:nightly`, any push to `master`, the merge of a PR, the dismissal of an alert.
+
+## Goal
+
+The repository's Security tab shows no open Dependabot alert. The two `cross-spawn` alerts are fixed by a lockfile bump; the `glob` alert, which has no working fix and whose affected code MMTVL's tooling never reaches, is dismissed with its reason on record. On the user's choice, the Roku app's four pinned build tools also move to their latest patch releases, checked by every off-device gate and by a comparison of the compiled app. Nothing changes in the Mac app, and nothing the Roku app ships changes unless the comparison in step 3 says so.
+
+## Out of scope
+
+- The Mac app, its Swift packages and its release line: no alert touches them.
+- `rooibos-roku` (already at its latest, 5.17.0) and any move to the tools' `next` / alpha lines (brighterscript 1.0, roku-deploy 4).
+- A `.github/dependabot.yml` (version updates, grouping, schedules) and CI. The repo has neither; alerts and security PRs come from the repo's default Dependabot settings. A later milestone if wanted.
+- `npm audit fix --force` (it would downgrade `rooibos-roku` to 5.13.0; M12 log D59: never `--force`).
+- npm `overrides` to force a newer `glob` or `replace-in-file` (L2).
+
+## Research & findings
+
+All checked 2026-12-17 from this worktree (`roku/` at `964a34f`, Node 26.14.0, npm 11.21.3; `roku/node_modules` is **not** installed here: run `npm ci` first).
+
+### F1. The open alerts (`gh api 'repos/dwolcot1/mmtvl/dependabot/alerts?state=open'`)
+
+| # | Package | Severity | Advisory | Vulnerable | Fixed in | Manifest |
+|---|---|---|---|---|---|---|
+| 6 | cross-spawn | high | [GHSA-w3gc-668g-rf8f](https://github.com/advisories/GHSA-w3gc-668g-rf8f): command injection **on Windows** when the command isn't a plain program name | ≥ 7.0.0, < 7.1.1 | 7.1.1 | `roku/package-lock.json` |
+| 4 | cross-spawn | high | [GHSA-m6qr-m48x-3xhh](https://github.com/advisories/GHSA-m6qr-m48x-3xhh): argument injection **on Windows** via backslashes before a quote | ≥ 7.0.4, < 7.1.0 | 7.1.0 | `roku/package-lock.json` |
+| 5 | glob | medium | [GHSA-c6wh-w8c3-cv3g](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g): an absolute `ignore` pattern is dropped when the `root`/`cwd` path contains braces | ≤ 14.0.5 | 14.0.6 | `roku/package-lock.json` |
+
+All three are `scope: development`, `relationship: transitive`. Alerts 1–3 (decode-uri-component ×2, zod) were fixed on 2026-11-22 (M12 log D59). `npm audit` in `roku/` also lists a third cross-spawn advisory, [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m) (critical, Windows batch files, fixed in 7.1.0), which has no Dependabot alert; the same bump fixes it. `npm audit` today: "5 vulnerabilities (4 moderate, 1 critical)": cross-spawn, and glob with the three packages above it.
+
+### F2. cross-spawn
+
+- Installed: `node_modules/cross-spawn` 7.0.6 (`roku/package-lock.json:2149`), one copy.
+- Needed by three `execa` copies, every range satisfied by 7.1.2: `execa` 9.6.1 (`^7.0.6`, from `brs-node`), `default-gateway/node_modules/execa` 7.2.0 (`^7.0.3`, from `brs-node`), `app-path/node_modules/execa` 5.1.1 (`^7.0.3`, from `iterm2-version` ← `terminal-image` ← `brs-node`).
+- npm dist-tags: `7x` = **7.1.2** (2026-11-29), `latest` = 8.0.0. 7.1.2 has the same three dependencies and `engines` (`node >= 8`) as 7.0.6.
+- Exposure: all three advisories are Windows-only (`cmd.exe` escaping). MMTVL's Roku tools run on macOS only, with arguments from the repo's own scripts. The fix is hygiene, not an exposure being closed.
+- **Dependabot's [PR #24](https://github.com/dwolcot1/mmtvl/pull/24)** (opened 2026-12-12, head `dependabot/npm_and_yarn/roku/npm_and_yarn-678b280d76`, base `master`): one file, `roku/package-lock.json`, +3 −3: `version` 7.1.2, `resolved` `https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.1.2.tgz`, `integrity` `sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==`. No status checks (the repo has no CI). `mergeable` read as UNKNOWN; `master` has moved since it opened but never touched `roku/package-lock.json` (last change `b8a707a`, M14), so no conflict is expected. **Unverified:** that the integrity above equals the registry's; step 1 checks it with `npm view cross-spawn@7.1.2 dist.integrity`.
+
+### F3. glob
+
+- Installed: `node_modules/glob` 7.2.3 (`roku/package-lock.json:2762`), needed only by `replace-in-file` 6.3.5 (`^7.2.0`) ← `roku-debug` 0.24.7 (`^6.3.2`) ← `rooibos-roku` 5.17.0 (`^0.24.6`).
+- No upstream fix: `rooibos-roku` 5.17.0 is its `latest`; `roku-debug`'s latest, 0.24.9, still needs `replace-in-file ^6.3.2`; `replace-in-file` 6.x needs glob 7. The 7 line has no patched release (the advisory fixes 14.0.6 only).
+- An override can't work: `replace-in-file` 6.3.5 calls glob's old API (`lib/helpers/glob-async.js:18` `glob(pattern, cfg, callback)`; `lib/helpers/get-paths-sync.js:31` `glob.sync(pattern, cfg)` on the default export), which glob 9+ removed. `replace-in-file` 9.0.0 does use glob 13 (still in the vulnerable range ≤ 14.0.5), and 8+ is ESM while `roku-debug` loads it with `require` (`dist/managers/ProjectManager.js:14`).
+- **The affected code isn't reached.** The bug needs glob's `ignore` option with an absolute pattern. `replace-in-file` passes `ignore` only when its caller gives one (`get-paths-sync.js:14,22`); `roku-debug`'s four calls (`ProjectManager.js:71`, `:785`, `:838`, `:1040`) give `files`, `from`, `to` and `allowEmptyPaths` only. Those calls run in a VS Code debug session's project staging; `rooibos-roku`'s CLI uses only `RendezvousTracker` and `TelnetAdapter` from `roku-debug` (`dist/cli.js:155–156`). MMTVL runs `rooibos-roku` only in `npm test` (on a Roku, the user's say-so). The advisory itself says versions before 14.0.4 weren't checked.
+- Package sources read from `npm pack replace-in-file@6.3.5 roku-debug@0.24.7 rooibos-roku@5.17.0` (unpacked, never run).
+
+### F4. The four tool bumps (user choice U3)
+
+| devDependency (`roku/package.json`) | Pinned | Latest | Notes |
+|---|---|---|---|
+| `brighterscript` | 0.73.8 | **0.73.10** (2026-12-15) | 0.73.9: "Security enhancements", **"Give `AND` higher precedence than OR in the parser" (#1999)**, **"Short-circuit indexed and xml attribute gets in `??` and ternary" (#1984)**; 0.73.10: worker thread errors logged instead of crashing. [Releases](https://github.com/rokucommunity/brighterscript/releases) |
+| `@rokucommunity/bslint` | 0.8.47 | **0.8.50** (2026-12-15) | Security enhancements; follows brighterscript 0.73.10. Peer: `brighterscript >= 0.59.0 < 1`. [Releases](https://github.com/rokucommunity/bslint/releases) |
+| `roku-deploy` | 3.18.4 | **3.18.5** (2026-12-11) | "Security enhancements" only. [Releases](https://github.com/rokucommunity/roku-deploy/releases) |
+| `brs-node` | 2.7.0 | **2.7.3** (2026-11-28) | Direct dependencies identical except `@lvcabral/upng ^2.3.0 → ^2.4.0`. Repo `lvcabral/brs-engine`. **Unverified:** its changelog between 2.7.0 and 2.7.3 (read `gh api repos/lvcabral/brs-engine/releases` in step 3; the 742+ local tests are the real check). |
+
+- All four are MIT, exact pins, no `^`. `rooibos-roku` 5.17.0 needs `brighterscript ^0.73.5`: satisfied.
+- **The two parser changes in brighterscript 0.73.9 can change the compiled `.brs`**, so the app the Roku runs may differ. Step 3 compares `out/release-staging/` before and after and records every changed file; an `AND`/`OR` precedence change in particular must be read line by line (an expression like `a or b and c` now groups as BrightScript itself does).
+- `@rokucommunity/bslib` (the only shipped third-party code, `source/bslib.brs`, notice `roku/licenses/bslib.txt`, log D61) is 0.1.1 in the lockfile (`roku/package-lock.json:621`) and 0.1.1 is its `latest`; brighterscript 0.73.10 needs `^0.1.1`. If the bump changes it anyway, the notice and `roku/README.md:113` change in the same commit.
+- Versions are named in `CLAUDE.md:189` ("brighterscript 0.73.8, @rokucommunity/bslint 0.8.47, roku-deploy 3.18.4, rooibos-roku 5.17.0, brs-node 2.7.0 … `npm audit` clean since step 24") and nowhere else outside `roku/package.json` and the lockfile (`roku/README.md:115` names the tools without versions).
+
+### F5. The nightly
+
+`npm run nightly` (`roku/tools/roku.mjs:264–293`) needs HEAD on `master` and a clean tree, and `roku/node_modules` present (`:295`). A worktree can't check out `master` while the main checkout has it: the nightly runs in the **main checkout** (`/Users/derekwolcott/Developer/mmtvl`), like `scripts/release.sh`. `roku/manifest` is at `build_version=7`; the next is 8. Latest GitHub release is `v1.6.0` and must stay Latest.
+
+## Design
+
+No app source changes by design. Files touched:
+
+- `roku/package-lock.json`: cross-spawn 7.1.2 (PR #24), then the four tools and whatever they bring.
+- `roku/package.json`: the four exact pins.
+- `CLAUDE.md` (line 189), this plan, `docs/plans/MASTER_PLAN.md`.
+- `roku/manifest` only in step 9 (the nightly's bump, "Roku build 8").
+- `roku/source/**` or `roku/components/**` **only** if step 3's comparison shows the new parser changed what an expression means; then the source gets explicit parentheses so the compiled result equals the old one, as a deviation recorded below.
+
+Local decisions:
+
+- **L1. Two PRs, in order.** PR #24 (the alert fix) merges first and alone, so the alerts close on a 3-line diff that is easy to audit; the tool bumps follow in their own PR. One concern per commit.
+- **L2. No override for glob.** F3: the old `replace-in-file` can't run on a fixed glob, and the ESM one can't be `require`d; either could only be checked on a Roku with `npm test`, which deletes the installed app. Dismissal with evidence is the honest state.
+- **L3. Dismissal reason `not_used`** ("Vulnerable code is not actually used"), not `tolerable_risk`: F3 shows the `ignore` path is never called. The comment (GitHub's limit is 280 characters): `glob 7.2.3 via replace-in-file 6 <- roku-debug <- rooibos-roku 5.17.0 (all latest; no fix on the 7 line). The bug needs the ignore option, which roku-debug never passes. Dev tooling only. Recheck when rooibos-roku updates. Plan M25.`
+- **L4. Exact pins stay exact:** `npm install --save-dev --save-exact`, never `npm update` for the direct tools.
+- **L5. The gates stand in for CI** (the repo has none): every gate is run on the exact tree that will be merged, and its result line quoted in the PR.
+- **L6. Recheck rule for alert #5:** whenever `rooibos-roku`, `roku-debug` or `replace-in-file` changes in the lockfile, run `npm audit`; if glob 7 is gone the dismissed alert closes itself, and if `ignore` becomes used, reopen it. Step 5 writes this next to the versions in `CLAUDE.md`.
+
+## Implementation steps
+
+- [ ] **1. Check PR #24 locally** `[implementer]` `[security]`: files: none changed (read-only on a local branch)
+  - `git fetch origin master pull/24/head:m25-pr24`, then `git switch m25-pr24`. If `git merge-base --is-ancestor origin/master m25-pr24` fails (the PR is behind), check the merged result instead: `git switch -c m25-pr24-merged origin/master && git merge --no-ff --no-commit m25-pr24` (leave it uncommitted; it is thrown away after the checks).
+  - `git diff origin/master...m25-pr24 --stat` must show only `roku/package-lock.json`, 3 insertions, 3 deletions; the diff must be exactly F2's three lines.
+  - `npm view cross-spawn@7.1.2 dist.integrity` must equal the lockfile's `integrity`.
+  - `cd roku && npm ci`, the five gates, then `npm audit`.
+  - Done when: the gates pass ("LOCAL TESTS: N passed, 0 failed", N ≥ 742; "Release build: N files, no probe code, no DEBUG memory line"), `npm audit` no longer lists cross-spawn and says "4 moderate severity vulnerabilities" (the glob chain), and `npm ls cross-spawn` shows 7.1.2 only. Quote the lines. Record N and the release file count here for step 3.
+- [ ] **2. Merge PR #24** `[release]` (R1): files: none locally
+  - `gh pr merge 24 --squash` (subject as Dependabot wrote it), then `gh pr view 24 --json state,mergeCommit`. If GitHub reports a conflict, comment `@dependabot rebase`, wait for the new head, and repeat step 1 on it.
+  - Done when: the PR reads `MERGED`; within a few minutes `gh api 'repos/dwolcot1/mmtvl/dependabot/alerts?state=open' --jq '.[].number'` prints only `5` (alerts 4 and 6 read `fixed`). If they are still open after 15 minutes, record it and go on; step 8 reads them again.
+- [ ] **3. Bump the four tools** `[implementer]`: files: `roku/package.json`, `roku/package-lock.json`
+  - Branch `m25-roku-tools` from the new `origin/master` (it must contain step 2's merge and this plan).
+  - **Before:** `cd roku && npm ci && npm run build:release`, then copy `out/release-staging/` to the scratchpad as `staging-before/` (`out/` is gitignored).
+  - `npm install --save-dev --save-exact brighterscript@0.73.10 @rokucommunity/bslint@0.8.50 roku-deploy@3.18.5 brs-node@2.7.3`. `package.json` must show the four exact versions and `rooibos-roku` still `5.17.0`; nothing else changes in it.
+  - `rm -rf node_modules && npm ci` (the lockfile alone must reproduce the install), the five gates, `npm audit`.
+  - **After:** `diff -r` the scratchpad's `staging-before/` against the new `out/release-staging/`. List every differing file under *Deviations & questions* with a one-line reading of the change. For each changed expression decide: same meaning (formatting, short-circuit temp variables) → fine; different grouping of `and`/`or` → **stop the bump for that file**: add parentheses in the `.bs` source so the output's logic equals the old one, rerun the gates, and record it (see *Risks*). Also read `out/staging/source/bslib.brs` against the old one.
+  - Check `@rokucommunity/bslib` in the lockfile is still 0.1.1; if not, update `roku/licenses/bslib.txt` and `roku/README.md:113`.
+  - Read brs-node's release notes 2.7.1–2.7.3 (F4, unverified) and note anything that touches the test runner.
+  - Done when: `git status --short` shows only the two files (plus any `.bs` file from the rule above); all gates pass with the local test count not below step 1's and the release file count equal to step 1's; `npm audit` shows no advisory that step 1's didn't; the comparison is written up.
+- [ ] **4. Security review of the lockfile diff** `[security]`: files: none
+  - Scope: `git diff origin/master -- roku/package-lock.json roku/package.json`. Report medium and above; stop after one pass.
+  - Check: every `resolved` is `https://registry.npmjs.org/…` with an `integrity`; the list of packages added, removed and version-changed (name, old → new, license); no new `hasInstallScript: true` entry (name any); no package moved from `dev: true` to shipped; the four pins' integrity equals `npm view <pkg>@<version> dist.integrity`.
+  - Done when: "no medium+" or the findings are fixed and re-reviewed.
+- [ ] **5. Docs** `[doc]`: files: `CLAUDE.md`, `docs/plans/MASTER_PLAN.md`, this plan
+  - `CLAUDE.md:189`: the four new versions; replace "`npm audit` clean since step 24, log D59" with the true state after this milestone: "`npm audit`: only glob 7 under rooibos-roku (dev only, never reached: Dependabot alert #5 dismissed as not used, M25; run `npm audit` again whenever rooibos-roku, roku-debug or replace-in-file changes)". American English.
+  - Master plan: M25's row to *In progress* with the PR numbers.
+  - Done when: `grep -n '0\.73\.8\|0\.8\.47\|3\.18\.4\|brs-node 2\.7\.0' CLAUDE.md roku/README.md` prints nothing.
+- [ ] **6. PR for steps 3–5 and merge** `[release]` (R2): files: none
+  - Commits by path, one concern each: "Roku tools: brighterscript 0.73.10, bslint 0.8.50, roku-deploy 3.18.5, brs-node 2.7.3" (the two `roku/` files and any `.bs` fix), then the docs. Before the push: `gitleaks git --config scripts/gitleaks.toml --log-opts="origin/master..m25-roku-tools" --redact --no-banner .` and `gitleaks dir --config scripts/gitleaks.toml --redact --no-banner docs`.
+  - PR body: the gate result lines, the `npm audit` summary, the staging comparison's outcome. No CI will run; squash-merge when R2 said so; delete the branch.
+  - Done when: `gh pr view <n> --json state` reads `MERGED` and `git log origin/master -1` is the squash.
+- [ ] **7. Dismiss alert #5** `[release]` (R3): files: none
+  - `gh api -X PATCH repos/dwolcot1/mmtvl/dependabot/alerts/5 -f state=dismissed -f dismissed_reason=not_used -f dismissed_comment='<L3's text>'`.
+  - Done when: `gh api repos/dwolcot1/mmtvl/dependabot/alerts/5 --jq '.state, .dismissed_reason, .dismissed_comment'` reads `dismissed`, `not_used` and the comment. If R3 is "no", mark the step ⏭️ and say the alert stays open.
+- [ ] **8. Final QA** `[qa]`: files: none
+  - On `origin/master` after steps 2, 6 and 7: `cd roku && rm -rf node_modules && npm ci`, the five gates, `npm audit`, `npm ls cross-spawn glob`.
+  - `gh api 'repos/dwolcot1/mmtvl/dependabot/alerts?state=open' --jq 'length'` → `0`; `gh pr list --state open --author app/dependabot` → none.
+  - `xcodebuild … test -only-testing:MMTVLTests/RokuParityTests` (the Mac side of the shared fixtures; nothing should have moved): 10 tests pass.
+  - Done when: PASS with each result line quoted.
+- [ ] **9. Roku nightly and device check** `[release]` `[human]` (R4, R5): files: `roku/manifest`
+  - Only if step 3's comparison found **any** difference in the compiled app, or R4 says to build one regardless. In the **main checkout** on a clean, up-to-date `master` (F5; a worktree session hands this to the user or to a session there): `cd roku && npm ci && npm run nightly` → `out/nightly/MMTVL-Live-TV-Roku-0.1-build8.zip`; commit `roku/manifest` by path as `Roku build 8`. Push, `npm run deploy:nightly` and `npm run publish:nightly -- 8` each need their own yes (R5), following the checklist in `CLAUDE.md` → "Versions and nightlies".
+  - 👤 On the Roku, after `deploy:nightly`: the app opens, the guide lists channels, a channel plays, Search finds a channel, Settings → About shows "Version 0.1 Build 8". Listed for the user, never claimed done.
+  - Done when: the zip, its `.sha256` and `.source` exist and the manifest commit is made; or the step is ⏭️ with the reason.
+- [ ] **10. Close-out** `[doc]`: files: this plan, `docs/plans/MASTER_PLAN.md`
+  - Status table final; `git mv docs/plans/M25-dependabot-alerts.md docs/plans/archive/`; master plan row *Done* with the date, the PR numbers and the archive link; delete local branches `m25-pr24`, `m25-pr24-merged`.
+
+## Tests
+
+No new tests. The checks are the existing gates:
+
+- `cd roku && npm run build && npm run lint && npm run test:local && npm run test:tools && npm run build:release`
+- `npm audit` (expected after step 2: glob's chain only, 4 moderate; after step 3: nothing new)
+- `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test -only-testing:MMTVLTests/RokuParityTests` in step 8.
+- Never `npm test` (it needs a Roku and deletes the installed app).
+
+## Manual verification
+
+- 👤 The Security tab → Dependabot shows no open alert; alert #5 shows "Dismissed: vulnerable code is not actually used" with the comment.
+- 👤 Step 9's Roku checks, if a nightly is installed.
+
+## Decisions needed from the user
+
+Answered while planning (2026-12-17):
+
+- **U1.** Alert #5 (glob): **dismiss as not used**, asked again before it happens (R3).
+- **U2.** cross-spawn: **merge Dependabot's PR #24** after the local checks.
+- **U3.** **Also bump** brighterscript, bslint, roku-deploy and brs-node to their latest patch releases.
+
+Asked at the start of the run:
+
+| # | Question | Recommended |
+|---|---|---|
+| R1 | Squash-merge PR #24 into `master` once step 1 passes? (No CI exists; the gates are the check.) | Yes |
+| R2 | Open the tool-bump PR and squash-merge it once steps 3–5 pass, without a pause for you to read it? | Yes, unless step 3 had to change a `.bs` file; then stop and show the diff first |
+| R3 | Dismiss alert #5 on GitHub with reason "not used" and L3's comment? | Yes |
+| R4 | Build Roku nightly 8 (spends the number; commit "Roku build 8") when the compiled app is byte-identical before and after the bump? | No: only when the compiled app changed |
+| R5 | If a nightly is built: push the build commit, install it on the Roku (`deploy:nightly`) and publish the prerelease (`publish:nightly -- 8`)? | Push and deploy yes, with you at the TV; publish only after your device check |
+| R6 | May the run push this plan's commit (and later doc commits) straight to `master`? | Yes (the project's habit for plan commits) |
+
+## Risks & fallbacks
+
+| Risk | Signal | Fallback |
+|---|---|---|
+| brighterscript 0.73.9's `AND`/`OR` precedence change alters an expression's meaning | Step 3's `diff -r` shows regrouped conditions in a `.brs` | Parenthesize the `.bs` source to keep the old logic; gates again; record it. If many files change, drop brighterscript and bslint from the bump (keep 0.73.8 / 0.8.47), record why, and ship roku-deploy and brs-node alone |
+| brs-node 2.7.3 runs the local tests differently | `test:local` fails or its count drops | Keep brs-node at 2.7.0; record the failing suite |
+| A bumped tool brings a new advisory | `npm audit` lists a package step 1's didn't | `npm audit fix` (never `--force`); if that isn't enough, hold that tool back |
+| PR #24 conflicts or Dependabot closes it when `master` moves | `gh pr merge` refuses; PR state `CLOSED` | `@dependabot rebase`, or U2's other option: `npm update cross-spawn` on `m25-roku-tools`' base in its own PR |
+| Alerts #4/#6 don't close after the merge | Still `open` in step 8 | Check `npm ls cross-spawn` on `master`; if 7.1.2, wait for GitHub's rescan (Insights → Dependency graph) and list it for the user |
+| The nightly can't run from a worktree | `nightly: HEAD is on <branch>, not master` | Step 9 runs in the main checkout (F5) |
+
+## Pending approvals
+
+| # | Date | Step | What was taken | Approved |
+|---|---|---|---|---|
+
+## Deviations & questions
+
+Executors append here when the plan is wrong or ambiguous: the date, the step, what happened, and what they need. Step 3's staging comparison is written here too.
