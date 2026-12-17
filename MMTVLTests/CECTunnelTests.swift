@@ -9,6 +9,11 @@ nonisolated final class FakeCECTime: @unchecked Sendable {
     var timing: CECTiming {
         CECTiming(now: { self.nanoseconds }, pause: { self.nanoseconds += UInt64($0) * 1000 })
     }
+
+    /// M23: the listener's fake ticks move time on by their delay.
+    func advance(by nanoseconds: UInt64) {
+        self.nanoseconds += nanoseconds
+    }
 }
 
 /// A fake DisplayPort device: the mini's tunnel by default (DPCD revision 0x11; capable, on, mask 0x8010: address 4
@@ -43,8 +48,26 @@ nonisolated final class FakeDPCD: DPCDDevice, @unchecked Sendable {
     private var replyAt: UInt64?
     private var edgeEnd: UInt64?
 
+    /// M23: reads made, by start address.
+    private(set) var reads: [UInt32: Int] = [:]
+    /// M23: reads starting at these addresses fail (the rest work).
+    var failingReads: Set<UInt32> = []
+
+    /// M23: a frame lands in the RX buffer, as from the bus: 0x3010…, RX info (length, acked, ended; HPD bits kept),
+    /// and RX valid set (`edge`) or already cleared by DCP (no edge seen).
+    func receive(_ bytes: [UInt8], edge: Bool) {
+        for (offset, byte) in bytes.enumerated() { registers[0x3010 + UInt32(offset)] = byte }
+        registers[0x3002] = (registers[0x3002, default: 0] & 0x30) | UInt8(bytes.count - 1) | 0xC0
+        if edge {
+            registers[0x3004, default: 0] |= 0x01
+        } else {
+            registers[0x3004, default: 0] &= 0xFE
+        }
+    }
+
     func read(_ address: UInt32, count: Int) -> [UInt8]? {
-        guard !readsFail else { return nil }
+        reads[address, default: 0] += 1
+        guard !readsFail, !failingReads.contains(address) else { return nil }
         if address == 0x3003 { tickTX() }
         advanceRX()
         return (0..<count).map { registers[address + UInt32($0)] ?? 0 }
@@ -385,5 +408,376 @@ struct CECTunnelTests {
             #expect(device.writes.allSatisfy { $0.address == 0x3003 || (0x3020...0x302F).contains($0.address) })
             #expect(device.forbiddenWrites == 0)
         }
+    }
+}
+
+// MARK: - M23: listening
+
+/// The listener's ticks, run by hand: each run moves fake time on by the tick's delay first.
+nonisolated final class FakeCECSchedule: @unchecked Sendable {
+    private let lock = NSLock()
+    private var pending: [(delay: DispatchTimeInterval, work: @Sendable () -> Void)] = []
+    private(set) var delays: [DispatchTimeInterval] = []
+
+    var schedule: CECTunnel.Schedule {
+        { delay, work in
+            self.lock.withLock {
+                self.pending.append((delay, work))
+                self.delays.append(delay)
+            }
+        }
+    }
+
+    var pendingCount: Int { lock.withLock { pending.count } }
+
+    /// Runs the oldest pending tick; false when there was none.
+    @discardableResult
+    func runNext(_ time: FakeCECTime) -> Bool {
+        let next: (delay: DispatchTimeInterval, work: @Sendable () -> Void)? = lock.withLock {
+            pending.isEmpty ? nil : pending.removeFirst()
+        }
+        guard let next else { return false }
+        time.advance(by: Self.nanoseconds(next.delay))
+        next.work()
+        return true
+    }
+
+    static func nanoseconds(_ interval: DispatchTimeInterval) -> UInt64 {
+        switch interval {
+        case .seconds(let value): UInt64(value) * 1_000_000_000
+        case .milliseconds(let value): UInt64(value) * 1_000_000
+        case .microseconds(let value): UInt64(value) * 1_000
+        case .nanoseconds(let value): UInt64(value)
+        default: 0
+        }
+    }
+}
+
+/// What the listener handed over (its closures run on the tunnel's queue).
+nonisolated final class HeardFrames: @unchecked Sendable {
+    private let lock = NSLock()
+    private var storedFrames: [[UInt8]] = []
+    private var storedStates: [CECListenState] = []
+
+    var frames: [[UInt8]] { lock.withLock { storedFrames } }
+    var states: [CECListenState] { lock.withLock { storedStates } }
+
+    func frame(_ bytes: [UInt8]) { lock.withLock { storedFrames.append(bytes) } }
+    func state(_ state: CECListenState) { lock.withLock { storedStates.append(state) } }
+}
+
+nonisolated final class KeptTunnels: @unchecked Sendable {
+    var tunnels: [CECTunnel] = []
+}
+
+/// What `open()` gives, changeable mid-test; counts the devices it gave.
+nonisolated final class OpenResultBox: @unchecked Sendable {
+    var result: DPCDOpenResult
+    private(set) var opens = 0
+
+    init(_ result: DPCDOpenResult) { self.result = result }
+
+    func open() -> DPCDOpenResult {
+        if case .device = result { opens += 1 }
+        return result
+    }
+}
+
+/// M23 step 3: the read-only listener on a fake DPCD, its ticks run by hand. Nothing here touches IOKit.
+struct CECTunnelListenTests {
+    let time = FakeCECTime()
+    let ticks = FakeCECSchedule()
+    let heard = HeardFrames()
+    let kept = KeptTunnels()
+
+    private func listening(_ device: FakeDPCD) async -> CECTunnel {
+        await listening(OpenResultBox(.device(device)), device: device)
+    }
+
+    private func listening(_ box: OpenResultBox, device: FakeDPCD? = nil) async -> CECTunnel {
+        device?.now = { [time] in time.nanoseconds }
+        let tunnel = CECTunnel(open: { box.open() }, timing: time.timing, schedule: ticks.schedule)
+        // The ticks hold the tunnel weakly: the test keeps it, as AppDelegate does.
+        kept.tunnels.append(tunnel)
+        let heard = heard
+        tunnel.startListening(onFrame: { heard.frame($0) }, onState: { heard.state($0) })
+        await tunnel.waitForQueue()
+        return tunnel
+    }
+
+    private func tick(_ count: Int = 1) {
+        for _ in 0..<count { ticks.runNext(time) }
+    }
+
+    @Test func aNewFrameIsDeliveredOnce() async {
+        let device = FakeDPCD()
+        _ = await listening(device)
+        #expect(heard.states == [.listening])
+        #expect(heard.frames.isEmpty)
+        device.receive([0x04, 0x44, 0x01], edge: true)
+        tick()
+        #expect(heard.frames == [[0x04, 0x44, 0x01]])
+        tick(5)
+        #expect(heard.frames == [[0x04, 0x44, 0x01]])
+        #expect(ticks.delays.allSatisfy { $0 == CECTunnel.listenInterval })
+    }
+
+    @Test func theFrameAlreadyInTheBufferIsNeverDelivered() async {
+        // The receiver's 5F:72:01 is in the buffer, with RX valid still set.
+        let device = FakeDPCD()
+        device.registers[0x3004] = 0x01
+        _ = await listening(device)
+        tick(10)
+        #expect(heard.frames.isEmpty)
+        #expect(heard.states == [.listening])
+    }
+
+    @Test func anIdenticalFrameIsDeliveredOnlyOnAnRXValidEdge() async {
+        let device = FakeDPCD()
+        _ = await listening(device)
+        let down: [UInt8] = [0x04, 0x44, 0x02]
+        device.receive(down, edge: true)
+        tick()
+        #expect(heard.frames.count == 1)
+        // The same frame again with no edge seen (DCP cleared it between ticks): looks unchanged.
+        device.receive(down, edge: false)
+        tick()
+        #expect(heard.frames.count == 1)
+        // The same frame with RX valid rising: new.
+        device.receive(down, edge: true)
+        tick()
+        #expect(heard.frames.count == 2)
+        // RX valid still set on the next tick isn't another frame.
+        tick(3)
+        #expect(heard.frames == [down, down])
+    }
+
+    @Test func pressedThenReleasedBothArrive() async {
+        let device = FakeDPCD()
+        _ = await listening(device)
+        device.receive([0x04, 0x44, 0x01], edge: true)
+        tick()
+        device.receive([0x04, 0x45], edge: false)
+        tick()
+        device.receive([0x04, 0x44, 0x01], edge: false)
+        tick()
+        device.receive([0x04, 0x45], edge: true)
+        tick()
+        #expect(heard.frames == [[0x04, 0x44, 0x01], [0x04, 0x45], [0x04, 0x44, 0x01], [0x04, 0x45]])
+    }
+
+    @Test func listeningWritesNothing() async {
+        let device = FakeDPCD()
+        let tunnel = await listening(device)
+        for index in 0..<100 {
+            if index % 10 == 0 { device.receive([0x04, 0x44, UInt8(index / 10)], edge: index % 20 == 0) }
+            if index % 10 == 5 { device.receive([0x04, 0x45], edge: true) }
+            if index == 50 {
+                tunnel.invalidate()
+                await tunnel.waitForQueue()
+            }
+            tick()
+        }
+        #expect(heard.frames.count > 10)
+        #expect(device.writes.isEmpty)
+        #expect(device.forbiddenWrites == 0)
+        // Control and the mask are as they were.
+        #expect(device.registers[0x3001] == 0x01)
+        #expect(device.registers[0x300E] == 0x10)
+        #expect(device.registers[0x300F] == 0x80)
+    }
+
+    @Test func noDisplayReportsStateAndRetries() async {
+        let box = OpenResultBox(.noDisplay)
+        _ = await listening(box)
+        #expect(heard.states == [.noDisplay])
+        #expect(ticks.delays.last == CECTunnel.listenRetryInterval)
+        tick(3)
+        #expect(heard.states == [.noDisplay])   // reported once
+        #expect(ticks.delays.allSatisfy { $0 == CECTunnel.listenRetryInterval })
+        // A display without address 4 in the mask: not available.
+        let device = FakeDPCD()
+        device.now = { [time] in time.nanoseconds }
+        device.registers[0x300E] = 0x00
+        device.registers[0x300F] = 0x00
+        box.result = .device(device)
+        tick()
+        #expect(heard.states == [.noDisplay, .notAvailable])
+        #expect(ticks.delays.last == CECTunnel.listenRetryInterval)
+        // corercd claims 4: listening, primed (the old frame isn't delivered), at the fast interval.
+        device.registers[0x300E] = 0x10
+        device.registers[0x300F] = 0x80
+        tick()
+        #expect(heard.states == [.noDisplay, .notAvailable, .listening])
+        #expect(ticks.delays.last == CECTunnel.listenInterval)
+        tick(3)
+        #expect(heard.frames.isEmpty)
+        #expect(device.writes.isEmpty)
+    }
+
+    @Test func aFailedReadReopensAndPrimesWithoutDelivering() async {
+        let device = FakeDPCD()
+        let box = OpenResultBox(.device(device))
+        _ = await listening(box, device: device)
+        #expect(box.opens == 1)
+        device.readsFail = true
+        tick()
+        #expect(ticks.delays.last == CECTunnel.listenInterval)
+        // A frame lands while the device can't be read: it's old by the time it's reopened.
+        device.receive([0x04, 0x44, 0x03], edge: true)
+        device.readsFail = false
+        tick()
+        #expect(box.opens == 2)
+        tick(3)
+        #expect(heard.frames.isEmpty)
+        device.receive([0x04, 0x44, 0x04], edge: false)
+        tick()
+        #expect(heard.frames == [[0x04, 0x44, 0x04]])
+        #expect(device.writes.isEmpty)
+    }
+
+    /// Security low 1: a tunnel whose check passes but whose RX reads keep failing isn't reopened every 25 ms.
+    @Test func persistentReadFailuresBackOff() async {
+        let device = FakeDPCD()
+        device.failingReads = [0x3002]
+        let box = OpenResultBox(.device(device))
+        _ = await listening(box, device: device)
+        // The first failure (the prime at the start) is retried at 25 ms, then every 2 s.
+        #expect(ticks.delays == [CECTunnel.listenInterval])
+        while time.nanoseconds < 10_000_000_000 { tick() }
+        #expect(Array(ticks.delays.dropFirst()).allSatisfy { $0 == CECTunnel.listenRetryInterval })
+        #expect(box.opens <= 7)   // 25 ms ticks would have opened it about 400 times
+        #expect(heard.states.isEmpty)   // never primed, so never reported listening
+        // Reads work again: reopened and primed (the frame from meanwhile is old), back at 25 ms.
+        device.receive([0x04, 0x44, 0x01], edge: true)
+        device.failingReads = []
+        tick()
+        #expect(heard.states == [.listening])
+        #expect(ticks.delays.last == CECTunnel.listenInterval)
+        tick(3)
+        #expect(heard.frames.isEmpty)
+        device.receive([0x04, 0x45], edge: false)
+        tick()
+        #expect(heard.frames == [[0x04, 0x45]])
+        #expect(ticks.delays.suffix(4).allSatisfy { $0 == CECTunnel.listenInterval })
+        // One failure after that is retried at 25 ms again (the count was reset).
+        device.failingReads = [0x3002]
+        tick()
+        #expect(ticks.delays.last == CECTunnel.listenInterval)
+        tick()
+        #expect(ticks.delays.last == CECTunnel.listenRetryInterval)
+        #expect(device.writes.isEmpty)
+    }
+
+    /// A replaced listener's pending tick does nothing: one tick chain, frames only to the new closure.
+    @Test func replacingTheListenerLeavesOneTickChain() async {
+        let device = FakeDPCD()
+        let tunnel = await listening(device)
+        tick(2)
+        #expect(ticks.pendingCount == 1)
+        let second = HeardFrames()
+        tunnel.startListening(onFrame: { second.frame($0) }, onState: { second.state($0) })
+        await tunnel.waitForQueue()
+        #expect(ticks.pendingCount == 2)   // the old chain's tick and the new one's
+        tick()                             // the old one: dropped by the generation check
+        #expect(ticks.pendingCount == 1)
+        device.receive([0x04, 0x44, 0x03], edge: true)
+        tick(5)
+        #expect(ticks.pendingCount == 1)
+        #expect(second.frames == [[0x04, 0x44, 0x03]])
+        #expect(second.states == [.listening])
+        #expect(heard.frames.isEmpty)
+    }
+
+    @Test func invalidateReopensAndPrimes() async {
+        let device = FakeDPCD()
+        let box = OpenResultBox(.device(device))
+        let tunnel = await listening(box, device: device)
+        device.receive([0x04, 0x44, 0x01], edge: true)
+        tunnel.invalidate()
+        await tunnel.waitForQueue()
+        tick()
+        #expect(box.opens == 2)
+        #expect(heard.frames.isEmpty)
+        device.receive([0x04, 0x45], edge: true)
+        tick()
+        #expect(heard.frames == [[0x04, 0x45]])
+    }
+
+    @Test func stopListeningEndsTheTicks() async {
+        let device = FakeDPCD()
+        let tunnel = await listening(device)
+        tick(2)
+        tunnel.stopListening()
+        await tunnel.waitForQueue()
+        let readsBefore = device.reads
+        device.receive([0x04, 0x44, 0x01], edge: true)
+        tick()   // the tick already scheduled runs, finds no listener and schedules nothing
+        #expect(ticks.pendingCount == 0)
+        #expect(!ticks.runNext(time))
+        #expect(device.reads == readsBefore)
+        #expect(heard.frames.isEmpty)
+        // Started again: primed afresh, so the frame from while it was stopped isn't delivered.
+        let heard = heard
+        tunnel.startListening(onFrame: { heard.frame($0) }, onState: { heard.state($0) })
+        await tunnel.waitForQueue()
+        tick(3)
+        #expect(heard.frames.isEmpty)
+        #expect(ticks.pendingCount == 1)
+    }
+
+    @Test func aFrameSkippedByAQueryReachesTheListener() async {
+        // A key the TV sends while MMTVL waits for a power status. It arrives once: the retry's copy is identical and
+        // raises no edge, so it isn't a second frame.
+        let device = FakeDPCD()
+        device.reply = [0x04, 0x44, 0x02]
+        device.replyEdges = [true, false]
+        let tunnel = await listening(device)
+        #expect(await tunnel.powerStatus() == nil)
+        #expect(heard.frames == [[0x04, 0x44, 0x02]])
+        tick(5)
+        #expect(heard.frames == [[0x04, 0x44, 0x02]])
+        #expect(!device.writes.contains { $0.address == 0x3004 })
+    }
+
+    @Test func theAwaitedReplyIsNotDeliveredAfterTheQuery() async {
+        let device = FakeDPCD()
+        device.reply = [0x04, 0x90, 0x00]
+        let tunnel = await listening(device)
+        #expect(await tunnel.powerStatus() == .on)
+        tick(5)
+        #expect(heard.frames.isEmpty)
+        // The listener carries on.
+        device.receive([0x04, 0x44, 0x00], edge: true)
+        tick()
+        #expect(heard.frames == [[0x04, 0x44, 0x00]])
+    }
+
+    @Test func aLongFrameIsReadWhole() async {
+        let device = FakeDPCD()
+        _ = await listening(device)
+        let name: [UInt8] = [0x04, 0x47, 0x4D, 0x4D, 0x54, 0x56, 0x4C]
+        device.receive(name, edge: true)
+        tick()
+        #expect(heard.frames == [name])
+        // The longest frame the RX buffer holds.
+        let longest = (0..<16).map { UInt8($0 == 0 ? 0x04 : 0x40 + $0) }
+        device.receive(longest, edge: true)
+        tick()
+        #expect(heard.frames == [name, longest])
+    }
+
+    @Test func checkRunsAtMostEveryFiveSeconds() async {
+        let device = FakeDPCD()
+        _ = await listening(device)
+        #expect(device.reads[0x3000] == 1)
+        tick(199)   // 4.975 s
+        #expect(device.reads[0x3000] == 1)
+        tick()      // 5 s
+        #expect(device.reads[0x3000] == 2)
+        tick(200)
+        #expect(device.reads[0x3000] == 3)
+        // The DPCD revision is read once per opened device, not per check.
+        #expect(device.reads[0x0000] == 1)
     }
 }

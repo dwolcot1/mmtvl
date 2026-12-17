@@ -11,7 +11,8 @@ import os
 // (0x3003, only with the send bit); anything else is a programming error, refused and logged at fault level. The IOKit
 // calls (no headers; `dlsym`, signatures from probe 2's disassembly) are `IODPDeviceCreateWithService`,
 // `IODPDeviceReadDPCD` (selector 0) and `IODPDeviceWriteDPCD` (selector 1); a missing one means "not available".
-// Everything runs on the tunnel's own serial queue.
+// Everything runs on the tunnel's own serial queue. M23 (D69): one read-only listener also polls the receive side
+// (RX info, TX info, IRQ flags, RX buffer) every 25 ms on that queue, between sends; it never writes.
 
 /// Whether MMTVL can send on the tunnel.
 nonisolated enum CECAvailability: Equatable, Sendable {
@@ -90,6 +91,19 @@ nonisolated extension CECLink {
     }
 }
 
+/// M23 (D69): what the TV-remote listener reports about the tunnel.
+nonisolated enum CECListenState: Equatable, Sendable { case listening, notAvailable, noDisplay }
+
+/// M23 (D69, L1): one read-only listener on the tunnel's receive side (tests fake it). It reads RX info, TX info,
+/// the IRQ flags and the RX buffer, and never writes.
+nonisolated protocol CECListening: AnyObject, Sendable {
+    /// Starts (or replaces) the one listener. Both closures run on the tunnel's queue, between sends and queries, so
+    /// they must return at once (hop elsewhere, never block) and must not hold the tunnel strongly.
+    func startListening(onFrame: @escaping @Sendable ([UInt8]) -> Void,
+                        onState: @escaping @Sendable (CECListenState) -> Void)
+    func stopListening()
+}
+
 /// Monotonic time and a blocking pause, for the queue's polling loops (tests fake both).
 nonisolated struct CECTiming: Sendable {
     /// Nanoseconds, monotonic.
@@ -134,20 +148,61 @@ nonisolated final class CECTunnel: CECLink, @unchecked Sendable {
     /// DPCD 0x0000 (DPCD_REV) a device must report before MMTVL writes to it: the IOKit calls' signatures come from
     /// disassembly of two macOS builds, so an implausible revision means the calls don't do what MMTVL thinks.
     static let plausibleRevisions: ClosedRange<UInt8> = 0x10...0x14
+    /// M23 (L2): the listener reads the RX side this often. A CEC frame takes at least ~50 ms on the bus, so every
+    /// frame that differs from the one before it is seen. Step 2 (the probe at the TV) may change it.
+    static let listenInterval: DispatchTimeInterval = .milliseconds(25)
+    /// No display, or HDMI-CEC not available: the listener looks again this often.
+    static let listenRetryInterval: DispatchTimeInterval = .seconds(2)
+    /// While listening, `check()` runs again this often (and after a failed read), not on every tick.
+    static let listenRecheckNanoseconds: UInt64 = 5_000_000_000
+    /// After this many failed RX reads in a row, the listener retries every `listenRetryInterval` instead.
+    static let listenFailuresBeforeBackOff = 2
+    /// The RX buffer bytes the listener compares each tick.
+    static let listenCompareBytes = 4
 
-    private let queue = DispatchQueue(label: "dev.mmtvl.launcher.cec")
+    /// Runs `work` on the tunnel's queue after a delay (tests run the ticks by hand).
+    typealias Schedule = @Sendable (DispatchTimeInterval, @escaping @Sendable () -> Void) -> Void
+
+    private let queue: DispatchQueue
     private let open: @Sendable () -> DPCDOpenResult
     private let timing: CECTiming
+    private let schedule: Schedule
     // Queue only.
     private var device: (any DPCDDevice)?
     /// The opened device whose DPCD revision was checked (once per device).
     private var revisionCheckedDevice: ObjectIdentifier?
     private var lastAvailability: CECAvailability?
     private var lastReason: String?
+    /// Goes up each time `open()` gives a device (the same object again counts: it was reopened).
+    private var opens = 0
+    private var listener: Listener?
 
-    init(open: @escaping @Sendable () -> DPCDOpenResult = IOKitDPCD.open, timing: CECTiming = .system) {
+    /// The one listener's state (queue only).
+    private struct Listener {
+        var generation: Int
+        var onFrame: @Sendable ([UInt8]) -> Void
+        var onState: @Sendable (CECListenState) -> Void
+        var lastState: CECListenState?
+        /// `opens` when the last-seen frame was read from the device; nil = not primed (L3: prime before delivering).
+        var primedOpen: Int?
+        var lastCheck: UInt64 = 0
+        /// RX info without the HPD bits (4, 5), the first 4 RX buffer bytes and RX valid, as last seen.
+        var lastInfo: UInt8 = 0
+        var lastRX: [UInt8] = []
+        var lastValid = false
+        /// RX reads (priming or polling) that failed in a row.
+        var failedReads = 0
+    }
+
+    private var listenGeneration = 0
+
+    init(open: @escaping @Sendable () -> DPCDOpenResult = IOKitDPCD.open, timing: CECTiming = .system,
+         schedule: Schedule? = nil) {
+        let queue = DispatchQueue(label: "dev.mmtvl.launcher.cec")
+        self.queue = queue
         self.open = open
         self.timing = timing
+        self.schedule = schedule ?? { delay, work in queue.asyncAfter(deadline: .now() + delay, execute: work) }
     }
 
     // MARK: The fence
@@ -222,6 +277,7 @@ nonisolated final class CECTunnel: CECLink, @unchecked Sendable {
                 switch open() {
                 case .device(let opened):
                     device = opened
+                    opens &+= 1
                     // Every opened device is checked, even if it's the same object again.
                     revisionCheckedDevice = nil
                 case .noDisplay: return note(.noDisplay, reason: "no HDMI display")
@@ -370,6 +426,10 @@ nonisolated final class CECTunnel: CECLink, @unchecked Sendable {
     /// change in either also means a new frame. Frames that don't match are skipped.
     private func queryNow(_ frame: CECFrame, reply: CECReplyPattern, timeout: UInt64) -> QueryOutcome {
         guard let device = check().device else { return .notSent }
+        // M23 (L1): a frame that arrived while the queue was busy reaches the listener before the query starts, and
+        // afterwards the listener's last-seen frame is what is in the buffer, so it never gets the awaited reply.
+        if isListenerPrimed { _ = listenPoll(device) }
+        defer { listenResync() }
         var lastInfo = read(device, Register.rxInfo)
         var lastFlags = read(device, Register.irqFlags)
         var lastRX = read(device, Register.rxBuffer, count: 3)
@@ -401,6 +461,7 @@ nonisolated final class CECTunnel: CECLink, @unchecked Sendable {
                         return .reply(bytes)
                     }
                     Self.logger.debug("CEC: received \(CECFrame.hex(bytes), privacy: .public) while waiting for an answer")
+                    listenDeliver(bytes)
                 }
             }
             tick += 1
@@ -408,6 +469,148 @@ nonisolated final class CECTunnel: CECLink, @unchecked Sendable {
         } while timing.now() - start < timeout
         Self.logger.notice("CEC: no answer to \(frame.description, privacy: .public) within \(timeout / 1_000_000, privacy: .public) ms")
         return .noAnswer
+    }
+
+    // MARK: Listening (M23, D69; read-only: no write anywhere below)
+
+    func startListening(onFrame: @escaping @Sendable ([UInt8]) -> Void,
+                        onState: @escaping @Sendable (CECListenState) -> Void) {
+        queue.async {
+            self.listenGeneration &+= 1
+            let generation = self.listenGeneration
+            self.listener = Listener(generation: generation, onFrame: onFrame, onState: onState)
+            self.listenTick(generation)
+        }
+    }
+
+    func stopListening() {
+        queue.async {
+            self.listenGeneration &+= 1
+            self.listener = nil
+        }
+    }
+
+    /// Returns once the work already on the tunnel's queue has run (tests: after `startListening`/`stopListening`).
+    func waitForQueue() async {
+        await onQueue { () }
+    }
+
+    private var isListenerPrimed: Bool {
+        guard let listener, let primed = listener.primedOpen else { return false }
+        return primed == opens && device != nil
+    }
+
+    private func listenAgain(after delay: DispatchTimeInterval, _ generation: Int) {
+        schedule(delay) { [weak self] in self?.listenTick(generation) }
+    }
+
+    /// One tick (*The listen tick* in the M23 plan). Queue only.
+    private func listenTick(_ generation: Int) {
+        guard var listener, listener.generation == generation else { return }
+        let now = timing.now()
+        if !isListenerPrimed || now &- listener.lastCheck >= Self.listenRecheckNanoseconds {
+            let checked = check()
+            listener.lastCheck = timing.now()
+            self.listener = listener
+            guard let device = checked.device else {
+                self.listener?.primedOpen = nil
+                switch checked.availability {
+                case .noDisplay: listenNote(.noDisplay)
+                case .notAvailable, .ready: listenNote(.notAvailable)
+                }
+                listenAgain(after: Self.listenRetryInterval, generation)
+                return
+            }
+            if !isListenerPrimed {
+                // L3: whatever is in the buffer now is old.
+                guard let seen = listenRead(device) else {
+                    listenReadFailed(generation)
+                    return
+                }
+                self.listener?.primedOpen = opens
+                self.listener?.failedReads = 0
+                listenRemember(seen)
+                listenNote(.listening)
+                listenAgain(after: Self.listenInterval, generation)
+                return
+            }
+        }
+        if let device, !listenPoll(device) {
+            listenReadFailed(generation)
+            return
+        }
+        self.listener?.failedReads = 0
+        listenAgain(after: Self.listenInterval, generation)
+    }
+
+    /// A failed RX read drops the device (the next tick reopens and primes it). The first failure is retried in
+    /// 25 ms; from the second in a row, every 2 s, so a broken tunnel doesn't reopen the IOKit device 40 times a
+    /// second (M23 step 3, security low 1).
+    private func listenReadFailed(_ generation: Int) {
+        device = nil
+        let failures = (listener?.failedReads ?? 0) + 1
+        listener?.failedReads = failures
+        listenAgain(after: failures >= Self.listenFailuresBeforeBackOff ? Self.listenRetryInterval : Self.listenInterval,
+                    generation)
+    }
+
+    private struct ListenRead {
+        var info: UInt8
+        var rx: [UInt8]
+        var valid: Bool
+    }
+
+    /// RX info, TX info and the IRQ flags in one read, then the first RX buffer bytes. nil when a read failed.
+    private func listenRead(_ device: any DPCDDevice) -> ListenRead? {
+        guard let registers = read(device, Register.rxInfo, count: 3),
+              let rx = read(device, Register.rxBuffer, count: Self.listenCompareBytes)
+        else { return nil }
+        // HPD state and HPD lost (bits 4, 5) aren't part of a frame.
+        return ListenRead(info: registers[0] & 0xCF, rx: rx, valid: registers[2] & 0x01 != 0)
+    }
+
+    private func listenRemember(_ seen: ListenRead) {
+        listener?.lastInfo = seen.info
+        listener?.lastRX = seen.rx
+        listener?.lastValid = seen.valid
+    }
+
+    /// Reads the RX side once; a new frame (L2: RX info or the first bytes changed, or RX valid rose) is delivered.
+    /// false when a read failed.
+    private func listenPoll(_ device: any DPCDDevice) -> Bool {
+        guard let listener, let seen = listenRead(device) else { return listener == nil }
+        let isNew = seen.info != listener.lastInfo || seen.rx != listener.lastRX || (seen.valid && !listener.lastValid)
+        listenRemember(seen)
+        guard isNew else { return true }
+        let count = Int(seen.info & 0x0F) + 1
+        let bytes: [UInt8]
+        if count <= seen.rx.count {
+            bytes = Array(seen.rx.prefix(count))
+        } else {
+            guard let whole = read(device, Register.rxBuffer, count: count) else { return false }
+            bytes = whole
+        }
+        listenDeliver(bytes)
+        return true
+    }
+
+    /// Hands a frame to the listener, if there is one. Never logged above debug (the PIN is typed with the arrows).
+    private func listenDeliver(_ bytes: [UInt8]) {
+        guard let listener else { return }
+        Self.logger.debug("CEC: heard \(CECFrame.hex(bytes), privacy: .public)")
+        listener.onFrame(bytes)
+    }
+
+    /// After a query: the last-seen frame becomes what is in the buffer now.
+    private func listenResync() {
+        guard isListenerPrimed, let device, let seen = listenRead(device) else { return }
+        listenRemember(seen)
+    }
+
+    private func listenNote(_ state: CECListenState) {
+        guard let listener, listener.lastState != state else { return }
+        self.listener?.lastState = state
+        listener.onState(state)
     }
 
     private func read(_ device: any DPCDDevice, _ address: UInt32) -> UInt8? {
@@ -422,6 +625,8 @@ nonisolated final class CECTunnel: CECLink, @unchecked Sendable {
     static func hex8(_ value: UInt8) -> String { String(format: "0x%02X", value) }
     static func hexAddress(_ address: UInt32) -> String { String(format: "0x%04X", address) }
 }
+
+extension CECTunnel: CECListening {}
 
 // MARK: IOKit
 
