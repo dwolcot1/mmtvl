@@ -56,6 +56,38 @@ struct PINEntryModelTests {
         #expect(type("1357", into: model) == .verified)
     }
 
+    /// M23 step 8a: the second round locks for 5 minutes and the text says minutes; digits typed meanwhile
+    /// neither count nor extend it.
+    @Test func secondRoundLocksForFiveMinutes() {
+        let clock = Clock()
+        let model = makeModel(.openSettings, clock: clock)
+        for _ in 0..<5 { type("2468", into: model) }
+        clock.now += 60
+        for _ in 0..<5 { type("2468", into: model) }
+        #expect(model.message == "Too many tries. Try again in 5 min.")
+        #expect(model.lockout.rounds == 2)
+        clock.now += 60
+        for _ in 0..<5 { type("2468", into: model) }
+        #expect(model.message == "Too many tries. Try again in 4 min.")
+        #expect(model.lockout.failures == 0)
+        #expect(model.lockout.rounds == 2)
+        clock.now += 239
+        #expect(model.handle(.left) == nil)
+        #expect(model.message == "Too many tries. Try again in 1 s.")
+        clock.now += 1
+        #expect(type("1357", into: model) == .verified)
+        #expect(model.lockout.rounds == 0)
+    }
+
+    @Test func lockoutMessageUnits() {
+        #expect(PINEntryModel.lockoutMessage(60) == "Too many tries. Try again in 60 s.")
+        #expect(PINEntryModel.lockoutMessage(1) == "Too many tries. Try again in 1 s.")
+        #expect(PINEntryModel.lockoutMessage(61) == "Too many tries. Try again in 2 min.")
+        #expect(PINEntryModel.lockoutMessage(300) == "Too many tries. Try again in 5 min.")
+        #expect(PINEntryModel.lockoutMessage(899) == "Too many tries. Try again in 15 min.")
+        #expect(PINEntryModel.lockoutMessage(3600) == "Too many tries. Try again in 60 min.")
+    }
+
     @Test func backOnEmptyCancels() {
         let model = makeModel(.exitToDesktop)
         #expect(model.handle(.back) == .cancelled)

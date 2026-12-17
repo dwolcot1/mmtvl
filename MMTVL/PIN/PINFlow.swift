@@ -63,13 +63,32 @@ nonisolated struct PINFlow: Equatable, Sendable {
     }
 }
 
-/// L10: 5 wrong PINs in a row lock entry for 60 s. In memory only.
+/// L10: 5 wrong PINs in a row lock entry for 60 s. In memory only (a relaunch starts again at 60 s).
+/// M23 step 8a: each further round of 5 locks for longer (`duration(forRound:)`), whatever the input source;
+/// only a correct PIN goes back to the first round. Wrong PINs can't be entered while locked, so they never
+/// count or extend a lock.
 nonisolated struct PINLockout: Equatable, Sendable {
     static let maxFailures = 5
-    static let duration: TimeInterval = 60
+    static let firstRoundDuration: TimeInterval = 60
+    static let secondRoundDuration: TimeInterval = 5 * 60
+    static let thirdRoundDuration: TimeInterval = 15 * 60
+    /// The fourth round and every one after it.
+    static let longestDuration: TimeInterval = 60 * 60
+
+    /// How long the `round`-th lock (1 = the first) lasts.
+    static func duration(forRound round: Int) -> TimeInterval {
+        switch round {
+        case ...1: firstRoundDuration
+        case 2: secondRoundDuration
+        case 3: thirdRoundDuration
+        default: longestDuration
+        }
+    }
 
     private(set) var failures = 0
     private(set) var lockedUntil: Date?
+    /// Locks since the last correct PIN (or launch).
+    private(set) var rounds = 0
 
     /// Whole seconds left (rounded up), or nil when not locked. Clears an expired lock.
     mutating func remaining(at now: Date) -> Int? {
@@ -83,9 +102,12 @@ nonisolated struct PINLockout: Equatable, Sendable {
     }
 
     mutating func recordFailure(at now: Date) {
+        // A failure while locked neither counts nor extends the lock (the PIN screen refuses entry then anyway).
+        if let lockedUntil, lockedUntil > now { return }
         failures += 1
         if failures >= Self.maxFailures {
-            lockedUntil = now.addingTimeInterval(Self.duration)
+            rounds += 1
+            lockedUntil = now.addingTimeInterval(Self.duration(forRound: rounds))
             failures = 0
         }
     }
@@ -93,5 +115,6 @@ nonisolated struct PINLockout: Equatable, Sendable {
     mutating func recordSuccess() {
         failures = 0
         lockedUntil = nil
+        rounds = 0
     }
 }

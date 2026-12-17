@@ -107,7 +107,10 @@ final class PINEntryModel {
         }
     }
 
-    private static func lockoutMessage(_ seconds: Int) -> String {
-        "Too many tries. Try again in \(seconds) s."
+    /// Seconds up to a minute ("60 s"), then whole minutes rounded up ("5 min", "60 min"; M23 step 8a).
+    static func lockoutMessage(_ seconds: Int) -> String {
+        guard seconds > 60 else { return "Too many tries. Try again in \(seconds) s." }
+        let minutes = (seconds + 59) / 60
+        return "Too many tries. Try again in \(minutes) min."
     }
 }
