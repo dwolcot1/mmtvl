@@ -2,19 +2,19 @@
 
 ## Status
 
-**Overall: 🔵 In progress 2026-12-17** · 1 / 14 steps
+**Overall: 🔵 In progress 2026-12-17** · 2 / 14 steps
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
 | 1 | The notes file and its catalog: `whats-new.json`, `ReleaseNotes`, `WhatsNewCatalog` | implementer | 🟡 | ✅ | e8f4e53 · P1 |
-| 2 | Notes from the feed: `AvailableUpdate.notes`, `SparkleBridge` | implementer, security | 🔵 | ⬜ | |
-| 3 | State and policy: `whats-new-state.json`, `WhatsNewPolicy` | implementer | ⬜ | ⬜ | |
+| 2 | Notes from the feed: `AvailableUpdate.notes`, `SparkleBridge` | implementer, security | 🟡 | ✅ | 0ae4db1 · P2 · security: no medium+ |
+| 3 | State and policy: `whats-new-state.json`, `WhatsNewPolicy` | implementer | 🔵 | ⬜ | |
 | 4 | The panel's model: `UpdatePrompt` | implementer | ⬜ | ⬜ | |
 | 5 | The panel's view: `UpdatePromptView`, Theme tokens, `-whatsNewPreview` | designer | ⬜ | ⬜ | |
 | 6 | The router: presenting, routing, the PIN for Update Now | implementer, security | ⬜ | ⬜ | |
 | 7 | `WhatsNewController` and AppDelegate wiring | implementer | ⬜ | ⬜ | |
 | 8 | Settings → System → Software Update → What's New | implementer | ⬜ | ⬜ | |
-| 9 | The scripts: notes in the appcast, the release check | implementer, security | 🔵 | ⬜ | worktree |
+| 9 | The scripts: notes in the appcast, the release check | implementer, security | 🔵 | 🔵 | built in the main tree (its worktree was cut from `origin/master` and then removed by the harness); uncommitted under `scripts/`, QA and security running |
 | 10 | Docs: `CLAUDE.md`, README, master plan | doc | ⬜ | – | |
 | 11 | Final QA and security review | qa, security | ⬜ | ⬜ | |
 | 12 | Dev build on the mini; checks on the TV | human, release | ⏭️ | – | No Dev build (R2, 2026-12-17); the TV checks are done by the user after the run, on the 1.6.0 release |
@@ -32,7 +32,7 @@ Legend: ⬜ not started · 🔵 in progress · ✅ done · 🟡 done, pending ap
 
 ## Next session starts here
 
-- **Next step:** 2 (in the main tree), with 9 in flight in a worktree (not yet merged back). Step 1 is committed (e8f4e53).
+- **Next step:** 3 (in the main tree). Steps 1 (e8f4e53) and 2 (0ae4db1) are committed. Step 9's changes sit uncommitted under `scripts/` in the main tree, waiting for QA and the security review; commit them by path.
 - **Read:** this plan; `MMTVL/Updates/UpdateStatus.swift`, `MMTVL/Updates/SparkleBridge.swift`, `MMTVL/Launcher/PowerMenu.swift` (the pattern every new pure type follows).
 - **Verify with:** `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test` (the last line must read "Test run with N tests … passed").
 - **Branch:** `m24-whats-new`, cut 2026-12-17 from `docs-1.5.0` (`origin/master` + this plan's commit, which travels in the PR).
@@ -341,7 +341,7 @@ Every step ends with the full suite green (`xcodebuild -project MMTVL.xcodeproj 
   - Don't touch `project.pbxproj` (F12).
   - Done when: `WhatsNewCatalogTests` and `ReleaseNotesFeedTests` (see *Tests*) pass, including `bundledNotesCoverTheInstalledVersion`.
 
-- [ ] **2. Notes from the feed** `[implementer]` `[security]`: files: `MMTVL/Updates/UpdateStatus.swift`, `MMTVL/Updates/SparkleBridge.swift`, `MMTVL/Updates/UpdatePreview.swift`, `MMTVLTests/SoftwareUpdaterTests.swift`
+- [x] **2. Notes from the feed** `[implementer]` `[security]`: files: `MMTVL/Updates/UpdateStatus.swift`, `MMTVL/Updates/SparkleBridge.swift`, `MMTVL/Updates/UpdatePreview.swift`, `MMTVLTests/SoftwareUpdaterTests.swift`
   - `AvailableUpdate.notes` (default nil). `SparkleBridge.update(_:)` sets `notes: ReleaseNotes.fromFeed(version: item.displayVersionString, text: item.itemDescription, format: item.itemDescriptionFormat)`. Leave `showUpdateReleaseNotes` empty and update its comment (D70: embedded notes only; a `releaseNotesLink` is never fetched for display).
   - `UpdatePreview.update` gets two sample notes, so `-updatePreview available` shows the What's New row.
   - `UpdateStatus.homeLabel` and every Settings text keep using `version` and `build` only.
@@ -465,9 +465,12 @@ Asked once at the start of the run.
 | # | Date | Step | What was chosen | Needs |
 |---|---|---|---|---|
 | P1 | 2026-12-17 | 1 | `ReleaseNotes.fromFeed` also treats U+2028 and U+2029 as line breaks (L3 names only `\n`, `\r\n`, `\r`). They aren't Cc or Cf, so they would have stayed inside a line and broken it on screen, past the 6-line cap. Alternatives: remove them like Cf; leave L3 as written. Overriding is a one-line change and one test. | The user's approval |
+| P2 | 2026-12-17 | 2 | Two hardening changes from the security review's lows, beyond the plan: (a) `SparkleBridge` answers `updater(_:shouldDownloadReleaseNotesForUpdate:)` with false, so Sparkle never downloads a `releaseNotesLink` (before, it would download one and throw it away); (b) `ReleaseNotes.maxItemScalars = 560`: a feed line is also cut to 560 Unicode scalars on a character boundary, so a flood of combining marks can't ride in one "character". Alternative: leave both as lows. Overriding removes one delegate method or one constant and its test. | The user's approval |
 
 ## Deviations & questions
 
 Executors append here when the plan is wrong or ambiguous: the date, the step, what happened, and what they need. Do not silently diverge.
 
 - **2026-12-17, step 1:** the implementer asked what to do with U+2028/U+2029 in feed text (not covered by L3). Taken: line breaks (P1). Also added beyond the plan: `WhatsNewCatalog.empty` and `decoded(from:)` (so a bad file can be tested without a bundle), and the tests `plainCharacterClass`, `versionIsKept`, `unicodeLineAndParagraphSeparatorsSplitLines`. QA PASS, no findings; full suite: "Test run with 2357 tests in 204 suites passed".
+- **2026-12-17, step 2:** QA PASS twice (before and after the fix round), no findings; full suite: "Test run with 2360 tests in 204 suites passed". Security review: nothing at medium or above. Lows: (1) Sparkle would still download a linked notes file: fixed (P2a); (2) combining-mark flood past the 140-character cap: fixed (P2b); (3) forward-looking, open: the feed's version string (`displayVersionString`) is unfiltered and will be drawn in the panel's title ("What's New in MMTVL <version>"); it is signed feed text already shown under the clock. Passed to steps 4 and 5 to draw it with `Text(verbatim:)`; a filter is left for the user to decide. Cosmetic: invisible non-whitespace characters (U+3164, U+2800) can make a blank-looking item; private-use characters are kept.
+- **2026-12-17, step 9:** the agent's worktree was cut from `origin/master` (without step 1) and was removed by the harness while the agent waited; it built the step in the main tree, touching only `scripts/`, while step 2's Swift changes were uncommitted there. No file overlapped; each step is committed by path.
