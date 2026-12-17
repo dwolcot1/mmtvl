@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 🔵 In progress 2026-12-17** · 5 / 14 steps
+**Overall: 🔵 In progress 2026-12-17** · 6 / 14 steps
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -10,8 +10,8 @@
 | 2 | Notes from the feed: `AvailableUpdate.notes`, `SparkleBridge` | implementer, security | 🟡 | ✅ | 0ae4db1 · P2 · security: no medium+ |
 | 3 | State and policy: `whats-new-state.json`, `WhatsNewPolicy` | implementer | ✅ | ✅ | 8cae470 |
 | 4 | The panel's model: `UpdatePrompt` | implementer | ✅ | ✅ | 505c103 |
-| 5 | The panel's view: `UpdatePromptView`, Theme tokens, `-whatsNewPreview` | designer | 🔵 | ⬜ | |
-| 6 | The router: presenting, routing, the PIN for Update Now | implementer, security | ⬜ | ⬜ | |
+| 5 | The panel's view: `UpdatePromptView`, Theme tokens, `-whatsNewPreview` | designer | 🟡 | ✅ | c5231fd · P4 · Clear glass not captured: 👤 |
+| 6 | The router: presenting, routing, the PIN for Update Now | implementer, security | 🔵 | ⬜ | |
 | 7 | `WhatsNewController` and AppDelegate wiring | implementer | ⬜ | ⬜ | |
 | 8 | Settings → System → Software Update → What's New | implementer | ⬜ | ⬜ | |
 | 9 | The scripts: notes in the appcast, the release check | implementer, security | 🟡 | ✅ | 177602e · P3 · security: no medium+ |
@@ -32,7 +32,7 @@ Legend: ⬜ not started · 🔵 in progress · ✅ done · 🟡 done, pending ap
 
 ## Next session starts here
 
-- **Next step:** 5 (the view, designer), then 6, 7, 8, 10. Committed: 1 (e8f4e53), 2 (0ae4db1), 3 (8cae470), 4 (505c103), 9 (177602e). Nothing is in a worktree.
+- **Next step:** 6 (the router; it replaces step 5's temporary hook in `AppRouter.swift`, marked "M24 step 5 hook"), then 7, 8, 10. Committed: 1 (e8f4e53), 2 (0ae4db1), 3 (8cae470), 4 (505c103), 5 (c5231fd), 9 (177602e). Nothing is in a worktree.
 - **Read:** this plan; `MMTVL/Updates/UpdateStatus.swift`, `MMTVL/Updates/SparkleBridge.swift`, `MMTVL/Launcher/PowerMenu.swift` (the pattern every new pure type follows).
 - **Verify with:** `xcodebuild -project MMTVL.xcodeproj -scheme MMTVL -derivedDataPath build test` (the last line must read "Test run with N tests … passed").
 - **Branch:** `m24-whats-new`, cut 2026-12-17 from `docs-1.5.0` (`origin/master` + this plan's commit, which travels in the PR).
@@ -356,7 +356,7 @@ Every step ends with the full suite green (`xcodebuild -project MMTVL.xcodeproj 
   - As in *Design*, modeled on `PowerMenu` (F7). `.update` without notes has no What's New row and focuses Later (never Update Now by default).
   - Done when: `UpdatePromptTests` pass.
 
-- [ ] **5. The panel's view and the preview flag** `[designer]`: files: `MMTVL/Launcher/UpdatePromptView.swift`, `MMTVL/DesignSystem/Theme.swift`, `MMTVL/Updates/WhatsNewPreview.swift`, `MMTVL/Launcher/AppRouter.swift` (only a temporary or minimal hook to show a panel for screenshots, if step 6 hasn't landed; say so in the hand-back)
+- [x] **5. The panel's view and the preview flag** `[designer]`: files: `MMTVL/Launcher/UpdatePromptView.swift`, `MMTVL/DesignSystem/Theme.swift`, `MMTVL/Updates/WhatsNewPreview.swift`, `MMTVL/Launcher/AppRouter.swift` (only a temporary or minimal hook to show a panel for screenshots, if step 6 hasn't landed; say so in the hand-back)
   - A centered `.glassPanel()` on the canvas in the family of `PowerMenuView` (F7): title (`Theme.liveMenuTitleFont`), optional subtitle, the notes as a bulleted list (one or two lines each, `Text(verbatim:)`, `Theme.settingsRowFont` size or one step smaller, generous line spacing), then the rows (the menus' row style, the lock symbol on Update Now when `hasPIN`), then the hint. "Clean and simple" is the user's brief: no icons per note, no scrolling (6 notes of 140 characters must fit; wrap to two lines).
   - New `Theme` tokens (no literals in the view): `updatePromptWidth` (wider than `liveMenuWidth`, about 960), `updatePromptNoteFont`, `updatePromptNoteSpacing`, `updatePromptQuiet` (3 s), `updatePromptGrace` (0.5 s). Reduce Transparency gives the solid panel through `.glassPanel()` as elsewhere.
   - `WhatsNewPreview` (L14): `enum State: String { case update, updateNoNotes, notes, afterUpdate }`, `static var requested: State?` from the `whatsNewPreview` default, and `kind(for:)` returning sample kinds (bundled notes for `afterUpdate`).
@@ -467,6 +467,7 @@ Asked once at the start of the run.
 | P1 | 2026-12-17 | 1 | `ReleaseNotes.fromFeed` also treats U+2028 and U+2029 as line breaks (L3 names only `\n`, `\r\n`, `\r`). They aren't Cc or Cf, so they would have stayed inside a line and broken it on screen, past the 6-line cap. Alternatives: remove them like Cf; leave L3 as written. Overriding is a one-line change and one test. | The user's approval |
 | P2 | 2026-12-17 | 2 | Two hardening changes from the security review's lows, beyond the plan: (a) `SparkleBridge` answers `updater(_:shouldDownloadReleaseNotesForUpdate:)` with false, so Sparkle never downloads a `releaseNotesLink` (before, it would download one and throw it away); (b) `ReleaseNotes.maxItemScalars = 560`: a feed line is also cut to 560 Unicode scalars on a character boundary, so a flood of combining marks can't ride in one "character". Alternative: leave both as lows. Overriding removes one delegate method or one constant and its test. | The user's approval |
 | P3 | 2026-12-17 | 9 | The scripts are stricter than the plan's *The feed*, from QA's and the security review's minors: `whats-new.json` must be real UTF-8 JSON (checked with `python3 -I`; a binary or XML plist passed the pre-bump check before), at most 64 KB, with no version listed twice anywhere, and no item that is blank, starts or ends with a space, or holds a NUL. Read with `plutil -extract … raw -expect …` instead of `plutil -convert xml1` + PlistBuddy (which lost a trailing line break). The rule lives once, in `release-checks.zsh`, which `make-appcast.sh` sources. The scripts are now stricter than Swift's `ReleaseNotes.isPlain` on spaces at an item's ends. Alternative: the plan's rules only. | The user's approval |
+| P4 | 2026-12-17 | 5 | The designer's choices beyond the plan: two panel widths (the update popup without notes is `liveMenuWidth`, 720, like the power menu; panels with notes are `updatePromptWidth`, **1040**, not "about 960", so a 140-character note wraps to two lines, not three); extra Theme tokens (`updatePromptNoteLineSpacing`, `updatePromptBulletWidth`, `updatePromptSectionSpacing`, `updatePromptSubtitleFont`); three extra Debug/Dev screenshot flags (`-whatsNewPreviewNotes longest\|shortest`, `-whatsNewPreviewPIN YES`, `-whatsNewPreviewGlass <style>`, none saved). Alternative: one width of 960. | The user's approval, with a look at the panel |
 
 ## Deviations & questions
 
@@ -478,3 +479,4 @@ Executors append here when the plan is wrong or ambiguous: the date, the step, w
 - **2026-12-17, step 3:** QA PASS; full suite: "Test run with 2375 tests in 205 suites passed". One minor, left for the user: `isNewer` reads a component too large for `Int`, or with a sign ("1.-1"), through `Int($0) ?? 0`, so an oversized one is 0 and a signed one is taken as written; real versions never look like this and nothing crashes.
 - **2026-12-17, step 4:** QA PASS, no findings; full suite: "Test run with 2388 tests in 206 suites passed". Choices within the plan: the hint line is in the view (as `PowerMenuView`); only `.update` has a subtitle; `.updateNotes` starts on Later. **Ambiguity:** *Types* says Back and Menu both give `.back`/`.close`, while step 6's pitfalls say "the Menu command does nothing while the panel is open". Read as: Menu acts like Back on the panel (Types, and *The router* lists Menu with Select and Back for repeats), and never opens the tile menu under it. Step 6 is briefed that way.
 - **2026-12-17, step 9:** QA PASS twice; script suites: "variant: 143 checks passed", "release-checks: 132 checks passed", "make-appcast: 113 checks passed"; a feed from the real `whats-new.json` passes `xmllint --noout`. Security review: nothing at medium or above; its low (a binary plist with a NUL passed the pre-bump check) and QA's minors (blank items, duplicate versions, a huge file, paths starting with `-`) are fixed (P3). Left: a JSON `\u0000` escape is refused with the message "has no releases array" (plutil refuses first; wording only). Not verified: the signed path (`sign_update` with the real key), which only a real `release.sh` run exercises.
+- **2026-12-17, step 5:** QA PASS (Debug and Staging build; full suite: "Test run with 2388 tests in 206 suites passed"; the four preview states launched and logged; no state or settings written). Off-screen renders (Glass Solid only) show six two-line notes fitting the 1080 canvas (panel y 100–980), so `maxItems` stays 6. **Not verified:** Glass Clear (`ImageRenderer` drops `.glassEffect`, and this shell has no Screen Recording permission), Reduce Transparency live, and the look on the TV: for the user. Minor, left: the home tiles show faintly through the Solid panel's lower part (the existing `solidPanelFill`, as in the tile menu); the title has `lineLimit(1)`. `AppRouter.swift` holds a temporary hook (state, `showWhatsNewPreviewIfAsked()` from `init`, an overlay without input) that steps 6 and 7 replace.
