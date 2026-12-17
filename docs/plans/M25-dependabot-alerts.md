@@ -2,7 +2,7 @@
 
 ## Status
 
-**Overall: 👤 Waiting for the user 2026-12-17** · 8 / 10 steps (step 9, the Roku nightly, runs in the main checkout; step 10 after it)
+**Overall: 🔵 In progress 2026-12-17** · 8 / 11 steps (step 8a added on the user's request, so step 9 can run from a worktree)
 
 | # | Step | Role | Status | QA | Commit / note |
 |---|---|---|---|---|---|
@@ -14,7 +14,8 @@
 | 6 | PR for steps 3–5, squash-merge | release | ✅ | – | R2 yes · PR #28 MERGED as `299a247`, branch deleted |
 | 7 | Dismiss alert #5 (glob) as "not used"; read it back | release | ✅ | – | R3 yes · reads `dismissed`, `not_used`, L3's comment; 0 open alerts (run by the orchestrator, see Deviations) |
 | 8 | Final QA: `npm audit`, the open-alert list, every gate on `master` | qa | ✅ | ✅ PASS | On `31c837c`: 752 tests, 129 files, 0 open alerts, RokuParityTests 10 pass |
-| 9 | Roku nightly with the new compiler; device check | release, human | 👤 | – | R4 yes (build regardless), R5 (commit and push). Handed off: needs `master` in the main checkout (F5); this run was a worktree session |
+| 8a | Nightlies from a detached `origin/master` (worktree sessions): `roku.mjs`, tests, docs; PR and merge | implementer, security, release | 🔵 | ✅ PASS (2 rounds) | U4 · built and committed; security: 1 medium fixed, re-review clean; PR next |
+| 9 | Roku nightly with the new compiler; device check | release, human | ⬜ | – | R4 yes (build regardless), R5 (commit and push); runs in this worktree once 8a is merged |
 | 10 | Close-out: archive the plan, master plan row Done | doc | ⬜ | – | |
 
 Legend: ⬜ not started · 🔵 in progress · ✅ done · 🟡 done, pending approval · 🔴 blocked · 👤 waits for the user · ⏭️ skipped
@@ -28,7 +29,7 @@ Legend: ⬜ not started · 🔵 in progress · ✅ done · 🟡 done, pending ap
 
 ## Next session starts here
 
-- **Next step:** 9, from a session (or Terminal) **in the main checkout** `/Users/derekwolcott/Developer/mmtvl`, which this worktree run could not enter. Already approved by the user (R4, R5, 2026-12-17): build nightly 8 even though the compiled app is byte-identical, commit `roku/manifest` as "Roku build 8" and push it. Not approved: `deploy:nightly`, `publish:nightly`. Commands: `git switch master && git pull --ff-only` (clean tree) → `cd roku && npm ci && npm run nightly` → read back `out/nightly/MMTVL-Live-TV-Roku-0.1-build8.zip` + `.sha256` + `.source` → `git add roku/manifest && git commit -m "Roku build 8"` → `gitleaks git --config scripts/gitleaks.toml --log-opts="origin/master..master" --redact --no-banner .` → `git push origin master`. Then step 10 (archive this plan, master plan row Done).
+- **Next step:** 8a (branch `m25-nightly-detached`, cut from `origin/master`): let `npm run nightly` and `publish:nightly` run from a detached HEAD at `origin/master` (F6, L7). Then 9 in this worktree: `git switch --detach origin/master` → `cd roku && npm ci && npm run nightly` → commit `roku/manifest` as "Roku build 8" → gitleaks → `git push origin HEAD:master` (R4, R5 approved; `deploy:nightly` and `publish:nightly` are not). Then 10.
 - **Done:** steps 1–8. PR #24 (`5a39428`) and PR #28 (`299a247`) merged, alerts 4 and 6 fixed, alert 5 dismissed as not used, 0 open alerts; final QA PASS on `31c837c` (752 local tests, 129 release files, RokuParityTests 10 pass).
 - **Read:** this plan; `roku/package.json`; `CLAUDE.md` → "Roku (M12)" → Commands and "Versions and nightlies".
 - **Verify with:** `cd roku && npm ci && npm run build && npm run lint && npm run test:local && npm run test:tools && npm run build:release` (the gates), then `npm audit`.
@@ -95,6 +96,16 @@ All three are `scope: development`, `relationship: transitive`. Alerts 1–3 (de
 
 `npm run nightly` (`roku/tools/roku.mjs:264–293`) needs HEAD on `master` and a clean tree, and `roku/node_modules` present (`:295`). A worktree can't check out `master` while the main checkout has it: the nightly runs in the **main checkout** (`/Users/derekwolcott/Developer/mmtvl`), like `scripts/release.sh`. `roku/manifest` is at `build_version=7`; the next is 8. Latest GitHub release is `v1.6.0` and must stay Latest.
 
+### F6. Why a worktree session can't make a nightly (added 2026-12-17, step 8a)
+
+- `roku/tools/roku.mjs:265–272` (`nightly`): `git symbolic-ref --quiet --short HEAD` must print `master`; anything else, a detached HEAD included, fails with "nightly: HEAD is on <branch>, not master" unless `ROKU_NIGHTLY_ALLOW_BRANCH=1`, which makes it a dry run (`:293` `dryRun = branch !== 'master' || !clean`, output in `out/nightly-dry/`, never published). `:373` prints "Next: commit roku/manifest as "Roku build N" on master."
+- `roku/tools/roku.mjs:589–593` (`publish:nightly`): the same branch-name check ("HEAD is on <branch>, not master: nightlies are published from master. Nothing was tagged."), **before** the fetch at `:605`. After it, `:608` already requires `git merge-base --is-ancestor HEAD origin/master` (L7 of M14: the tag never points at an unpushed commit), and `:596–602` requires the zip's `.source` commit to be clean and to differ from HEAD only in `roku/manifest`.
+- Git lets one branch be checked out in one worktree only, and the main checkout holds `master`; a worktree session is also kept out of the main checkout by the harness (a `git -C <main checkout>` from this run was refused). So today a nightly can only come from a session in the main checkout.
+- What the branch name stands for: "this is the published line, not work in progress". `HEAD == origin/master` after a fetch says the same thing more exactly (a local `master` may be ahead of or behind origin; the nightly doesn't check that today).
+- The rule is stated in `CLAUDE.md:59`, `:198`, `:200`, `:202`, `roku/README.md:39`, `:49`, and in a message at `roku/tools/version.mjs:116` ("run npm run nightly on a clean master"). Tool tests: `roku/tools/version.test.mjs` (28 tests, `npm run test:tools`); `roku.mjs`'s git checks have no tests of their own (they shell out), so the new rule's decision goes in a pure helper in `version.mjs`, as `buildSourceRefusal` did.
+- Reusable: `buildSourceRefusal` (`version.mjs`, the shape of a refusal helper: returns a reason or `null`); `git()` / `gitIn()` in `roku.mjs`.
+- `scripts/release.sh` has the same `master`-only rule but also needs the notary Keychain profile, visible only from Terminal: out of scope here (user 2026-12-17, by accepting the proposal that left it alone).
+
 ## Design
 
 No app source changes by design. Files touched:
@@ -113,6 +124,8 @@ Local decisions:
 - **L4. Exact pins stay exact:** `npm install --save-dev --save-exact`, never `npm update` for the direct tools.
 - **L5. The gates stand in for CI** (the repo has none): every gate is run on the exact tree that will be merged, and its result line quoted in the PR.
 - **L6. Recheck rule for alert #5:** whenever `rooibos-roku`, `roku-debug` or `replace-in-file` changes in the lockfile, run `npm audit`; if glob 7 is gone the dismissed alert closes itself, and if `ignore` becomes used, reopen it. Step 5 writes this next to the versions in `CLAUDE.md`.
+
+- **L7. A detached HEAD at `origin/master` counts as `master`** (step 8a, user request U4). `nightly`: allowed when the branch is `master` (unchanged), **or** HEAD is detached and, after a successful `git fetch origin`, `git rev-parse HEAD` equals `git rev-parse origin/master` (**as built, stricter**, after the security review: HEAD must equal the remote's own master read with `git ls-remote origin refs/heads/master`, no fetch; see *Deviations*). A named branch other than `master`, a detached HEAD anywhere else, or a failed fetch is refused as today (the dry-run variables still work, and a detached HEAD that isn't `origin/master` under `ROKU_NIGHTLY_ALLOW_BRANCH=1` is still a dry run). `publish:nightly`: allowed on `master` (unchanged) or on a detached HEAD; for a detached HEAD the existing checks carry the weight (HEAD is an ancestor of `origin/master` after the fetch, its manifest is build N, the tree is clean, the `.source` rule), so no check is removed, only the branch-name one widened. From a detached HEAD the bump commit goes up with `git push origin HEAD:master` (a fast-forward, since HEAD's parent is `origin/master`); a commit made there is on no local branch until pushed, so the docs say to push before leaving the worktree. No environment variable turns the new rule on: it is the rule.
 
 ## Implementation steps
 
@@ -154,8 +167,15 @@ Local decisions:
   - `gh api 'repos/dwolcot1/mmtvl/dependabot/alerts?state=open' --jq 'length'` → `0`; `gh pr list --state open --author app/dependabot` → none.
   - `xcodebuild … test -only-testing:MMTVLTests/RokuParityTests` (the Mac side of the shared fixtures; nothing should have moved): 10 tests pass.
   - Done when: PASS with each result line quoted.
+- [x] **8a. Nightlies from a detached `origin/master`** `[implementer]` `[security]` `[release]` (U4): files: `roku/tools/roku.mjs`, `roku/tools/version.mjs`, `roku/tools/version.test.mjs`, `CLAUDE.md`, `roku/README.md`
+  - Branch `m25-nightly-detached` from `origin/master`. Implement L7 as F6 describes: a pure helper in `version.mjs` (inputs: the branch name or none, HEAD's sha, `origin/master`'s sha or none, whether the fetch worked; output: allowed, or the refusal text), used by `nightly` and, in its publish form, by `publish:nightly`; unit tests for every row (on `master`; detached at `origin/master`; detached elsewhere; a named branch whose HEAD equals `origin/master`, still refused; fetch failed; shas missing). `nightly`'s "Next:" line says `git push origin HEAD:master` when detached. `dryRun` stays `false` for an allowed detached HEAD with a clean tree. Messages name both ways ("…not master, and not a detached HEAD at origin/master").
+  - Docs: `CLAUDE.md:59`, `:198`, `:200`, `:202` and `roku/README.md:39`, `:49`: "on a clean `master`, or (from a worktree) a detached HEAD at `origin/master`: `git fetch origin && git switch --detach origin/master`", the push as `git push origin HEAD:master`, and "push before leaving the worktree". American English.
+  - Check without spending a build number: `npm run test:tools`; the five gates; and by hand, in a scratch clone or with the checks' own exits, that `npm run nightly` on a **named non-master branch** still stops with the refusal **before** the bump (the manifest stays at build 7; if in doubt, don't run it: the unit tests are the check). Never run `npm run nightly` to completion in this step.
+  - Security review: the diff relaxes a release guard. Threshold medium and above; one pass. Question to answer: can any state now produce or publish a nightly that the old rule refused and that isn't exactly `origin/master`'s tree plus the manifest bump?
+  - PR, gitleaks, squash-merge, delete the branch (U4).
+  - Done when: `npm run test:tools` passes with the new tests; the gates pass (752 local tests, 129 release files); `roku/manifest` is still build 7; security has no medium+; the PR reads `MERGED`.
 - [ ] **9. Roku nightly and device check** `[release]` `[human]` (R4, R5): files: `roku/manifest`
-  - Only if step 3's comparison found **any** difference in the compiled app, or R4 says to build one regardless. In the **main checkout** on a clean, up-to-date `master` (F5; a worktree session hands this to the user or to a session there): `cd roku && npm ci && npm run nightly` → `out/nightly/MMTVL-Live-TV-Roku-0.1-build8.zip`; commit `roku/manifest` by path as `Roku build 8`. Push, `npm run deploy:nightly` and `npm run publish:nightly -- 8` each need their own yes (R5), following the checklist in `CLAUDE.md` → "Versions and nightlies".
+  - Only if step 3's comparison found **any** difference in the compiled app, or R4 says to build one regardless. In the main checkout on a clean, up-to-date `master`, or (after step 8a) in a worktree on a detached HEAD at `origin/master`, pushing with `git push origin HEAD:master`: `cd roku && npm ci && npm run nightly` → `out/nightly/MMTVL-Live-TV-Roku-0.1-build8.zip`; commit `roku/manifest` by path as `Roku build 8`. Push, `npm run deploy:nightly` and `npm run publish:nightly -- 8` each need their own yes (R5), following the checklist in `CLAUDE.md` → "Versions and nightlies".
   - 👤 On the Roku, after `deploy:nightly`: the app opens, the guide lists channels, a channel plays, Search finds a channel, Settings → About shows "Version 0.1 Build 8". Listed for the user, never claimed done.
   - Done when: the zip, its `.sha256` and `.source` exist and the manifest commit is made; or the step is ⏭️ with the reason.
 - [ ] **10. Close-out** `[doc]`: files: this plan, `docs/plans/MASTER_PLAN.md`
@@ -182,6 +202,10 @@ Answered while planning (2026-12-17):
 - **U1.** Alert #5 (glob): **dismiss as not used**, asked again before it happens (R3).
 - **U2.** cross-spawn: **merge Dependabot's PR #24** after the local checks.
 - **U3.** **Also bump** brighterscript, bslint, roku-deploy and brs-node to their latest patch releases.
+
+Asked after the first run (2026-12-17):
+
+- **U4.** "How do we get the step 9 procedures done here by the release agent, now and going forward?" Proposal: change the nightly's check from "the branch is named `master`" to "HEAD is exactly `origin/master`", as a step added before step 9, run through implementer, QA and a PR like the others, with build 8 as its first use; `scripts/release.sh` left alone. **User: "add it to the plan and build it".** This covers step 8a's PR and merge, and step 9 then runs in this worktree under R4 and R5.
 
 Asked at the start of the run:
 
@@ -232,3 +256,12 @@ Executors append here when the plan is wrong or ambiguous: the date, the step, w
 - **2026-12-17, step 7.** The `release` agent's `gh api -X PATCH …` was refused by its fence ("bash-guard: refused for release — no raw mutating GitHub API calls; use the gh subcommand"); `gh` has no subcommand that dismisses a Dependabot alert. The orchestrating session ran the plan's exact command itself, under the user's R3 answer, and read it back: `dismissed`, `not_used`, L3's comment; `alerts?state=open` → 0. For next time: a plan step that needs a raw GitHub API write can't go to `release`.
 - **2026-12-17, step 8 (final QA, PASS on `origin/master` 31c837c).** Clean `npm ci` (no lockfile rewrite); "LOCAL TESTS: 752 passed, 0 failed"; test:tools "pass 28 / fail 0"; lint clean; "Release build: 129 files, no probe code, no DEBUG memory line"; `npm audit` "4 moderate severity vulnerabilities" (the glob chain only); cross-spawn 7.1.2 only; open alerts 0 (1–4 and 6 fixed, 5 dismissed `not_used`); no open Dependabot PR; PRs #24 and #28 MERGED; Latest release still `v1.6.0`; "Test run with 10 tests in 1 suite passed" (`RokuParityTests`). The range `964a34f...HEAD` touches only the two `roku/` package files, `CLAUDE.md` and the two plan files; `roku/manifest` still build 7. No findings. No separate whole-range security pass: the range's only non-doc changes are the two lockfile diffs reviewed in steps 1 and 4.
 - **2026-12-17, step 9 (handed off).** The nightly needs HEAD on `master`, which only the main checkout can have (F5); this run's session is a worktree and stays out of the main checkout. R4 and R5 are answered, so nothing is left to decide: the commands are in "Next session starts here". The device check stays the user's (and needs `deploy:nightly`, not approved in this run).
+- **2026-12-17, step 8a added** (U4). Step 9's hand-off above is withdrawn: once 8a is merged, step 9 runs in this worktree.
+- **2026-12-17, step 8a, as built** (QA PASS twice; security: one medium fixed, re-review clean). Differences from L7, all stricter:
+  - **The remote's own master, not a local name** (security finding 1, medium, which existed before on `master` too): `publish:nightly`'s ancestor check used the unqualified `origin/master`, which a local branch or tag of that name, or an unusual fetch refspec, could satisfy for an unpushed commit. Both commands now read `git ls-remote origin refs/heads/master` (parsed by `remoteMasterCommit` in `version.mjs`: exactly one line for exactly that ref, a 40/64-hex sha). `nightly` on a detached HEAD requires HEAD to equal that sha (its fetch is gone); `publish:nightly` keeps its fetch, then requires the sha to exist locally and HEAD to be its ancestor, from `master` and detached alike.
+  - **Only `refs/heads/master` is master**: both commands read the full symbolic ref (a HEAD pointed at `refs/tags/master` or a branch named `origin/master` is refused), and a `git symbolic-ref` error is no longer read as "detached".
+  - The push from a detached HEAD is written `git push origin HEAD:refs/heads/master`; the checklist's gitleaks range is `origin/master..HEAD`.
+  - Helpers: `nightlyBranchRefusal({ref, head, originMaster, reached})`, `publishBranchRefusal({ref})`, `remoteMasterCommit(output)`; `npm run test:tools` 39 pass (28 before). Gates: 752 local tests, 129 release files; `roku/manifest` still build 7.
+  - QA ran `nightly` in a scratch clone with a local bare origin: refused, exit 1, manifest untouched, for a named branch, a detached HEAD elsewhere, an unreachable origin, HEAD at `refs/tags/master`, HEAD on a branch named `origin/master`, and a detached HEAD with a local `origin/master` branch at HEAD; a detached HEAD at the origin's master passed the check. **Not verified:** a full non-dry run from a clean detached HEAD (the guard stopped QA from committing in the scratch clone); step 9 is that run.
+  - Lows left as they are: no origin URL check before `nightly`'s ls-remote (publish checks the URLs before tagging); replace refs / grafts could fool the ancestor check (deliberate tampering); `git switch --detach origin/master` and the gitleaks range in the docs use the local name (they fail safe); the ls-remote → tag-push race (needs a force-push to the public repo).
+- **2026-12-17, the fences** (user requests, outside this repo): `~/.claude/hooks/bash-guard.sh` now lets the `release` agent dismiss one Dependabot alert per command (`gh api -X PATCH repos/<o>/<r>/dependabot/alerts/<n> -f state=dismissed -f dismissed_reason=…`, nothing else); `path-guard.sh` now fences `~/.claude/settings.json` when it is a symlink (the link and its target). `bash ~/.claude/hooks/guards.test.sh` → "passed 225, failed 0".

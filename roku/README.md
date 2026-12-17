@@ -36,7 +36,7 @@ Other commands, in `roku/`:
 | `npm run console` | The Roku's BrightScript console (`nc <ROKU_HOST> 8085`) |
 | `npm run version` | Prints the version in `manifest`, e.g. `MMTVL Live TV 0.1 build 2` |
 | `npm run test:tools` | The build tools' own tests (`node --test tools/`) |
-| `npm run nightly` | On a clean `master`: the next build number, every gate above, then the release build zipped as `out/nightly/MMTVL-Live-TV-Roku-<version>-build<N>.zip` with its `.sha256` and `.source` (the newest 3 are kept). Off `master` or with uncommitted changes (only with `ROKU_NIGHTLY_ALLOW_BRANCH=1` / `ROKU_NIGHTLY_ALLOW_DIRTY=1`) it's a dry run into `out/nightly-dry/`, never published |
+| `npm run nightly` | On a clean `master`, or from a worktree on a clean detached HEAD at `origin/master` (`git fetch origin && git switch --detach origin/master`): the next build number, every gate above, then the release build zipped as `out/nightly/MMTVL-Live-TV-Roku-<version>-build<N>.zip` with its `.sha256` and `.source` (the newest 3 are kept). Anywhere else or with uncommitted changes (only with `ROKU_NIGHTLY_ALLOW_BRANCH=1` / `ROKU_NIGHTLY_ALLOW_DIRTY=1`) it's a dry run into `out/nightly-dry/`, never published |
 | `npm run deploy:nightly` | Installs the newest nightly (or `-- <zip>`) on the Roku with Replace, never Delete (needs `.env`) |
 | `npm run publish:nightly -- <N>` | The maintainer's: tags and publishes build N as a GitHub prerelease (see below) |
 
@@ -46,7 +46,7 @@ The Roku app has its own version, separate from MMTVL's: `major_version`, `minor
 
 Builds are published on the repo's **Releases** page as **prereleases** tagged `roku-v<version>-build<N>` (e.g. `roku-v0.1-build2`) and titled "(nightly, WIP)". They are never the "Latest" release, which stays MMTVL for the Mac. Each one is the release build (DEBUG off, no probe code), built from a committed `master` and scanned with gitleaks before it's published. To install one, download its zip, check it against the SHA-256 in the release notes (`shasum -a 256 MMTVL-Live-TV-Roku-*.zip`), and upload it on the installer page (step 3 above). Uploading replaces the installed build; if your settings are gone afterwards, run the migration again.
 
-Making one (the maintainer): `npm run nightly` on a clean `master` → commit `manifest` as `Roku build <N>` → push → `npm run publish:nightly -- <N>`, which refuses unless that commit is on `origin/master`, the zip was built from it, and gitleaks finds nothing in the zip or the notes.
+Making one (the maintainer): `npm run nightly` on a clean `master` (or a detached HEAD at `origin/master`) → commit `manifest` as `Roku build <N>` → push (`git push origin HEAD:refs/heads/master` when detached, before leaving the worktree: the commit is on no local branch until then) → `npm run publish:nightly -- <N>`, which refuses unless that commit is on origin's own `master` (read with `git ls-remote`), the zip was built from it, and gitleaks finds nothing in the zip or the notes.
 
 ## Moving your settings from MMTVL
 

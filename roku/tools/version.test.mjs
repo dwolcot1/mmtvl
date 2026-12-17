@@ -5,8 +5,8 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-    buildSourceRefusal, githubRepo, identEmail, isPNG, keepNewest, neutralMentions, newestZip, parseSourceRecord, parseVersion, releaseNotes,
-    releaseTitle, sourceRecord, tagName, withBuild, zipName
+    buildSourceRefusal, githubRepo, identEmail, isPNG, keepNewest, neutralMentions, newestZip, nightlyBranchRefusal, parseSourceRecord,
+    parseVersion, publishBranchRefusal, releaseNotes, releaseTitle, remoteMasterCommit, sourceRecord, tagName, withBuild, zipName
 } from './version.mjs';
 
 const manifestPath = join(dirname(fileURLToPath(import.meta.url)), '..', 'manifest');
@@ -275,4 +275,113 @@ test('githubRepo reads owner/repo from GitHub URLs only', () => {
 test('identEmail reads the email of a committer ident', () => {
     assert.equal(identEmail('A Name <1+name@users.noreply.github.com> 1700000000 +0000'), '1+name@users.noreply.github.com');
     assert.equal(identEmail('no email here'), null);
+});
+
+// M25 L7: a nightly from master, or from a detached HEAD at the remote's own master (a worktree session).
+const originSha = 'a'.repeat(40);
+const otherSha = 'b'.repeat(40);
+const master = 'refs/heads/master';
+
+// Security 1 / L-a: the remote's master comes from `git ls-remote origin refs/heads/master`, parsed strictly.
+test('remoteMasterCommit reads the one refs/heads/master line, with or without a trailing newline', () => {
+    assert.equal(remoteMasterCommit(`${originSha}\trefs/heads/master`), originSha);
+    assert.equal(remoteMasterCommit(`${originSha}\trefs/heads/master\n`), originSha);
+    const sha256Commit = 'c'.repeat(64);
+    assert.equal(remoteMasterCommit(`${sha256Commit}\trefs/heads/master\n`), sha256Commit);
+});
+
+test('remoteMasterCommit returns null for no line, two lines, another ref, a non-sha or stray whitespace', () => {
+    const cases = [
+        '',
+        '\n',
+        null,
+        undefined,
+        `${originSha}\trefs/heads/master\n${otherSha}\trefs/heads/master`,
+        `${originSha}\trefs/heads/master\n${otherSha}\trefs/heads/foo/refs/heads/master\n`,
+        `${originSha}\trefs/heads/master-old`,
+        `${originSha}\trefs/tags/master`,
+        `${originSha}\trefs/remotes/origin/master`,
+        `${originSha.slice(0, 39)}\trefs/heads/master`,
+        `${originSha.toUpperCase()}\trefs/heads/master`,
+        `${'z'.repeat(40)}\trefs/heads/master`,
+        `${originSha}\trefs/heads/master\t`,
+        `${originSha}\trefs/heads/master\textra`,
+        `${originSha} refs/heads/master`,
+        `\t${originSha}\trefs/heads/master`,
+        ` ${originSha}\trefs/heads/master`,
+        `${originSha}\trefs/heads/master `,
+        `${originSha}\trefs/heads/master\r\n`,
+        `\n${originSha}\trefs/heads/master`
+    ];
+    for (const output of cases) {
+        assert.equal(remoteMasterCommit(output), null, JSON.stringify(output));
+    }
+});
+
+test('nightlyBranchRefusal allows refs/heads/master without reading origin or the commits', () => {
+    assert.equal(nightlyBranchRefusal({ ref: master }), null);
+    assert.equal(nightlyBranchRefusal({ ref: master, reached: false, head: null, originMaster: null }), null);
+});
+
+test('nightlyBranchRefusal allows a detached HEAD at origin\'s master', () => {
+    assert.equal(nightlyBranchRefusal({ ref: null, head: originSha, originMaster: originSha, reached: true }), null);
+    const sha256Commit = 'c'.repeat(64);
+    assert.equal(nightlyBranchRefusal({ ref: null, head: sha256Commit, originMaster: sha256Commit, reached: true }), null);
+});
+
+test('nightlyBranchRefusal refuses a detached HEAD that isn\'t origin\'s master, naming both commits', () => {
+    const refusal = nightlyBranchRefusal({ ref: null, head: otherSha, originMaster: originSha, reached: true });
+    assert.equal(refusal, 'HEAD is detached at bbbbbbbbb, not at origin\'s master (aaaaaaaaa)');
+});
+
+test('nightlyBranchRefusal refuses a named branch other than master, even at origin\'s master commit', () => {
+    const refusal = nightlyBranchRefusal({ ref: 'refs/heads/m25-nightly-detached', head: originSha, originMaster: originSha, reached: true });
+    assert.equal(refusal, 'HEAD is on m25-nightly-detached, not master, and not a detached HEAD at origin\'s master');
+    assert.match(nightlyBranchRefusal({ ref: 'refs/heads/main' }), /on main, not master, and not a detached HEAD at origin's master/);
+});
+
+// Security L-e: only the full ref refs/heads/master is master.
+test('nightlyBranchRefusal refuses refs that only look like master', () => {
+    for (const ref of ['master', 'refs/tags/master', 'refs/heads/master-old', 'refs/remotes/origin/master', 'refs/heads/origin/master']) {
+        const refusal = nightlyBranchRefusal({ ref, head: originSha, originMaster: originSha, reached: true });
+        assert.match(refusal, /not master, and not a detached HEAD/, ref);
+    }
+    assert.match(nightlyBranchRefusal({ ref: 'refs/tags/master' }), /^HEAD is on refs\/tags\/master,/);
+});
+
+test('nightlyBranchRefusal refuses a detached HEAD when origin couldn\'t be reached, whatever the commits say', () => {
+    assert.match(nightlyBranchRefusal({ ref: null, head: originSha, originMaster: originSha, reached: false }), /origin couldn't be reached/);
+    assert.match(nightlyBranchRefusal({ ref: null, head: originSha, originMaster: originSha }), /origin couldn't be reached/);
+});
+
+test('nightlyBranchRefusal refuses a detached HEAD when either commit is missing or isn\'t a commit id', () => {
+    const cases = [
+        { head: null, originMaster: originSha },
+        { head: originSha, originMaster: null },
+        { head: '', originMaster: '' },
+        { head: undefined, originMaster: undefined },
+        { head: originSha.toUpperCase(), originMaster: originSha.toUpperCase() },
+        { head: 'origin/master', originMaster: 'origin/master' }
+    ];
+    for (const shas of cases) {
+        assert.match(nightlyBranchRefusal({ ref: null, reached: true, ...shas }), /couldn't be read/, JSON.stringify(shas));
+    }
+});
+
+test('nightlyBranchRefusal reads an empty or missing ref as a detached HEAD, which still needs origin\'s master', () => {
+    for (const ref of ['', undefined, null]) {
+        assert.equal(nightlyBranchRefusal({ ref, head: originSha, originMaster: originSha, reached: true }), null);
+        assert.match(nightlyBranchRefusal({ ref, head: otherSha, originMaster: originSha, reached: true }), /not at origin's master/);
+    }
+});
+
+test('publishBranchRefusal allows refs/heads/master and a detached HEAD, and refuses any other ref', () => {
+    assert.equal(publishBranchRefusal({ ref: master }), null);
+    assert.equal(publishBranchRefusal({ ref: null }), null);
+    assert.equal(publishBranchRefusal({ ref: '' }), null);
+    assert.equal(publishBranchRefusal({ ref: 'refs/heads/m25-nightly-detached' }),
+        'HEAD is on m25-nightly-detached, not master, and not a detached HEAD: nightlies are published from master or from a detached HEAD at origin\'s master');
+    for (const ref of ['refs/heads/main', 'master', 'refs/tags/master', 'refs/heads/origin/master']) {
+        assert.match(publishBranchRefusal({ ref }), /not master, and not a detached HEAD/, ref);
+    }
 });

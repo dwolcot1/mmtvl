@@ -11,8 +11,8 @@ import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
 import {
-    buildSourceRefusal, githubRepo, identEmail, isPNG, keepNewest, newestZip, parseVersion, releaseNotes, releaseTitle, sourceRecord,
-    tagName, withBuild, zipName
+    buildSourceRefusal, githubRepo, identEmail, isPNG, keepNewest, newestZip, nightlyBranchRefusal, parseVersion, publishBranchRefusal,
+    releaseNotes, releaseTitle, remoteMasterCommit, sourceRecord, tagName, withBuild, zipName
 } from './version.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -261,14 +261,31 @@ function zipManifest(zipPath, label) {
 // the newest 3. A dry run goes to out/nightly-dry/ instead, which publish:nightly and deploy:nightly's default never read.
 // The bump is left uncommitted.
 function nightly() {
-    // 1. Only a clean master (dry runs: ROKU_NIGHTLY_ALLOW_BRANCH=1, ROKU_NIGHTLY_ALLOW_DIRTY=1, as in scripts/release.sh).
-    const head = git(['symbolic-ref', '--quiet', '--short', 'HEAD']);
-    const branch = head.status === 0 && head.stdout ? head.stdout : '(detached HEAD)';
-    if (branch !== 'master') {
+    // 1. Only a clean master, or (M25 L7, a worktree) a clean detached HEAD at the remote's own master, read with
+    // git ls-remote (security L-a; no fetch: nothing here needs one) (dry runs: ROKU_NIGHTLY_ALLOW_BRANCH=1,
+    // ROKU_NIGHTLY_ALLOW_DIRTY=1, as in scripts/release.sh). The decision is nightlyBranchRefusal's; only a detached
+    // HEAD asks origin. The full ref (security L-e): only refs/heads/master is master.
+    const headRef = git(['symbolic-ref', '--quiet', 'HEAD']);
+    if (headRef.status !== 0 && headRef.status !== 1) {
+        fail('nightly: git symbolic-ref HEAD failed.');
+    }
+    const ref = headRef.status === 0 && headRef.stdout ? headRef.stdout : null;
+    const facts = { ref };
+    if (ref === null) {
+        const remote = git(['ls-remote', 'origin', 'refs/heads/master']);
+        facts.reached = remote.status === 0;
+        if (facts.reached) {
+            const headCommit = git(['rev-parse', '--verify', '--quiet', 'HEAD^{commit}']);
+            facts.head = headCommit.status === 0 ? headCommit.stdout : null;
+            facts.originMaster = remoteMasterCommit(remote.stdout);
+        }
+    }
+    const branchRefusal = nightlyBranchRefusal(facts);
+    if (branchRefusal) {
         if (process.env.ROKU_NIGHTLY_ALLOW_BRANCH === '1') {
-            console.log(`Dry run: HEAD is on ${branch}, not master (ROKU_NIGHTLY_ALLOW_BRANCH=1).`);
+            console.log(`Dry run: ${branchRefusal} (ROKU_NIGHTLY_ALLOW_BRANCH=1).`);
         } else {
-            fail(`nightly: HEAD is on ${branch}, not master. Nightlies are made from master (dry runs: ROKU_NIGHTLY_ALLOW_BRANCH=1).`);
+            fail(`nightly: ${branchRefusal}. Nightlies are made from master, or from a detached HEAD at origin's master (dry runs: ROKU_NIGHTLY_ALLOW_BRANCH=1).`);
         }
     }
     const status = git(['status', '--porcelain']);
@@ -284,13 +301,13 @@ function nightly() {
         }
     }
     // Security 1: the commit built from (HEAD before the bump) goes in the zip's .source sidecar, with whether the tree
-    // was clean. A dry run (another branch or a dirty tree) is kept apart in out/nightly-dry/, which nothing publishes.
+    // was clean. A dry run (a refused HEAD or a dirty tree) is kept apart in out/nightly-dry/, which nothing publishes.
     const built = git(['rev-parse', 'HEAD']);
     if (built.status !== 0 || !built.stdout) {
         fail('nightly: git rev-parse HEAD failed.');
     }
     const clean = !status.stdout;
-    const dryRun = branch !== 'master' || !clean;
+    const dryRun = branchRefusal !== null || !clean;
     if (!existsSync(join(root, 'node_modules'))) {
         fail('nightly: roku/node_modules is missing: run npm ci first.');
     }
@@ -369,8 +386,10 @@ function nightly() {
     console.log(`Built from ${built.stdout.slice(0, 9)}${clean ? '' : ' with uncommitted changes'}.`);
     if (dryRun) {
         console.log('Next: put roku/manifest back (git checkout roku/manifest); a dry run\'s number isn\'t a real nightly.');
-    } else {
+    } else if (ref === 'refs/heads/master') {
         console.log(`Next: commit roku/manifest as "Roku build ${v.build}" on master.`);
+    } else {
+        console.log(`Next: commit roku/manifest as "Roku build ${v.build}", then git push origin HEAD:refs/heads/master before leaving this worktree (the commit is on no branch until it's pushed).`);
     }
 }
 
@@ -458,9 +477,11 @@ async function deployNightly() {
 // M14 (L3, L4, L7): publish:nightly -- <N> [--stable]. Only after the user's yes. Refuses, with one line and before
 // anything is tagged, unless: --stable only from 1.0; gitleaks runs; out/nightly/<zipName> for build N exists, matches
 // its .sha256 and is a DEBUG=false build N; its .source says it was built from a clean tree at a commit HEAD differs
-// from only in roku/manifest (security 1); HEAD's roku/manifest is build N, the tree is clean and HEAD is on master;
-// HEAD is on origin/master after a fetch; the tag is neither local nor on origin; gitleaks finds nothing in the zip's
-// contents or the notes; origin fetches and pushes to the same GitHub repo, not the private archive; the committer is a
+// from only in roku/manifest (security 1); HEAD's roku/manifest is build N, the tree is clean and HEAD is on master or
+// (M25 L7, from a worktree) detached (publishBranchRefusal on the full ref; any other ref is refused); after a fetch,
+// HEAD is an ancestor of origin's own master, read with git ls-remote (M25 security 1), which is what holds a detached
+// HEAD to the published line; the tag is neither local nor on origin; gitleaks finds nothing in the zip's contents or
+// the notes; origin fetches and pushes to the same GitHub repo, not the private archive; the committer is a
 // GitHub noreply address; gh runs and is signed in. Then it tags HEAD (annotated), pushes only that tag, creates the
 // release (always --latest=false; a prerelease unless --stable) and reads it back. git, gh, unzip and gitleaks run
 // through spawnSync with argument arrays, never a shell; nothing from roku/.env is read. The one temp dir
@@ -575,7 +596,7 @@ function publishNightlySteps(temp) {
         stop(`${label}'s own manifest isn't a DEBUG=false ${versionText} build ${n}. Nothing was tagged.`);
     }
 
-    // HEAD: its manifest is build N, the tree is clean, and it's master.
+    // HEAD: its manifest is build N, the tree is clean, and it's master or (M25 L7) detached.
     if (head.build !== n) {
         stop(`HEAD's roku/manifest is build ${head.build}, not ${n}: publish from the commit that set build ${n} ("Roku build ${n}"). Nothing was tagged.`);
     }
@@ -586,10 +607,14 @@ function publishNightlySteps(temp) {
     if (status.stdout) {
         stop(`the working tree has uncommitted changes (${status.stdout.split('\n').length} in git status): commit or remove them first. Nothing was tagged.`);
     }
-    const branchRef = gitIn(['symbolic-ref', '--quiet', '--short', 'HEAD']);
-    const branch = branchRef.status === 0 && branchRef.stdout ? branchRef.stdout : '(detached HEAD)';
-    if (branch !== 'master') {
-        stop(`HEAD is on ${branch}, not master: nightlies are published from master. Nothing was tagged.`);
+    // Security L-e: the full ref, so only refs/heads/master is master.
+    const headRef = gitIn(['symbolic-ref', '--quiet', 'HEAD']);
+    if (headRef.status !== 0 && headRef.status !== 1) {
+        stop('git symbolic-ref HEAD failed. Nothing was tagged.');
+    }
+    const branchRefusal = publishBranchRefusal({ ref: headRef.status === 0 && headRef.stdout ? headRef.stdout : null });
+    if (branchRefusal) {
+        stop(`${branchRefusal}. Nothing was tagged.`);
     }
 
     // Security 1: the zip was built from a clean tree, at a commit HEAD differs from only in roku/manifest.
@@ -601,12 +626,22 @@ function publishNightlySteps(temp) {
         stop(`${label} ${sourceRefusal}. Nothing was tagged.`);
     }
 
-    // L7: the bump commit is already on origin/master, so the tag never points at an unpushed commit.
+    // L7: the bump commit is already on origin's master, so the tag never points at an unpushed commit. Security 1
+    // (M25): the remote's own master, read with ls-remote, not the local tracking ref (a local branch or tag named
+    // origin/master, or a non-default fetch refspec, could stand in for it); the fetch brings its commit here.
     if (gitIn(['fetch', '--quiet', 'origin']).status !== 0) {
         stop('git fetch origin failed. Nothing was tagged.');
     }
-    if (gitIn(['merge-base', '--is-ancestor', 'HEAD', 'origin/master']).status !== 0) {
-        stop(`HEAD isn't on origin/master: push the "Roku build ${n}" commit to master first. Nothing was tagged.`);
+    const remoteMaster = gitIn(['ls-remote', 'origin', 'refs/heads/master']);
+    const remoteCommit = remoteMaster.status === 0 ? remoteMasterCommit(remoteMaster.stdout) : null;
+    if (remoteCommit === null) {
+        stop('couldn\'t read origin\'s master (git ls-remote origin refs/heads/master). Nothing was tagged.');
+    }
+    if (gitIn(['cat-file', '-e', `${remoteCommit}^{commit}`]).status !== 0) {
+        stop(`origin's master (${remoteCommit.slice(0, 9)}) isn't in this repo after the fetch. Nothing was tagged.`);
+    }
+    if (gitIn(['merge-base', '--is-ancestor', 'HEAD', remoteCommit]).status !== 0) {
+        stop(`HEAD isn't on origin's master: push the "Roku build ${n}" commit to master first (from a detached HEAD: git push origin HEAD:refs/heads/master). Nothing was tagged.`);
     }
 
     // The tag is new, here and on origin.
