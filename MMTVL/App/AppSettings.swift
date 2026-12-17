@@ -96,6 +96,9 @@ nonisolated struct AppSettings: Codable, Equatable, Sendable {
     /// M15 L5, L7: `off` | `whenIdle` | `atNight` (Settings → System → Software Update → Automatic Updates). Unknown
     /// values read as `off`.
     var automaticUpdates = AutomaticUpdates.off
+    /// M23 D69, L13: listen on the Mac's HDMI-CEC tunnel (read-only) for the TV's own remote (Settings → Remote &
+    /// Input → TV Remote), in kiosk and -windowed mode alike. Off (the default): nothing listens.
+    var tvRemoteEnabled = false
 
     /// M7m L29: the matcher's options from the two switches (`IPTVLibrary.teamMatchOptions`).
     var teamMatchOptions: TeamMatchOptions { TeamMatchOptions(initials: teamMatchInitials, nicknames: teamMatchNicknames) }
@@ -188,5 +191,8 @@ nonisolated struct AppSettings: Codable, Equatable, Sendable {
             ?? defaults.updateChecks
         automaticUpdates = ((try? container.decodeIfPresent(String.self, forKey: .automaticUpdates)) ?? nil)
             .flatMap(AutomaticUpdates.init(rawValue:)) ?? defaults.automaticUpdates
+        // M23: like `siriRemoteSwipes`, a value of another type reads as the default, off (S6).
+        tvRemoteEnabled = ((try? container.decodeIfPresent(Bool.self, forKey: .tvRemoteEnabled)) ?? nil)
+            ?? defaults.tvRemoteEnabled
     }
 }

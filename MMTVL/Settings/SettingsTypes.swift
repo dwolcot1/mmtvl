@@ -302,6 +302,8 @@ nonisolated enum SettingKey: String, CaseIterable, Sendable {
     case antennaEnabled, antennaGuide
     /// M15 step 8: Settings → System → Software Update → Check for Updates.
     case updateChecks
+    /// M23: Settings → Remote & Input → TV Remote.
+    case tvRemoteEnabled
 
     var keyPath: WritableKeyPath<AppSettings, Bool> {
         switch self {
@@ -326,6 +328,7 @@ nonisolated enum SettingKey: String, CaseIterable, Sendable {
         case .antennaEnabled: \.antennaEnabled
         case .antennaGuide: \.antennaGuide
         case .updateChecks: \.updateChecks
+        case .tvRemoteEnabled: \.tvRemoteEnabled
         }
     }
 }

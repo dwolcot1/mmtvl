@@ -442,6 +442,29 @@ struct AppSettingsTests {
         }
     }
 
+    /// M23: the TV remote (D69) is off by default and round-trips.
+    @Test func tvRemoteEnabledDefaultsOffAndRoundTrips() throws {
+        let missing = try JSONDecoder().decode(AppSettings.self, from: Data("{}".utf8))
+        #expect(!missing.tvRemoteEnabled)
+        #expect(!AppSettings().tvRemoteEnabled)
+        let on = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"tvRemoteEnabled": true}"#.utf8))
+        #expect(on.tvRemoteEnabled)
+        #expect(try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(on)) == on)
+        let encoded = try String(decoding: JSONEncoder().encode(on), as: UTF8.self)
+        #expect(encoded.contains(#""tvRemoteEnabled":true"#))
+        #expect(SettingKey.tvRemoteEnabled.keyPath == \AppSettings.tvRemoteEnabled)
+    }
+
+    /// M23: a value of another type reads as off, and the rest of the file is kept.
+    @Test func aNonBooleanTvRemoteEnabledReadsAsOff() throws {
+        for value in ["1", #""true""#, "null", "[true]", "{}"] {
+            let json = #"{"tvRemoteEnabled": \#(value), "launchAtLogin": true}"#
+            let settings = try JSONDecoder().decode(AppSettings.self, from: Data(json.utf8))
+            #expect(!settings.tvRemoteEnabled, "\(value)")
+            #expect(settings.launchAtLogin, "\(value)")
+        }
+    }
+
     /// M15 L5: Check for Updates (default true) and Automatic Updates (default off); an unknown mode or a value of
     /// another type reads as the default, and the rest of the file is kept.
     @Test func updateSettingsDefaultAndDecode() throws {
