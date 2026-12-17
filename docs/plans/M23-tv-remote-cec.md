@@ -742,6 +742,20 @@ Executors append here: the date, the step, what happened, what is needed.
     change.
   - **D and E** (30 minutes of Live TV with the listener on; the TV's own power-off) are taken with Dev build 60
     and the setting on (step 12's checks 7 and 9).
+- **2026-12-16, step 12 — TV checks on Dev build 60 (the user at the TV; setting on, Status "Listening").**
+  - Check 4: Home learned on **Exit** (`2C`, "TV Remote Clear"); works. Checks 1, 2, 3, 5: good (home screen, Live
+    TV keys, Home from Live TV and Plex, arrows and OK in Plex HTPC). The Siri Remote and the phone still work
+    (first half of check 9). Check 8 (the Siri Remote's Power off and on): good.
+  - Check 7 (TV off with its own remote during Live TV): MMTVL logged "TV turned off with its own remote; stopping
+    playback and going home" and was on its home screen after the TV's remote turned things on again. Gate **E:
+    `0F:36` is seen.** **But the receiver did not go fully off** (its power light stayed blue; it normally goes
+    out). corercd's log, same second: after the TV's `<Standby>` the receiver broadcast `<Request Active Source>`,
+    **macOS answered `<Active Source>` for the Mac** and then `<Report Power Status> On` to the receiver. MMTVL sent
+    nothing (no CEC frame, no serial command) and its receiver watch saw no power-off. So the receiver stays up
+    because macOS, as the CEC active source (which is also what makes the TV send its keys to the Mac), says it is
+    still on. **Open:** whether this also happens with Use TV Remote off (expected: yes, it is macOS's answer, not
+    MMTVL's); and whether MMTVL should turn the receiver off itself when it sees the TV's Standby (a new behaviour,
+    for the user to decide).
 
 ## Pending approvals
 
